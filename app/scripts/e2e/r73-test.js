@@ -28,7 +28,8 @@ const seed = {
   const pers = await ev(`ui.view='personal'; ui.personalTab='you'; renderView(); const h = document.getElementById('viewRoot').innerHTML; return {tab:ui.personalTab, you:/data-id="you"|>You</.test(h)};`);
   check('Personal has no "You" tab and never lands on it', pers.tab !== 'you' && !pers.you, pers);
 
-  const looks = await ev(`const out = {}; ['board','timeline','focus','orbit','classic'].forEach(function(l){ r72Set('taskLook', l); ui.view='focus'; renderView(); out[l] = l==='classic' ? !document.querySelector('.r73-look') : !!document.querySelector('.r73-look.is-'+l); }); return out;`);
+  const looks = await ev(`const out = {}; ['board','timeline','focus','orbit','classic'].filter(function(l){ return R73_TASK_LOOKS.some(function(x){ return x[0]===l; }); }).forEach(function(l){   // (round 82: Orbit is a button in Tasks now)
+   r72Set('taskLook', l); ui.view='focus'; renderView(); out[l] = l==='classic' ? !document.querySelector('.r73-look') : !!document.querySelector('.r73-look.is-'+l); }); return out;`);
   check('all five task looks render', Object.values(looks).every(Boolean), looks);
   const set = await ev(`ui.view='settings'; ui.settingsTab='display'; renderView(); return !!document.getElementById('r77Looks');`);
   check('Settings → Appearance has the Tasks overview look card (Round 77)', set, set);

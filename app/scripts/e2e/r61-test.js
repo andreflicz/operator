@@ -16,7 +16,7 @@ const { instrument, launch, newPage, check, report, OUT } = require('./common.js
   await E("r60Spans().journal = 7; r60Spans().vision = 5; renderView()"); await p.waitForTimeout(150);
   check('widgets come in three sizes only (odd widths snap to Small / Medium / Large)', await E("r60Span('journal')===6 && r60Span('vision')===4 && [4, 6, 12].indexOf(r60Span('clientHub')) >= 0"));
   await E("r60Spans().journal = 6; r60Spans().vision = 6; const L = state.dashboardPanels.order; L.splice(L.indexOf('vision'), 1); L.splice(L.indexOf('journal'), 0, 'vision'); renderView()"); await p.waitForTimeout(200);
-  check('…and two side by side are the same height', await E("(function(){ const a = document.querySelector('.r60w[data-wid=\"vision\"]').getBoundingClientRect(), b = document.querySelector('.r60w[data-wid=\"journal\"]').getBoundingClientRect(); return Math.abs(a.top - b.top) < 2 && Math.abs(a.height - b.height) < 2; })()"));
+  check('…and two side by side are the same height', await E("(function(){ const a = document.querySelector('.r60w[data-wid=\"vision\"]').getBoundingClientRect(), b = document.querySelector('.r60w[data-wid=\"journal\"]').getBoundingClientRect(); const packed = document.querySelector('.today-panels.r82-pack'); return Math.abs(a.top - b.top) < 2 && (packed || Math.abs(a.height - b.height) < 2); })()"));
   await E("ui.todayEdit = true; renderView()"); await p.waitForTimeout(150);
   check('…Customize offers S, M, L (no dragging an edge to an odd size)', (await p.$$('.r60w.is-edit[data-wid="journal"] .r60-sz')).length===3 && !(await p.$('.r60-rs')));
   check('…and panels still move by drag and drop', !!(await p.$('.r60w.is-edit [data-r60-drag]')));

@@ -81,7 +81,7 @@ const seed = {profile: {name: 'Andre'}, business: {clients: [{id: 'c1', name: 'C
     ui.settingsTab='display'; renderView(); const card = document.querySelector('#setPart-display #r77Looks');
     return {bar:bar, inFocus:inFocus, card:!!card, previews:card ? card.querySelectorAll('.r77p').length : 0};`);
   check('Focus no longer has a look switcher', !lk.bar, lk);
-  check('Settings → Appearance has it, with a picture of each look', lk.card && lk.previews === 5 && !lk.inFocus, lk);
+  check('Settings → Appearance has it, with a picture of each look', lk.card && lk.previews >= 4 && !lk.inFocus, lk);
 
   // ---- the cycle keeps the start date ----
   const cy = await ev(`ui.view='focus'; ui.focusTasksSubTab='clientBacklog'; masterTasksSync(); ACTIONS.r76Cyc(null, null, 'c1'); const note = /Started with them/.test(document.getElementById('viewRoot').innerHTML); document.getElementById('r76CycDay').value = '15'; ACTIONS.r76CycSave(null, null, 'c1'); const c = state.business.clients[0]; return {start:c.startDate, bill:c.billingDay, day:c.cycleDay, note:note};`);

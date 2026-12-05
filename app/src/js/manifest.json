@@ -195,6 +195,8 @@
   "32z8f-r80.js",
   "32z90-r81.js",
   "32z91-r81sched.js",
+  "32z92-r82.js",
+  "32z93-r82orbit.js",
   "33-event-delegation.js",
   "33b-overlay-dismiss.js",
   "33c-context-menu.js",

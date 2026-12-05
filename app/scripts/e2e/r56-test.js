@@ -99,8 +99,10 @@ const { instrument, launch, newPage, check, report, OUT } = require('./common.js
 
   // ---- adding someone ----
   await E("openNewContactModal('client')"); await p.waitForTimeout(200);
-  check('adding a client: pick their playbook (and no old “Client cycle”)', !!(await p.$('#ncPlaybook')) && !/Client cycle/.test(await p.textContent('#newContactOverlay')));
-  await p.fill('#ncName', 'Nina'); await p.fill('#ncCompany', 'Nina Roofing'); await p.selectOption('#ncPlaybook', await E("pbAll()[1].id"));
+  // (round 82: a client comes in through the lead form, "They already said yes" checked, with their client playbook)
+  const r56Sel = (await p.$('#r82CliPb')) ? '#r82CliPb' : '#ncPlaybook';
+  check('adding a client: pick their playbook (and no old “Client cycle”)', !!(await p.$(r56Sel)) && !/Client cycle/.test(await p.textContent('#newContactOverlay')));
+  await p.fill('#ncName', 'Nina'); await p.fill('#ncCompany', 'Nina Roofing'); await p.selectOption(r56Sel, await E("pbAll()[1].id"));
   await E("ACTIONS.saveNewContact()"); await p.waitForTimeout(300);
   check('…they start it', await E("(function(){ const c = state.business.clients.find(x => x.business==='Nina Roofing'); return !!c && c.pb && c.pb.id===pbAll()[1].id && c.pb.start===todayStr(); })()"));
   await E("document.querySelectorAll('.overlay').forEach(o => o.classList.add('hidden'))");

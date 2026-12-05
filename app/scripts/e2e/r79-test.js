@@ -89,6 +89,7 @@ const ds = (o) => { const d = new Date(); d.setDate(d.getDate() + o); return d.t
   // the weekly check-in: mark what came in, add money you got
   const ck = await ev(`r55McOpen(); return new Promise(function(res){ setTimeout(function(){ res({fix:!!document.querySelector('.r79-fix'), got:!!document.querySelector('.r79-fix [data-action="r79Mark"]')}); }, 300); });`);
   check('the weekly check-in has a "Something off?" place to fix things', ck.fix && ck.got, ck);
+  await ev(`const b = document.querySelector('[data-action="r79Paid"]'), sec = b && b.closest('.r55-mc-s'); if(sec && sec.classList.contains('is-later')) sec.querySelector('.r55-mc-h').click(); return 1;`); await page.waitForTimeout(200);   // (round 82: the check-in opens one step at a time)
   await page.click('[data-action="r79Paid"]'); await page.waitForTimeout(200);
   await page.fill('#r79PaidAmt', '650'); await page.fill('#r79PaidFrom', 'Batusha Corp'); await page.click('[data-action="r79PaidSave"]'); await page.waitForTimeout(300);
   check('"I got paid" right in the check-in (a client’s name counts as their payment)', await ev(`return state.finances.invoices.some(i=>i.client==='c1' && i.amount===650);`));
