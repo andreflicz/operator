@@ -12214,3 +12214,41 @@ body.op-asleep #holFx, body.op-asleep #mindRoot canvas{ display:none !important;
 .r82-orbrow{ display:flex; justify-content:flex-end; margin:-4px 0 10px; }
 .r82-orbrow .r82-orbb{ margin:0; }
 .r82o-card[hidden], .r82-ssr[hidden]{ display:none !important; }
+
+/* ================= ROUND 83 ================= */
+/* nothing draws under the Command Center */
+body.r83-cc #app, body.r83-cc #mindRoot, body.r83-cc #r73Back{ visibility:hidden !important; }
+body.r83-cc #app *, body.r83-cc #mindRoot *{ animation-play-state:paused !important; }
+#r71Full *{ backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }
+/* Command Center: break */
+.r83-bk{ display:inline-flex; align-items:center; gap:6px; }
+.r83-bk > span{ color:rgba(255,255,255,.6); font-size:13px; margin-right:2px; }
+.r75-focus.is-over .r75-timer{ color:#FCA5A5 !important; }
+.r75-focus.is-over .r75-k{ color:#FCA5A5; }
+.r83-backin{ margin-left:10px; vertical-align:middle; }
+/* alarms on the iPhone */
+.r83-nt-s{ margin:10px 0 0 18px; padding:0; display:flex; flex-direction:column; gap:8px; font-size:13px; color:var(--text-dim); }
+.r83-nt-s b{ color:var(--text); }
+.r83-nt-t{ display:flex; align-items:center; gap:8px; margin-top:6px; }
+.r83-nt-t code{ padding:6px 10px; border-radius:8px; background:rgba(255,255,255,.06); color:var(--text); font-size:12.5px; user-select:all; -webkit-user-select:all; }
+.r83-nt-f{ display:flex; align-items:center; gap:8px; margin-top:12px; flex-wrap:wrap; }
+.r83-nt-f small{ color:var(--text-dim); font-size:11.5px; }
+/* App updates */
+.r83-upin{ background:none; border:1px solid transparent; color:var(--text-dim); border-radius:8px; padding:3px 8px; font-size:12px; cursor:pointer; opacity:.55; }
+.r83-upin:hover{ opacity:1; border-color:rgba(255,255,255,.12); }
+.r83-upin.is-on{ opacity:1; color:#F3C988; border-color:rgba(232,162,61,.35); background:rgba(232,162,61,.08); }
+.upd-card.r83-pinned{ border-color:rgba(232,162,61,.35) !important; box-shadow:0 0 0 1px rgba(232,162,61,.15) inset; }
+.r83-src{ margin-right:4px; font-size:12px; }
+.r83-jfind{ display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 14px; margin-bottom:12px; border-radius:12px; border:1px solid rgba(91,155,255,.3); background:rgba(91,155,255,.07); font-size:13px; }
+.r83-jl{ display:flex; flex-direction:column; gap:6px; max-height:55vh; overflow:auto; margin-top:10px; }
+.r83-jr{ display:flex; gap:10px; align-items:flex-start; padding:10px 12px; border-radius:12px; border:1px solid rgba(255,255,255,.07); background:rgba(255,255,255,.02); cursor:pointer; }
+.r83-jr input{ margin-top:3px; }
+.r83-jr small{ color:var(--text-dim); font-size:11.5px; }
+.r83-jr p{ margin:2px 0 0; font-size:13px; line-height:1.45; white-space:pre-wrap; }
+/* money */
+.r83-cyc{ width:auto !important; padding:3px 6px !important; font-size:12px !important; margin-right:6px; }
+.r83-cx{ margin-right:8px; }
+.r83-cxl{ margin-top:12px; }
+.r83-again{ color:#FCA5A5; font-style:normal; }
+.as-ov .r79-fix{ margin:12px 0; }
+.lock-flash{ pointer-events:none !important; }

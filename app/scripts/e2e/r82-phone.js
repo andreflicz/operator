@@ -1,4 +1,5 @@
 // Round 82 — the phone's You tab: level, ratings, streaks, the journal (threads, came back), against a stand-in Mac.
+// (Round 83: the night card on Now and the App update button on Op)
 // Run: node scripts/e2e/r82-phone.js
 const path = require('path');
 const { launch, check, report } = require('./common');
@@ -19,6 +20,11 @@ const { launch, check, report } = require('./common');
     if(/\/api\/state/.test(url)) out = {out: {locked: false, mins: '', today: '1h', todayMins: 60, task: ''}};
     else if(body.name === 'you') out = {out: you};
     else if(body.name === 'journalThread'){ global.__th = body.args; out = {out: {ok: true, say: 'Added to it.'}}; }
+    else if(body.name === 'night') out = {out: {sleeping: !!global.__sl, ringing: false, alarm: global.__al || '7:30 AM tomorrow', time: '07:30', on: true}};
+    else if(body.name === 'sleep'){ global.__sl = true; out = {out: {say: 'Goodnight.', sleeping: true, ringing: false, alarm: '7:30 AM tomorrow'}}; }
+    else if(body.name === 'awake'){ global.__sl = false; out = {out: {say: 'Morning.', sleeping: false, ringing: false, alarm: '7:30 AM tomorrow'}}; }
+    else if(body.name === 'setAlarm'){ global.__al = '7:20 AM tomorrow'; out = {out: {say: 'Alarm set.', sleeping: false, alarm: global.__al, time: body.args.time}}; }
+    else if(body.name === 'appUpdate'){ global.__upd = body.args.text; out = {out: {ok: true, say: 'Filed in App updates.'}}; }
     else if(body.name === 'xp') out = {out: {level: 7, total: 4210, pct: 0.62, toNext: 380, today: 85, week: 640, rank: 'Operator', quests: []}};
     else out = {out: {}};
     r.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify(out)});
@@ -26,6 +32,16 @@ const { launch, check, report } = require('./common');
   await p.addInitScript(() => { try{ localStorage.setItem('opCode', '123456'); }catch(e){} });
   await p.goto('http://op.local/');
   await p.waitForTimeout(1500);
+  check('Now: the alarm and Going to sleep', /7:30/.test(await p.textContent('#niteA')) && /Going to sleep/.test(await p.textContent('#niteB')));
+  await p.click('#niteB [data-nite="sleep"]'); await p.waitForTimeout(300);
+  check('…asleep: I’m up', /I’m up/.test(await p.textContent('#niteB')));
+  await p.click('#niteB [data-nite="awake"]'); await p.waitForTimeout(300);
+  await p.click('#niteSet'); await p.fill('#niteT', '07:20'); await p.click('#niteGo'); await p.waitForTimeout(300);
+  check('…set the alarm from the phone', /7:20/.test(await p.textContent('#niteA')));
+  await p.screenshot({path: path.join(__dirname, '.out', 'phone-r83-now.png')});
+  await p.click('nav [data-tab="Op"]'); await p.fill('#say', 'Make the alarm louder.'); await p.click('#updGo'); await p.waitForTimeout(300);
+  check('Op: “It’s an app update” files it', global.__upd === 'Make the alarm louder.');
+  await p.click('nav [data-tab="Now"]'); await p.waitForTimeout(300);
   check('a You tab in the bar', await p.isVisible('nav [data-tab="You"]'));
   await p.click('nav [data-tab="You"]'); await p.waitForTimeout(600);
   check('your level, rank and how far to the next', (await p.textContent('#yL')) === '7' && /Operator/.test(await p.textContent('#yRank')) && /380 XP to level 8/.test(await p.textContent('#yNext')));

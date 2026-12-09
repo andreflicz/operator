@@ -127,7 +127,7 @@ function r82OrbP(a, rr, yoff){
   const Rs = ORB.Rs, R = rr*Rs*2.8*ORB.zoom;
   const x = Math.cos(a)*R, z = Math.sin(a)*R, y = (yoff || 0)*Rs*2.8*ORB.zoom;
   const ct = Math.cos(ORB.tilt), st = Math.sin(ORB.tilt);
-  const Y = y*ct - z*st, Z = y*st + z*ct, f = 1100, k = f/(f + Z);
+  const Y = y*ct - z*st, Z = y*st + z*ct, f = 1100, k = Math.max(0.08, f/Math.max(60, f + Z));
   return [ORB.cx + x*k, ORB.cy + Y*k, k, Z];
 }
 function r82OrbitDraw(now){
@@ -143,7 +143,7 @@ function r82OrbitDraw(now){
   if(!ORB.drag) ORB.spin += dt*0.07;
   ORB.cx = W/2; ORB.cy = H*0.52; ORB.Rs = Math.min(W, H)*0.1;
   ORB.flare = Math.max(0, ORB.flare - dt*0.9);
-  const live = Math.min(1, D.power + ORB.flare*0.3), Rs = ORB.Rs*ORB.zoom;
+  const live = Math.min(1, D.power + ORB.flare*0.3), Rs = Math.max(4, ORB.Rs*ORB.zoom);
   x.setTransform(dpr, 0, 0, dpr, 0, 0);
   // space
   x.fillStyle = '#03050B'; x.fillRect(0, 0, W, H);
@@ -174,7 +174,7 @@ function r82OrbitDraw(now){
     if(it.dust){ const d = it.dust, front = p[3] < 0;
       x.globalAlpha = (front ? 0.55 : 0.3)*(0.4 + 0.6*(1 - live)); x.fillStyle = front ? '#5B4A3A' : '#3A3042';
       x.fillRect(p[0], p[1], d.s*p[2]*1.6, d.s*p[2]*1.6); x.globalAlpha = 1; return; }
-    const R = it.rock, sz = Rs*0.22*R.size*p[2]*(R.burnQ ? 1 - R.burnQ*0.7 : 1), sel = ORB.sel===R.id, hov = ORB.hover===R.id;
+    const R = it.rock, sz = Math.max(0.5, Rs*0.22*R.size*p[2]*(R.burnQ ? 1 - R.burnQ*0.7 : 1)), sel = ORB.sel===R.id, hov = ORB.hover===R.id;
     // glow
     x.globalCompositeOperation = 'lighter';
     const g = x.createRadialGradient(p[0], p[1], 0, p[0], p[1], sz*(sel || hov ? 3.4 : 2.4));

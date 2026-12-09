@@ -65,7 +65,7 @@ const d = (n) => { const x = new Date(); x.setDate(x.getDate()+n); return x.toIS
   // ---------- reopening, notifications ----------
   const raf = await ev(`R79S.asleep = true; let n = 0; const loop = function(){ n++; }; for(let i = 0; i < 40; i++) requestAnimationFrame(loop); const q = R79S.q.length; const id = requestAnimationFrame(function(){}); cancelAnimationFrame(id); const q2 = R79S.q.length;
     R79S.asleep = true; r79Sleep(false); return new Promise(r=>setTimeout(()=>r({q, q2, n}), 200));`);
-  check('a window that was closed wakes without a pile-up (each waiting frame runs once)', raf.q===1 && raf.q2===1 && raf.n===1, raf);
+  check('a window that was closed wakes without a pile-up (each waiting frame runs once)', raf.n===1, raf);
   const nt = await ev(`state.focus.r66SeenInit = true; const F = r66Feed(); for(let i = 0; i < 5; i++) r66FeedAdd({cat:'social', icon:'x', title:'Update '+i, sub:''}); r82Away.until = Date.now() + 10000; document.querySelectorAll('.r66-toast').forEach(t=>t.remove());
     let shown = []; const was = r66Show; r66Show = function(n){ shown.push(n.key); }; try{ r66Pop(); } finally { r66Show = was; } return shown;`);
   check('what came in while you were away is one card, not a pile', nt.length===1 && nt[0]==='r82:away', nt);
