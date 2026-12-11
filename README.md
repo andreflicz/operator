@@ -35,4 +35,4 @@ bash scripts/e2e/run-all.sh                                  # everything
 
 ## Branches
 
-`main` is the current app. Work for a round happens on a `claude/…` branch and is merged into `main` when it's done.
+`main` is the current app. Rounds are committed straight to `main`. New Claude sessions: read CLAUDE.md first.
