@@ -12252,3 +12252,46 @@ body.r83-cc #app *, body.r83-cc #mindRoot *{ animation-play-state:paused !import
 .r83-again{ color:#FCA5A5; font-style:normal; }
 .as-ov .r79-fix{ margin:12px 0; }
 .lock-flash{ pointer-events:none !important; }
+
+/* ===== ROUND 84 ===== */
+/* speed: the journal and Op's box size themselves (no measuring on every key) */
+#journalPageText.r60-jw-x{ field-sizing:content; height:auto !important; min-height:150px; max-height:560px; overflow-y:auto; }
+#opfInput{ field-sizing:content; height:auto !important; max-height:160px; overflow-y:auto; }
+/* the journal orb floats without re-blurring what's behind it every frame */
+.quick-journal-fab.jorb{ -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
+/* while you type, the decorative loops hold still */
+body.r84-typing .quick-journal-fab, body.r84-typing .jorb-core, body.r84-typing .jorb-ring, body.r84-typing #opLight, body.r84-typing .ol-halo, body.r84-typing .ol-spark,
+body.r84-typing .pc-shine, body.r84-typing .th-op-o, body.r84-typing .nav-item{ animation-play-state:paused !important; }
+
+/* quests: progress, claim, and the way in from the level card */
+.r84-qbar{ display:block; height:4px; border-radius:4px; background:rgba(var(--ink), .1); margin-top:6px; overflow:hidden; }
+.r84-qbar u{ display:block; height:100%; border-radius:inherit; background:var(--rc, #8fd3ff); }
+.r76q.is-claim{ opacity:1; border-color:rgba(245,196,81,.55); background:linear-gradient(160deg, rgba(245,196,81,.16), rgba(245,196,81,.04)); box-shadow:0 0 0 1px rgba(245,196,81,.15), 0 8px 28px -12px rgba(245,196,81,.5); }
+.r76q.is-claim .r76q-i{ background:rgba(245,196,81,.18); color:#F5C451; }
+.r76q.is-claim .r76q-x{ color:#F5C451; }
+.r76q.is-claim .r76q-t small{ color:#F5C451; }
+.r84-claim{ display:block; font:800 10px var(--font-body); letter-spacing:.14em; text-transform:uppercase; font-style:normal; color:#1a1405; background:#F5C451; border-radius:999px; padding:3px 8px; margin:0 0 5px auto; width:max-content; }
+.r76q.is-claimed{ opacity:.5; }
+.r76q.is-claimed .r76q-i{ background:rgba(52,211,153,.16); color:#34D399; } .r76q.is-claimed .r76q-x{ color:#34D399; }
+.r84-qall{ align-self:flex-start; margin-top:12px; padding:8px 16px; border-radius:999px; border:0; background:#F5C451; color:#1a1405; font:800 13px var(--font-body); cursor:pointer; }
+.r84-burst{ position:fixed; z-index:9999; pointer-events:none; width:0; height:0; }
+.r84-burst b{ position:absolute; left:0; top:0; transform:translate(-50%, -50%); font:800 22px var(--font-display); color:#F5C451; white-space:nowrap; text-shadow:0 2px 14px rgba(245,196,81,.6); animation:r84Up 1s ease-out forwards; }
+.r84-burst i{ position:absolute; left:0; top:0; width:6px; height:6px; border-radius:50%; background:#F5C451; animation:r84Spark .8s ease-out forwards; }
+@keyframes r84Up{ from{ opacity:0; transform:translate(-50%, -30%) scale(.8); } 20%{ opacity:1; } to{ opacity:0; transform:translate(-50%, -160%) scale(1.05); } }
+@keyframes r84Spark{ from{ opacity:1; transform:rotate(var(--a)) translateX(0); } to{ opacity:0; transform:rotate(var(--a)) translateX(46px); } }
+.r84-qchip{ position:absolute; z-index:4; left:50%; bottom:-13px; transform:translateX(-50%); display:flex; align-items:center; gap:5px; padding:5px 12px; border-radius:999px; white-space:nowrap;
+  border:1px solid rgba(var(--ink), .14); background:var(--bg-elev, #141a24); color:var(--text); font:600 12px var(--font-body); cursor:pointer; transition:border-color .15s ease, transform .15s ease; }
+.r84-qchip:hover{ border-color:color-mix(in srgb, var(--rc) 60%, transparent); transform:translateX(-50%) translateY(-1px); }
+.r84-qchip b{ font-weight:800; } .r84-qchip em{ font-style:normal; color:#1a1405; background:#F5C451; border-radius:999px; padding:1px 7px; font-weight:800; font-size:11px; }
+.pcf.has-lvlup .r84-qchip, .pcf.is-flipped .r84-qchip{ opacity:0; pointer-events:none; }
+
+/* client backlog: holding a client's reels on purpose */
+.r84-hold{ margin-left:auto; padding:5px 11px; border-radius:999px; border:1px solid rgba(var(--ink), .14); background:transparent; color:var(--text-dim); font:600 12px var(--font-body); cursor:pointer; }
+.r84-hold:hover{ color:var(--text); border-color:rgba(var(--ink), .3); }
+.r84-hold.is-on{ color:#93C5FD; border-color:rgba(147,197,253,.45); background:rgba(147,197,253,.08); }
+.cbl-client.r84-held{ border-color:rgba(147,197,253,.3); }
+.r84-holdnote{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:0 0 10px; padding:9px 12px; border-radius:12px; background:rgba(147,197,253,.08); border:1px solid rgba(147,197,253,.2); font-size:13px; }
+.r84-holdnote b{ color:#93C5FD; } .r84-holdnote span{ color:var(--text-dim); } .r84-holdnote em{ margin-left:auto; font-style:normal; font-weight:700; color:#93C5FD; }
+.lc-hs.is-hold{ background:#93C5FD; }
+.cbl-w.r84-wheld{ opacity:.7; } .cbl-w.r84-wheld .cbl-wk small{ color:#93C5FD; }
+.cbl-w.r84-wheld .r51-sub{ color:#93C5FD; }

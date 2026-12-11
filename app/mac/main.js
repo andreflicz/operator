@@ -720,11 +720,13 @@ ipcMain.handle('phone:newCode', () => { phone.code = ''; phoneSave(); phoneStart
 // ---- Round 70: away from home, and staying awake for a tap ----
 // Tailscale is a free, private line between your own devices. With `tailscale serve --bg 8940` the Mac also gets
 // an https address, which is the only way the phone page can use the microphone. We only ever read its status.
-ipcMain.handle('phone:tailscale', () => {
+ipcMain.handle('phone:tailscale', async () => {
+  // (Round 84: asked without blocking the app; before, this froze every window for up to a few seconds at startup)
   const tries = ['/usr/local/bin/tailscale', '/opt/homebrew/bin/tailscale', '/Applications/Tailscale.app/Contents/MacOS/Tailscale', 'tailscale'];
+  const run = (bin) => new Promise((res) => { try { require('child_process').execFile(bin, ['status', '--json'], { timeout: 6000, encoding: 'utf8' }, (err, out) => res(err ? null : out)); } catch (e) { res(null); } });
   for (const bin of tries) {
+    const out = await run(bin); if (!out) continue;
     try {
-      const out = execFileSync(bin, ['status', '--json'], { timeout: 6000, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
       const j = JSON.parse(out);
       if (!j || !j.Self) continue;
       if (j.BackendState && j.BackendState !== 'Running') return { host: '', why: 'Tailscale is installed but not running. Open it and sign in.' };
