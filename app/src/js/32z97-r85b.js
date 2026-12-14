@@ -85,7 +85,7 @@ function r85PostingHtml(pk){
   }).join('');
   const week = '<div class="r85-wk">'+R85_DOW.map(function(x){
     const on = D.filter(function(d){ const W = r85Wk(pk, d); return W && W.days.indexOf(x[0]) >= 0; });
-    return '<div class="r85-wk-d'+(on.length ? ' has' : '')+'"><span>'+x[1]+'</span>'+on.map(function(d){ const W = r85Wk(pk, d); return '<b style="--c:'+r59DelivColor(pk, d)+'">'+escapeHtml(d.title)+(W.time ? '<small>'+escapeHtml(r85T(W.time))+'</small>' : '')+'</b>'; }).join('')+'</div>';
+    return '<div class="r85-wk-d'+(on.length ? ' has' : '')+'"><span>'+x[1]+'</span>'+on.map(function(d){ const W = r85Wk(pk, d); return '<b style="--c:'+r59DelivColor(pk, d)+'" title="'+escapeHtml(d.title)+'">'+escapeHtml(W.time ? (/:00$/.test(W.time) ? r85T(W.time) : r85T(W.time).replace(/ ([AP])M$/, function(m, x){ return x.toLowerCase(); })) : d.title)+'</b>'; }).join('')+'</div>';
   }).join('')+'</div>';
   return '<div class="r59-pk-sec">Posting days<button class="r85-pk-mode" data-action="r85PkMode" data-id="month">By day of the month</button></div><div class="r85-prs">'+rows+'</div>'+week;
 }
