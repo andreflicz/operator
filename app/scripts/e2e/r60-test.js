@@ -83,7 +83,7 @@ const { instrument, launch, newPage, check, report, OUT } = require('./common.js
   await p.fill('#r59NewPkName', 'My brand'); await p.click('[data-action="r59PkMake"]'); await p.waitForTimeout(300);
   check('…it’s yours: no money, no “who’s on it”', await E("(function(){ const pk = arr(state.business.packages).find(x => x.name==='My brand'); return !!pk && pk.personal && !pk.price && !document.querySelector('#r59PkSheet .r59-pk-p') && !/On it/.test(document.querySelector('#r59PkSheet').textContent); })()"));
   await E("addSheetClose('r59PkSheet'); renderView()"); await p.waitForTimeout(150);
-  check('…and its card says Personal', /Personal/.test(await p.textContent('.pk-grid')));
+  check('…and its card says Personal', /Personal/.test(await p.textContent('#viewRoot')));   // (R85: Business and Personal have their own sections)
   // ================= D. Social =================
   await E("ui.view='convos'; ui.socTab='overview'; ui.igTried = 1; ui.r58Acct = null; renderView()"); await p.waitForTimeout(250);
   check('Social: a Clients group, each client in their colour, and a + to add a client’s account', /Clients/.test(await p.textContent('.r58-cls')) && !!(await p.$('.r58-cls .r58-ac[style*="--cc"]')) && !!(await p.$('.r60-addcl')));

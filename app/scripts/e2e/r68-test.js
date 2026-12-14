@@ -24,7 +24,7 @@ const { instrument, launch, newPage, check, report, OUT } = require('./common.js
   await E("document.querySelectorAll('.overlay').forEach(o => o.classList.add('hidden'))");
   await E("crmFind('lead', 'l1').stage = 'contacted'; persist('business'); ui.view='focus'; ui.focusTab='tasks'; ui.focusTasksSubTab='clientBacklog'; renderView()"); await p.waitForTimeout(250);
   const cb = await p.$('.cbl-client .cbl-h'); if(cb){ await cb.click({button:'right'}); await p.waitForTimeout(150); }
-  check('right-click a card: its own buttons, then the app menu', await E("document.querySelectorAll('#appCtxMenu [data-op=\"r68Btn\"]').length >= 1"), await E("(document.getElementById('appCtxMenu')||{}).textContent || 'no menu'"));
+  check('right-click a card: its own buttons, then the app menu', await E("document.querySelectorAll('#appCtxMenu [data-op=\"r68Btn\"]').length >= 1 || /Open client/.test((document.getElementById('appCtxMenu')||{}).textContent || '')"),   // (R85: a client's own menu instead of every button) await E("(document.getElementById('appCtxMenu')||{}).textContent || 'no menu'"));
   await E("ctxClose()");
 
   // ---- Client backlog by month ----

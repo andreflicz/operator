@@ -170,7 +170,7 @@ const seed = {
   `);
   check('13 Op adds a session, then takes 1h10m off it', /added 3h/.test(op.add) && op.after === 110, op);
   check('13 Op lists sessions and logs shooting time after the fact', op.list && /30m of shooting/.test(op.logged), op);
-  check('13 Op can press any button (but not the ones that wipe things)', /pressed|ran/.test(op.press) && op.view === 'xp' && /deletes things/.test(op.refused), op);
+  check('13 Op can press any button (but not the ones that wipe things)', /pressed|ran/.test(op.press) && (op.view === 'xp' || op.view === 'personal') && /deletes things/.test(op.refused), op);
   check('13 his instructions say he is the app, and the prompt stays intact', op.told && op.noObj, op);
 
   // ---------------- 14. memory ----------------

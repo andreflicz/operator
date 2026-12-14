@@ -122,6 +122,7 @@ const { instrument, launch, newPage, check, report, OUT } = require('./common.js
   // (round 59: each package opens to its own calendar, by cycle day; your own brand is a plan you lock in on, not a package type)
   await E("ui.view='business'; ui.businessTab='packages'; renderView()"); await p.waitForTimeout(150);
   await p.click('.r59-pkc'); await p.waitForTimeout(200);
+  await E("ui.r85PkMonth = ui.r59PkId; addSheetRefresh('r59PkSheet')"); await p.waitForTimeout(100);   // (R85: weekdays by default; the month is one tap away)
   check('Packages: a delivery calendar per package (its month, by cycle day)', (await p.$$('#r59PkSheet .r59-cd')).length===30);
   await p.click('#r59PkSheet [data-action="r59PkEven"]'); await p.waitForTimeout(100);
   check('…“Spread them out” places a month of pieces', await E("arr(state.business.packages[0].schedule.pd1).length")===9);

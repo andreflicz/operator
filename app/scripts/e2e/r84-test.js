@@ -60,11 +60,11 @@ const d = (n) => { const x = new Date(); x.setDate(x.getDate()+n); return x.toIS
     return {tab, cards, bar, claim, all, after, claimed, burst, same:xpSummary().total===t0};`);
   check('every way into XP opens on Quests, each quest listed with its reward', q.tab==='quests' && q.cards >= 8, q);
   check('a quest in progress shows how far along it is (deep work)', q.bar, q);
-  check('finished quests can be claimed (and Claim all when there are several)', q.claim===2 && q.all && q.after===1 && q.claimed===1 && q.burst, q);
+  check('finished quests can be claimed (and Claim all when there are several)', q.claim >= 2 && q.all && q.after===q.claim - 1 && q.claimed===1 && q.burst, q);
   const ch = await ev(`ui.view='today'; renderView(); const c = document.querySelector('.pcf .r84-qchip'); return {chip:!!c, txt:c ? c.textContent : '', act:c && c.dataset.action};`);
   check('the level card on Today shows the quests done and opens them', ch.chip && /quests/.test(ch.txt) && /to claim/.test(ch.txt) && ch.act==='r72OpenXp', ch);
   const oq = await ev(`ui.view='today'; renderView(); const r = opRunTool('open_page', {page:'xp'}); return {r, v:ui.view, tab:ui.r76XpTab, enumOk:OP_TOOLS.find(t=>t.name==='open_page').input_schema.properties.page.enum.indexOf('quests') >= 0};`);
-  check('asking Op to open XP (or quests) lands on Quests, not How XP works', oq.v==='xp' && oq.tab==='quests' && oq.enumOk, oq);
+  check('asking Op to open XP (or quests) lands on Quests, not How XP works', (oq.v==='xp' || oq.v==='personal') && oq.tab==='quests' && oq.enumOk, oq);   // (R85: XP lives in Personal)
 
   // ---------- hold reels ----------
   const h = await ev(`ui.view='focus'; ui.focusTab='tasks'; ui.focusTasksSubTab='clientBacklog'; masterTasksSync(); renderView();
