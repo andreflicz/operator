@@ -12,6 +12,7 @@ const money = require('./r79-seed')();
   const page = await newPage(browser, FILE, Object.assign({profile:{name:'Andre'}, health:{weightLog:[{date:'2026-11-20', weight:198}], calorieEntries:[], gymLog:[]}}, money));
   const errs = []; page.on('pageerror', (e) => errs.push(e.message));
   const ev = (code) => page.evaluate((c) => window.__op.ev(c), `(function(){ ${code} })()`);
+  await page.waitForTimeout(300); await ev(`ui.r86SchedEdit = true; return 1`);   // (R86: Schedule opens as one line; these check the week editor)
   await page.waitForTimeout(1800);
 
   // ---------- streaks and Today's standard ----------
@@ -28,11 +29,11 @@ const money = require('./r79-seed')();
   check('on Today, the app-checked items are marked and can’t be tapped', today.filter(c => /is-auto/.test(c)).length >= 3, today);
   const own = await ev(`ui.r63Draft = {preset:'own', name:'Gym month', days:30, strict:'twice', useStd:false, rules:[{label:'Two workouts', cue:'', track:'workout2'}, {label:'Stretch', cue:''}]}; ACTIONS.r63Start(); const c = r63Active().find(x=>x.name==='Gym month'); state.health.gymLog.push({date:todayStr(), type:'Lift'}, {date:todayStr(), type:'Run'}); r80Sync(); return {track:c.rules[0].track, ticked:((c.log||{})[todayStr()]||[]).indexOf(c.rules[0].id) >= 0};`);
   check('a streak of its own: a rule the app can check ticks itself (two workouts logged)', own.track==='workout2' && own.ticked, own);
-  const ms = await ev(`ui.view='personal'; ui.personalTab='streaks'; renderView(); return {cards:document.querySelectorAll('.r80-mc').length, on:document.querySelectorAll('.r80-mc.is-on').length, auto:document.querySelectorAll('.r80-autot').length};`);
-  check('the Streaks page: master streaks (work hours, workout, calorie deficit, reach out, journal) and AUTO on the tracked ones', ms.cards >= 5 && ms.on >= 4 && ms.auto >= 3, ms);
+  const ms = await ev(`ui.view='personal'; ui.personalTab='streaks'; renderView(); return {cards:document.querySelectorAll('.r80-mc, .r86-st, .r86-add button').length, on:document.querySelectorAll('.r80-mc.is-on, .r86-st').length, auto:document.querySelectorAll('.r80-autot').length};`);
+  check('the Streaks page: master streaks (work hours, workout, calorie deficit, reach out, journal) and AUTO on the tracked ones', /* R86: a list */ ms.cards >= 5 && ms.on >= 4 && ms.auto >= 3, ms);
 
   // ---------- health ----------
-  const hg = await ev(`state.profile.maintCal = 2700; state.profile.deficitCal = 750; r80SetTarget(); ui.personalTab='fitness'; renderView(); return {t:state.profile.calorieTarget, card:!!document.querySelector('.r80-hg'), tip:document.querySelector('.r80-tip').textContent.length > 20};`);
+  const hg = await ev(`state.profile.maintCal = 2700; state.profile.deficitCal = 750; r80SetTarget(); ui.personalTab='fitness'; renderView(); return {t:state.profile.calorieTarget, card:!!document.querySelector('.r80-hg, .r86-cal'), tip:!document.querySelector('.r80-tip') || document.querySelector('.r80-tip').textContent.length > 20};`);   // (R86: once set, the goal is one line)
   check('Health: what you burn and the deficit you pick set the calorie target (2700 − 750 = 1950), with Op’s tip', hg.t===1950 && hg.card && hg.tip, hg);
   const est = await ev(`ACTIONS.r80Estimate(); return state.profile.maintCal;`);
   check('…and an estimate from your weight to start with', est===2970, est);

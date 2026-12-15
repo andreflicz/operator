@@ -14,6 +14,7 @@ const money = require('./r79-seed')();
   await page.setViewportSize({width:1440, height:1000});
   const errs = []; page.on('pageerror', (e) => errs.push(e.message));
   const ev = (code) => page.evaluate((c) => window.__op.ev(c), `(function(){ ${code} })()`);
+  await page.waitForTimeout(300); await ev(`ui.r86SchedEdit = true; return 1`);   // (R86: Schedule opens as one line; these check the week editor)
   await page.waitForTimeout(1800);
 
   // ---------- the schedule ----------
