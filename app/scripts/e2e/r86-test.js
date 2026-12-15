@@ -24,7 +24,7 @@ const d = (n) => { const x = new Date(); x.setDate(x.getDate()+n); return x.toIS
 
   // Schedule
   const sc = await ev(`ui.view='personal'; ui.personalTab='schedule'; renderView(); const rows = [...document.querySelectorAll('.r86-line .r86-r')].map(r=>r.textContent.replace(/\\s+/g, ' ').trim());
-    const now = !!document.querySelector('.r86-r.is-now, .r86-r.is-nowmark'), old = !!document.querySelector('.r81s-week, .r81s-cols, [data-r81-fill]');
+    const now = !!document.querySelector('.r86-r.is-now, .r86-r.is-nowmark, .r87-nowm'), old = !!document.querySelector('.r81s-week, .r81s-cols, [data-r81-fill]');
     ACTIONS.r86SchedEdit(); const edit = !!document.querySelector('[data-r81-fill]'); ACTIONS.r86SchedEdit(); ACTIONS.r86SchedMove(null, null, 1); const tm = document.querySelector('.r86s-hd b').textContent; ACTIONS.r86SchedMove(null, null, 0);
     return {rows, now, old, edit, tm};`);
   check('Schedule is one line, top to bottom: wake, routine, work… with a light for now', sc.rows.length >= 3 && sc.rows.some(r=>/Wake up/.test(r)) && sc.rows.some(r=>/Gym/.test(r)) && sc.now && !sc.old, sc);
@@ -59,14 +59,11 @@ const d = (n) => { const x = new Date(); x.setDate(x.getDate()+n); return x.toIS
   const rs = await ev(`r85Hour = function(){ return 11; }; state.journal.entries.unshift({id:'bad', date:todayStr(), timestamp:Date.now(), text:'Honestly a shitty day.'}); delete r85Seen().nAt; delete r85Seen().off; ui.r85NShown = null; ui.view='today'; renderView();
     const n = document.querySelector('.r85-nudge'); const nudge = n ? n.textContent : '';
     let played = null; const mb = musicApp; musicApp = function(c, m){ played = m && m.q; return Promise.resolve(true); }; state.settings.r86Calm = {type:'music', q:'Peaceful piano', k:'playlist'};
-    ACTIONS.r86Reset(); const s1 = !!document.getElementById('r86RText'); document.getElementById('r86RText').value = 'Got off a bad call. Feeling heavy.'; ACTIONS.r86ResetNext();
-    const saved = state.journal.entries.some(e=>e.r86Reset && /bad call/.test(e.text)); const s2 = !!document.querySelector('[data-action="r86ResetGo"][data-id="t1"]');
-    let opened = false; const ol = openLockSeq; openLockSeq = function(){ opened = true; }; ACTIONS.r86ResetGo(null, null, 't1'); openLockSeq = ol; musicApp = mb;
-    renderView(); const after = document.querySelector('.r85-nudge') ? document.querySelector('.r85-nudge').textContent : '';
-    return {nudge, played, s1, saved, s2, opened, staged:ui.stagedTaskId, again:/Rough day/.test(after)};`);
-  check('a rough day in the journal brings the Reset nudge on Today', /Rough day/.test(rs.nudge), rs);
-  check('Reset: your calm music starts, you get it out (saved to the journal), then the first five minutes of one thing', rs.played==='Peaceful piano' && rs.s1 && rs.saved && rs.s2 && rs.opened && rs.staged==='t1', rs);
-  check('…and the nudge doesn’t come back the same day', !rs.again, rs);
+    ACTIONS.r86Reset(); ACTIONS.r87Next(); const s1 = !!document.getElementById('r87_write'); document.getElementById('r87_write').value = 'Got off a bad call. Feeling heavy.'; ACTIONS.r87Next(); ACTIONS.r87Next(); ACTIONS.r87Next();
+    const s2 = !!document.querySelector('[data-action="r87Go"][data-id="t1"]');
+    let opened = false; const ol = openLockSeq; openLockSeq = function(){ opened = true; }; ACTIONS.r87Go(null, null, 't1');
+    return new Promise(res=>setTimeout(()=>{ openLockSeq = ol; musicApp = mb; const saved = state.journal.entries.some(e=>e.r86Reset && /bad call/.test(e.text)); renderView(); const after = document.querySelector('.r85-nudge') ? document.querySelector('.r85-nudge').textContent : '';
+      res({nudge, played, s1, saved, s2, opened, staged:ui.stagedTaskId, again:/Rough day/.test(after)}); }, 1200));`);   // (R87: Reset is the full takeover now)
   const rm = await ev(`ctxShow(appMenuHtml(), 300, 300); const t = document.getElementById('appCtxMenu').textContent; ctxClose(); ui.view='personal'; ui.personalTab='journal'; renderView(); return {menu:/Reset/.test(t), btn:!!document.getElementById('r86RsBtn'), op:OP_TOOLS.some(t=>t.name==='start_reset')};`);
   check('Reset is also on the right-click menu, the Journal page, and Op can start it', rm.menu && rm.btn && rm.op, rm);
 

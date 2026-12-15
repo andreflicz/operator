@@ -33,5 +33,8 @@ contextBridge.exposeInMainWorld('operatorApp', {
   cvClose: () => ipcRenderer.invoke('cv:close'),
   cvIsOpen: () => ipcRenderer.invoke('cv:isOpen'),
   cvPush: (p) => ipcRenderer.send('cv:push', p),
-  immersive: (on) => ipcRenderer.invoke('win:immersive', !!on)
+  immersive: (on) => ipcRenderer.invoke('win:immersive', !!on),
+  // Round 87: Reset covers your other screens with a quiet sky
+  calmOpen: (p) => ipcRenderer.invoke('calm:open', p || {}),
+  calmClose: () => ipcRenderer.invoke('calm:close')
 });

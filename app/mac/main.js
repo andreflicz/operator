@@ -235,6 +235,46 @@ function cvPush(p) {
   cvWin.webContents.executeJavaScript('window.__cv && window.__cv(' + JSON.stringify(p) + ')', true).catch(() => {});
   return true;
 }
+// ---------------- Reset on every other screen (Round 87) ----------------
+// A borderless, full-screen window on each display the app isn't on: a slow sky, a breathing light, and a few lines
+// of yours fading in and out. It runs nothing; Esc there closes them all.
+let calmWins = [];
+function calmHtml(lines) {
+  const L = JSON.stringify((Array.isArray(lines) ? lines : []).map((x) => String(x).slice(0, 120)).slice(0, 8));
+  return '<!doctype html><html><head><meta charset="utf-8"><title>Reset</title><style>' +
+    'html,body{margin:0;height:100%;background:#04060b;overflow:hidden;cursor:none;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",sans-serif}' +
+    '.b{position:fixed;border-radius:50%;filter:blur(90px);opacity:.55;will-change:transform}' +
+    '.b1{width:70vw;height:70vw;left:-15vw;top:-20vw;background:radial-gradient(circle,#1d4b5e,transparent 65%);animation:d1 60s ease-in-out infinite alternate}' +
+    '.b2{width:60vw;height:60vw;right:-20vw;bottom:-25vw;background:radial-gradient(circle,#2c2a5e,transparent 65%);animation:d2 75s ease-in-out infinite alternate}' +
+    '.b3{width:45vw;height:45vw;left:30vw;top:35vh;background:radial-gradient(circle,#18453a,transparent 65%);animation:d3 90s ease-in-out infinite alternate}' +
+    '@keyframes d1{to{transform:translate(18vw,12vh) scale(1.15)}}@keyframes d2{to{transform:translate(-14vw,-10vh) scale(1.1)}}@keyframes d3{to{transform:translate(-12vw,-14vh) scale(.9)}}' +
+    '.o{position:fixed;left:50%;top:46%;width:22vmin;height:22vmin;margin:-11vmin 0 0 -11vmin;border-radius:50%;background:radial-gradient(circle,rgba(190,240,225,.35),rgba(120,200,190,.06) 60%,transparent 70%);animation:br 14s ease-in-out infinite}' +
+    '@keyframes br{0%{transform:scale(.7)}28%{transform:scale(1.15)}57%{transform:scale(1.15)}100%{transform:scale(.7)}}' +
+    '.t{position:fixed;left:0;right:0;top:66%;text-align:center;color:rgba(230,240,245,.78);font-size:3.2vmin;font-weight:300;letter-spacing:.02em;transition:opacity 2.4s ease;opacity:0}' +
+    '</style></head><body><i class="b b1"></i><i class="b b2"></i><i class="b b3"></i><i class="o"></i><div class="t" id="t"></div><script>' +
+    'const L=' + L + ';let i=0;const t=document.getElementById("t");function n(){if(!L.length)return;t.style.opacity=0;setTimeout(function(){t.textContent=L[i%L.length];i++;t.style.opacity=1;},2400);}n();setInterval(n,11000);' +
+    'document.addEventListener("keydown",function(e){if(e.key==="Escape")console.log("__calm:close");});' +
+    '</script></body></html>';
+}
+function calmClose() { const w = calmWins; calmWins = []; w.forEach((x) => { try { if (!x.isDestroyed()) x.close(); } catch (e) {} }); }
+function calmOpen(p) {
+  calmClose();
+  try {
+    const mine = win && !win.isDestroyed() ? screen.getDisplayMatching(win.getBounds()).id : null;
+    screen.getAllDisplays().filter((d) => d.id !== mine).forEach((d) => {
+      const w = new BrowserWindow({ x: d.bounds.x, y: d.bounds.y, width: d.bounds.width, height: d.bounds.height, frame: false, show: false, backgroundColor: '#04060b', title: 'Reset',
+        skipTaskbar: true, webPreferences: { contextIsolation: true, nodeIntegration: false, backgroundThrottling: true } });
+      w.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(calmHtml(p && p.lines)));
+      w.once('ready-to-show', () => { try { w.setBounds(d.bounds); w.showInactive(); w.setSimpleFullScreen(true); } catch (e) {} });
+      w.webContents.on('console-message', (e, lvl, msg) => { const m = (e && typeof e.message === 'string') ? e.message : String(msg || ''); if (m === '__calm:close') { calmClose(); run('window.r87CalmExtClosed && r87CalmExtClosed()'); } });
+      w.on('closed', () => { calmWins = calmWins.filter((x) => x !== w); });
+      calmWins.push(w);
+    });
+  } catch (e) { return false; }
+  return calmWins.length;
+}
+ipcMain.handle('calm:open', (e, p) => calmOpen(p || {}));
+ipcMain.handle('calm:close', () => { calmClose(); return true; });
 ipcMain.handle('cv:displays', () => cvDisplays());
 ipcMain.handle('cv:open', (e, id) => cvOpen(Number(id)));
 ipcMain.handle('cv:close', () => { cvClose(); return true; });
