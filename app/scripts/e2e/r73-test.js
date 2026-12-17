@@ -17,12 +17,12 @@ const seed = {
   const ev = (code) => page.evaluate((c) => window.__op.ev(c), `(function(){ ${code} })()`);
 
   const nav = await ev(`renderView(); const q = (v) => { const e = document.querySelector('.nav-item[data-view="'+v+'"] .nav-icon'); return e ? e.innerHTML : ''; };
-    return {personal:/<svg/.test(q('personal')), xp:/<svg/.test(q('xp')), cal:/<svg/.test(q('calendar')), cmd:!!document.querySelector('.r73NavCmd, [data-action="r73NavCmd"]'), mind:!!document.querySelector('[data-action="r73NavMind"]'), dock:!!document.querySelector('.r73-cvb')};`);
+    return {personal:/<svg/.test(q('personal')), xp:/<svg/.test(q('xp')), cal:/<svg/.test(q('calendar')), cmd:!!document.querySelector('.r73NavCmd, [data-action="r73NavCmd"]'), mind:!!document.querySelector('[data-action="r73NavMind"]'), dock:!!document.querySelector('.r73-cvb, #musicDock .r88-ub')/* R88: Command View is in the quick menu */};`);
   check('sidebar: new SVG icons for Personal and Calendar (XP left the sidebar in Round 76)', nav.personal && nav.cal, nav);
   check('sidebar has Mind view (Command View lives top right since Round 74)', !nav.cmd && nav.mind, nav);
   check('Command View button lives in the top-right dock', nav.dock, nav);
 
-  const lk = await ev(`state.focus.locked = true; ui.view='focus'; renderView(); return !!document.querySelector('.r73-cvb');`);
+  const lk = await ev(`state.focus.locked = true; ui.view='focus'; renderView(); return !!document.querySelector('.r73-cvb, #musicDock .r88-ub')/* R88 */;`);
   check('Command View button still there while locked in', lk, lk);
 
   const pers = await ev(`ui.view='personal'; ui.personalTab='you'; renderView(); const h = document.getElementById('viewRoot').innerHTML; return {tab:ui.personalTab, you:/data-id="you"|>You</.test(h)};`);

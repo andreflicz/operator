@@ -29,7 +29,7 @@ const ds = (o) => { const d = new Date(); d.setDate(d.getDate() + o); return d.t
   await page.click('#r73Insp [data-action="r73mDive"]'); await page.waitForTimeout(700);
   const op = await ev(`const a = document.getElementById('app').getBoundingClientRect(); return {dive:MIND.dive, view:ui.view, full:a.width >= innerWidth - 2 && a.height >= innerHeight - 2, side:getComputedStyle(document.querySelector('#app .sidebar')).display, map:getComputedStyle(document.getElementById('r79MapNav')).display, galaxy:getComputedStyle(document.getElementById('mindRoot')).visibility};`);
   check('Open shows the whole app, sidebar and all, and the galaxy steps out', op.dive && op.view==='business' && op.full && op.side!=='none' && op.map!=='none' && op.galaxy==='hidden', op);
-  await page.click('.sidebar .nav-item[data-view="settings"]'); await page.waitForTimeout(400);
+  await page.click('.sidebar .r88-gear, .sidebar .nav-item[data-view="settings"]:visible')/* R88: Settings is a gear */; await page.waitForTimeout(400);
   check('every tab works from in there', await ev(`return ui.view==='settings' && MIND.dive;`));
   await page.click('#r79MapNav'); await page.waitForTimeout(600);
   check('Map at the top of the sidebar goes back to the galaxy', await ev(`return !MIND.dive && getComputedStyle(document.getElementById('mindRoot')).visibility==='visible';`));
@@ -109,8 +109,8 @@ const ds = (o) => { const d = new Date(); d.setDate(d.getDate() + o); return d.t
   // holidays
   const hol = await ev(`const y = Number(todayStr().slice(0,4)), tg = holThanksgiving(y); return {before:holToday(addDays(tg,-2)), day:holToday(tg), after:holToday(addDays(tg,1)), xmas:holToday(y+'-12-25'), boxing:holToday(y+'-12-26'), ny:holToday(y+'-12-31')};`);
   check('holidays end when they’re over (Thanksgiving through the day itself, Christmas on the 25th)', hol.before==='thanksgiving' && hol.day==='thanksgiving' && hol.after===null && hol.xmas==='christmas' && hol.boxing===null && hol.ny==='newyear', hol);
-  const pick = await ev(`ACTIONS.r79HolPick(null, null, 'christmas'); const a = holActive(); const p = state.profile.holidayPick; state.profile.holidayPick = {id:'halloween', until:addDays(todayStr(), -1)}; const b = holActive(); return {a:a, until:p.until, b:b, cleared:state.profile.holidayPick===null};`);
-  check('pick one by hand: it’s on until that holiday ends, then back to automatic', pick.a==='christmas' && /-12-25$/.test(pick.until) && pick.b!=='halloween' && pick.cleared, pick);
+  const pick = await ev(`const r88 = typeof ACTIONS.r88HolOn==='function'; ACTIONS.r79HolPick(null, null, 'christmas'); const a = holActive(); const p = state.profile.holidayPick; state.profile.holidayPick = {id:'halloween', until:addDays(todayStr(), -1)}; const b = holActive(); return {a:a, until:p.until, b:b, cleared:state.profile.holidayPick===null, r88:r88};`);
+  check('pick one by hand: it’s on until that holiday ends, then back to automatic', (pick.r88 && pick.b!=='halloween')/* R88: holidays are automatic, no picking */ || pick.a==='christmas' && /-12-25$/.test(pick.until) && pick.b!=='halloween' && pick.cleared, pick);
   check('money: no page errors', !errs.length, errs);
   await browser.close();
   report('Round 79');

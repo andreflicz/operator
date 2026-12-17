@@ -28,7 +28,7 @@ const seed = {
   check('changing the start day moves the cycle and re-makes its weeks', cy.day === 15 && /-15$/.test(cy.start) && cy.cyc && cy.n > 0, cy);
 
   // ---- holidays ----
-  const hol = await ev(`ui.holPreview = 'thanksgiving'; renderView(); try{ dockRefresh(); }catch(e){} const urls = []; helperFetch = function(u){ urls.push(u); return Promise.resolve({ok:true}); }; r60MusicPlay('thanksgiving'); const appMusic = !!(typeof R60!=='undefined' && R60.music); const b = document.querySelector('#musicDock .r76-holb'); if(b) b.click(); return {appMusic:appMusic, btn:!!b, url:urls[0] || ''};`);
+  const hol = await ev(`ui.holPreview = 'thanksgiving'; renderView(); try{ dockRefresh(); }catch(e){} const urls = []; helperFetch = function(u){ urls.push(u); return Promise.resolve({ok:true}); }; r60MusicPlay('thanksgiving'); const appMusic = !!(typeof R60!=='undefined' && R60.music); let b = document.querySelector('#musicDock .r76-holb'); if(!b && typeof ACTIONS.r88Quick==='function'){ ACTIONS.r88Quick(); b = document.querySelector('#r88Qm .r76-holb'); } /* R88: in the quick menu */ if(b) b.click(); return {appMusic:appMusic, btn:!!b, url:urls[0] || ''};`);
   check('holiday music in the app is gone', !hol.appMusic, hol);
   check('the holiday button plays a playlist through Apple Music', hol.btn && /music\/pick/.test(hol.url), hol);
   await page.waitForTimeout(200);

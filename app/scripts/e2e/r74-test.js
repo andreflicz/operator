@@ -17,7 +17,7 @@ const seed = {
   await page.setViewportSize({width: 1440, height: 900});
   const ev = (code) => page.evaluate((c) => window.__op.ev(c), `(function(){ ${code} })()`);
 
-  const btns = await ev(`ui.view='today'; renderView(); return {side:!!document.querySelector('.sidebar [data-action="r73NavCmd"]'), dock:document.querySelectorAll('.r73-cvb').length, head:!!document.querySelector('#viewRoot .r71-cb')};`);
+  const btns = await ev(`ui.view='today'; renderView(); return {side:!!document.querySelector('.sidebar [data-action="r73NavCmd"]'), dock:document.querySelectorAll('.r73-cvb, #musicDock .r88-ub').length/* R88: in the quick menu */, head:!!document.querySelector('#viewRoot .r71-cb')};`);
   check('one Command View button (top right), none in the sidebar or Today header', !btns.side && btns.dock === 1 && !btns.head, btns);
 
   const lk = await ev(`startFocus(null); state.focus.activeSession.startedAt = Date.now() - 68*60000; r71Open(); const v = document.getElementById('r71Full'); return {board:!!v.querySelector('.r75cc.is-locked .r75-timer'), done:/Done for the day/.test(v.innerHTML), t:(v.querySelector('[data-r74t]')||{}).textContent, pl:(v.querySelector('.r75-pg-l')||{}).textContent};`); // (Round 75: the locked-in board is the Command Center's focus side)

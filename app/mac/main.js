@@ -239,7 +239,7 @@ function cvPush(p) {
 // A borderless, full-screen window on each display the app isn't on: a slow sky, a breathing light, and a few lines
 // of yours fading in and out. It runs nothing; Esc there closes them all.
 let calmWins = [];
-function calmHtml(lines) {
+function calmHtml(lines, breath) {
   const L = JSON.stringify((Array.isArray(lines) ? lines : []).map((x) => String(x).slice(0, 120)).slice(0, 8));
   return '<!doctype html><html><head><meta charset="utf-8"><title>Reset</title><style>' +
     'html,body{margin:0;height:100%;background:#04060b;overflow:hidden;cursor:none;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",sans-serif}' +
@@ -251,8 +251,14 @@ function calmHtml(lines) {
     '.o{position:fixed;left:50%;top:46%;width:22vmin;height:22vmin;margin:-11vmin 0 0 -11vmin;border-radius:50%;background:radial-gradient(circle,rgba(190,240,225,.35),rgba(120,200,190,.06) 60%,transparent 70%);animation:br 14s ease-in-out infinite}' +
     '@keyframes br{0%{transform:scale(.7)}28%{transform:scale(1.15)}57%{transform:scale(1.15)}100%{transform:scale(.7)}}' +
     '.t{position:fixed;left:0;right:0;top:66%;text-align:center;color:rgba(230,240,245,.78);font-size:3.2vmin;font-weight:300;letter-spacing:.02em;transition:opacity 2.4s ease;opacity:0}' +
-    '</style></head><body><i class="b b1"></i><i class="b b2"></i><i class="b b3"></i><i class="o"></i><div class="t" id="t"></div><script>' +
-    'const L=' + L + ';let i=0;const t=document.getElementById("t");function n(){if(!L.length)return;t.style.opacity=0;setTimeout(function(){t.textContent=L[i%L.length];i++;t.style.opacity=1;},2400);}n();setInterval(n,11000);' +
+    (breath ? '.o{width:40vmin;height:40vmin;margin:-20vmin 0 0 -20vmin;top:50%;background:radial-gradient(circle,rgba(200,245,232,.55),rgba(120,200,190,.14) 58%,transparent 70%);box-shadow:0 0 120px 20px rgba(120,200,190,.16)}' +
+      '.r{position:fixed;left:50%;top:50%;width:40vmin;height:40vmin;margin:-20vmin 0 0 -20vmin;border-radius:50%;border:1.5px solid rgba(200,240,230,.22)}' +
+      '.t{top:50%;margin-top:-2.4vmin;font-size:4.2vmin;color:rgba(240,250,248,.92);transition:opacity .6s ease}' : '') +
+    '</style></head><body><i class="b b1"></i><i class="b b2"></i><i class="b b3"></i>' + (breath ? '<i class="r"></i>' : '') + '<i class="o"></i><div class="t" id="t"></div><script>' +
+    'const L=' + L + ';let i=0;const t=document.getElementById("t");' +
+    (breath
+      ? 'const P=[["Breathe in",4000],["Hold",4000],["Let it go",6000]];let k=0;function s(){const p=P[k%3];t.style.opacity=0;setTimeout(function(){t.textContent=p[0];t.style.opacity=1;},300);k++;setTimeout(s,p[1]);}s();'
+      : 'function n(){if(!L.length)return;t.style.opacity=0;setTimeout(function(){t.textContent=L[i%L.length];i++;t.style.opacity=1;},2400);}n();setInterval(n,11000);') +
     'document.addEventListener("keydown",function(e){if(e.key==="Escape")console.log("__calm:close");});' +
     '</script></body></html>';
 }
@@ -264,7 +270,7 @@ function calmOpen(p) {
     screen.getAllDisplays().filter((d) => d.id !== mine).forEach((d) => {
       const w = new BrowserWindow({ x: d.bounds.x, y: d.bounds.y, width: d.bounds.width, height: d.bounds.height, frame: false, show: false, backgroundColor: '#04060b', title: 'Reset',
         skipTaskbar: true, webPreferences: { contextIsolation: true, nodeIntegration: false, backgroundThrottling: true } });
-      w.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(calmHtml(p && p.lines)));
+      w.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(calmHtml(p && p.lines, !!(p && p.breath))));
       w.once('ready-to-show', () => { try { w.setBounds(d.bounds); w.showInactive(); w.setSimpleFullScreen(true); } catch (e) {} });
       w.webContents.on('console-message', (e, lvl, msg) => { const m = (e && typeof e.message === 'string') ? e.message : String(msg || ''); if (m === '__calm:close') { calmClose(); run('window.r87CalmExtClosed && r87CalmExtClosed()'); } });
       w.on('closed', () => { calmWins = calmWins.filter((x) => x !== w); });

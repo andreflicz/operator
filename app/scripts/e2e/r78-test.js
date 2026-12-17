@@ -40,7 +40,7 @@ const seed = {
   await ev(`r73Surface(); return 1;`); await page.waitForTimeout(500);
 
   // a double-click on a task: the camera moving between clicks doesn't lose it
-  const tp = await ev(`const n = MIND.nodes.find(n=>n.kind==='task' && n.sp[2]>0); return n ? [n.sp[0], n.sp[1], n.ref.id] : null;`);
+  const tp = await ev(`const n = MIND.nodes.find(n=>n.kind==='task' && n.sp[2]>0 && !(n.ref && n.ref.master && /^reach/.test(n.ref.master.kind))/* R88: Reach out tasks open the Log center */); return n ? [n.sp[0], n.sp[1], n.ref.id] : null;`);
   if(tp){ await page.mouse.dblclick(tp[0], tp[1]); await page.waitForTimeout(600); }
   check('double-clicking a task opens it', !!tp && await ev(`return !!document.querySelector('.overlay:not(.hidden), .modal.open, #taskEditModal:not(.hidden)');`), tp);
   await page.keyboard.press('Escape'); await page.waitForTimeout(300);
