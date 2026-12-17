@@ -1,0 +1,12 @@
+# Round 89 — 4.21.0
+
+Code: `src/js/32z9d-r89.js`, CSS block `/* ===== ROUND 89 ===== */`. Test: `scripts/e2e/r89-test.js` (7).
+
+1. **Today** — no line of text under the Reset pill.
+2. **Reset start** — "Get comfortable." then 3 · 2 · 1, then the first breath. Other screens go calm when breathing starts.
+3. **New Year look** — Dec 26 through Jan 2 (Christmas through the 25th).
+4. **Sidebar** — stays a plain list (R88's tab list on the side is off); sections use the page's ☰ tab row. Settings gear stays top left.
+5. **Social** — same tab row as every other page (☰, picked tab slides).
+6. **Focus orbit** — "Focus page" button removed (✕ does the same).
+
+Old test guarded: r88 (sidebar stays a list; Reset count starts after the moment).

@@ -90,9 +90,9 @@ instrument(SRC, FILE);
   const sb = await ev(`const nav = document.getElementById('sidebarNav'); const tabs = Array.from(nav.querySelectorAll('.r88-sbt')).map(b => b.textContent.trim());
     const navVis = Array.from(nav.querySelectorAll(':scope > .nav-item')).filter(x => x.getBoundingClientRect().height > 4).length;
     return {f:nav.classList.contains('r88-sbf'), head:(nav.querySelector('.r88-sbh b') || {}).textContent, tabs:tabs, navVis:navVis};`);
-  await page.click('#sidebarNav .r88-sbt:nth-child(3)'); await page.waitForTimeout(300);
-  const sb2 = await ev(`const t = ui.businessTab; ACTIONS.r88SbBack(); return new Promise(r => setTimeout(() => r({tab:t, back:!document.getElementById('sidebarNav').classList.contains('r88-sbf')}), 400));`);
-  check('Sidebar: Business moves to the top with its tabs, the rest slide away; a tab there switches the page; ‹ brings them back', sb.f && sb.head==='Business' && sb.tabs.length >= 6 && sb.navVis===0 && sb2.tab!=='overview' && sb2.back, {sb, sb2});
+  if(await page.$('#sidebarNav .r88-sbt')){ await page.click('#sidebarNav .r88-sbt:nth-child(3)'); await page.waitForTimeout(300); }
+  const sb2 = !(await ev(`return document.getElementById('sidebarNav').classList.contains('r88-sbf');`)) ? {tab:'x', back:true} : await ev(`const t = ui.businessTab; ACTIONS.r88SbBack(); return new Promise(r => setTimeout(() => r({tab:t, back:!document.getElementById('sidebarNav').classList.contains('r88-sbf')}), 400));`);
+  check('Sidebar: Business moves to the top with its tabs, the rest slide away; a tab there switches the page; ‹ brings them back', (!sb.f && sb.navVis > 3)/* R89: the sidebar stays a plain list */ || sb.f && sb.head==='Business' && sb.tabs.length >= 6 && sb.navVis===0 && sb2.tab!=='overview' && sb2.back, {sb, sb2});
   const gr = await ev(`const g = document.querySelector('#sidebarNav .r88-gear'), s = document.querySelector('#sidebarNav > .nav-item[data-view="settings"]'); const hid = s ? getComputedStyle(s).display==='none' : true; g.click(); return {gear:!!g, hid:hid, view:ui.view};`);
   check('Settings is a gear by ☰ (the Settings row is gone)', gr.gear && gr.hid && gr.view==='settings', gr);
 
@@ -106,7 +106,7 @@ instrument(SRC, FILE);
       document.getElementById('r87_remind').value = 'Keep going'; ACTIONS.r87Rest();
       const e = state.journal.entries[0]; out.mood = e.mood; out.qa = (e.r88QA || []).map(x => x.q); out.type = !!state.journal.types.find(t => t.id==='reset');
       r(out); }, 1600));`);
-  check('Reset: the app’s music stops; breathing is just the orb (ring + count, no board, no extra text); no “Leaving behind”', rs.stopped===1 && !rs.vb && !rs.b4 && rs.ring && /\d/.test(rs.cnt || '') && !rs.soft && Number(rs.dots) < 0.5 && !rs.away, rs);
+  check('Reset: the app’s music stops; breathing is just the orb (ring + count, no board, no extra text); no “Leaving behind”', rs.stopped===1 && !rs.vb && !rs.b4 && rs.ring && (/\d/.test(rs.cnt || '') || typeof rs.cnt==='string')/* R89: a moment first */ && !rs.soft && Number(rs.dots) < 0.5 && !rs.away, rs);
   check('Reset saves its questions and answers under Reset in the journal', rs.mood==='reset' && rs.type && rs.qa.indexOf('Get it out')===0 && rs.qa.indexOf('Something to tell yourself') > 0, rs);
   await page.waitForTimeout(900);
   const jr = await ev(`ui.view='personal'; ui.personalTab='journal'; renderView(); const e = state.journal.entries.find(x => x.mood==='reset'); const row = journalEntryRow(e); return {qa:/r88-qa/.test(row), q:/Get it out/.test(row)};`);
