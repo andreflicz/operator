@@ -64,7 +64,7 @@ const d = (n) => { const x = new Date(); x.setDate(x.getDate()+n); return x.toIS
     let opened = false; const ol = openLockSeq; openLockSeq = function(){ opened = true; }; ACTIONS.r87Go(null, null, 't1');
     return new Promise(res=>setTimeout(()=>{ openLockSeq = ol; musicApp = mb; const saved = state.journal.entries.some(e=>e.r86Reset && /bad call/.test(e.text)); renderView(); const after = document.querySelector('.r85-nudge') ? document.querySelector('.r85-nudge').textContent : '';
       res({nudge, played, s1, saved, s2, opened, staged:ui.stagedTaskId, again:/Rough day/.test(after)}); }, 1200));`);   // (R87: Reset is the full takeover now)
-  const rm = await ev(`ctxShow(appMenuHtml(), 300, 300); const t = document.getElementById('appCtxMenu').textContent; ctxClose(); ui.view='personal'; ui.personalTab='journal'; renderView(); return {menu:/Reset/.test(t), btn:!!document.getElementById('r86RsBtn'), op:OP_TOOLS.some(t=>t.name==='start_reset')};`);
+  const rm = await ev(`ctxShow(appMenuHtml(), 300, 300); const t = document.getElementById('appCtxMenu').textContent; ctxClose(); ui.view='personal'; ui.personalTab='journal'; renderView(); return {menu:/Reset/.test(t), btn:!!document.getElementById('r86RsBtn'), op:OP_TOOLS.some(t=>t.name==='start_reset' || t.name==='rough_day_reset')/* 4.21.2: renamed, names must be unique */};`);
   check('Reset is also on the right-click menu, the Journal page, and Op can start it', rm.menu && rm.btn && rm.op, rm);
 
   check('no page errors', !errs.length, errs);

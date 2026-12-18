@@ -63,5 +63,33 @@ ACTIONS.r89bOpCheck = async function(){
   if(r.status===401 || r.status===403){ AI.hasKey = false; showToast('The key isn’t working. Paste a new one.', {icon:'&#128273;', duration:14000, actionLabel:'Fix key', actionAction:'r70KeyFix'}); ACTIONS.r70KeyFix(); return; }
   if(!r.ok){ showToast('Anthropic answered with an error ('+r.status+'). It’s on their side; try again in a minute.', {icon:'&#9888;&#65039;', duration:12000}); return; }
   AI.model = null; AI.models = null; delete state.profile.r89bBadAt; persist('profile');
-  showToast('All good: the key works and Op can reach Anthropic. Talk to him again.', {icon:'&#9989;', duration:8000});
+  showToast('Key works. Asking Op a test question…', {icon:'&#129504;', duration:4000});
 };
+
+// ============ 4.21.2: the "tool name" error ============
+// Two of Op's tools had the same name (start_reset, since 4.18.0) and Anthropic turns the whole request down for that,
+// whatever the key. Renamed the Reset one (rough_day_reset, in 32z99-r86.js), and from now on a request never goes out
+// with a repeated tool name (the first one wins).
+aiCall = (function(base){
+  return function(req){
+    if(req && Array.isArray(req.tools)){
+      const seen = {}; const tools = req.tools.filter(function(t){ const n = t && t.name; if(!n) return true; if(seen[n]) return false; seen[n] = 1; return true; });
+      if(tools.length!==req.tools.length) req = Object.assign({}, req, {tools:tools});
+    }
+    return base.call(this, req);
+  };
+})(aiCall);
+// "Check" now asks Op a real one-word question with all his tools, so it catches what the key test can't, and shows
+// Anthropic's own words if it fails.
+ACTIONS.r89bOpCheck = (function(base){
+  return async function(){
+    await base.apply(this, arguments);
+    if(state.profile.r89bBadAt) return;
+    let id = null; try{ id = await aiPickModel(); }catch(e){}
+    if(!id) return;
+    const res = await aiCall({model:id, max_tokens:16, tools:OP_TOOLS, messages:[{role:'user', content:'Reply with the word ok.'}]});
+    if(res && res.ok){ showToast('Op answered a test question. He’s working.', {icon:'&#9989;', duration:7000}); return; }
+    const em = String((res && res.j && res.j.error && res.j.error.message) || 'no answer');
+    showToast('Op’s test question failed: '+em.slice(0, 160), {icon:'&#9888;&#65039;', duration:16000});
+  };
+})(ACTIONS.r89bOpCheck);

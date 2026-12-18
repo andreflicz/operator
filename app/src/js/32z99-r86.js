@@ -219,8 +219,8 @@ ACTIONS.r86CalmPick = function(){ state.settings.r86Calm = null; persist('settin
 // Reset is also on the right-click menu and the Journal page, and Op can start it
 appMenuHtml = (function(base){ return function(){ const h = base.apply(this, arguments); return h.indexOf('r86Reset') >= 0 ? h : h.replace(ci('r85Op', '&#9679; Ask Op'), function(m){ return ci('r86Reset', '&#127807; Reset (rough day)')+m; }); }; })(appMenuHtml);
 ctxExtra = (function(base){ return function(op){ if(op==='r86Reset'){ ACTIONS.r86Reset(); return; } return base.apply(this, arguments); }; })(ctxExtra);
-OP_TOOLS.push({name:'start_reset', description:'He is having a rough day: start Reset (his calm music, a quiet place to get it out in the journal, then the first five minutes of one small thing).', input_schema:{type:'object', properties:{}, additionalProperties:false}});
-opRunTool = (function(base){ return function(name){ if(name==='start_reset'){ ACTIONS.r86Reset(); return 'started Reset'; } return base.apply(this, arguments); }; })(opRunTool);
+OP_TOOLS.push({name:'rough_day_reset', description:'He is having a rough day: start Reset (his calm music, a quiet place to get it out in the journal, then the first five minutes of one small thing).', input_schema:{type:'object', properties:{}, additionalProperties:false}});
+opRunTool = (function(base){ return function(name){ if(name==='rough_day_reset'){ ACTIONS.r86Reset(); return 'started Reset'; } return base.apply(this, arguments); }; })(opRunTool);
 // the Reset button sits with Came back and Filter, above your entries
 afterRenderHooks.push(function(){
   const cb = document.getElementById('r82CbBtn'); if(!cb || document.getElementById('r86RsBtn')) return;

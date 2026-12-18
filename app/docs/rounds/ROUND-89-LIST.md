@@ -17,3 +17,8 @@ Code: `src/js/32z9e-r89b.js`. Test: `scripts/e2e/r89b-test.js` (4).
 - Op now waits 45 s (75 s searching) and retries blips up to twice (slow, busy, 5xx, no answer, model gone → re-pick).
 - Key/credit problems: R70 notification with a button to the key box (unchanged).
 - Anything else: plain line + notification (once an hour) with **Check**: tests the helper and the key, says which it is, opens the key box if the key's bad.
+
+## 4.21.2 — the "tool name" error
+- Cause: two Op tools were both named `start_reset` (since 4.18.0); Anthropic rejects any request with repeated tool names, whatever the key.
+- R86's Reset tool renamed `rough_day_reset` (bug fix in 32z99-r86.js); `start_reset` is the Inspiration reset again.
+- Requests drop repeated tool names before going out. "Check" now also asks Op a real test question with all his tools and shows Anthropic's error text if it fails.
