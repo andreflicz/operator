@@ -10,3 +10,10 @@ Code: `src/js/32z9d-r89.js`, CSS block `/* ===== ROUND 89 ===== */`. Test: `scri
 6. **Focus orbit** — "Focus page" button removed (✕ does the same).
 
 Old test guarded: r88 (sidebar stays a list; Reset count starts after the moment).
+
+## 4.21.1 — Op "couldn't reach my brain"
+Code: `src/js/32z9e-r89b.js`. Test: `scripts/e2e/r89b-test.js` (4).
+- Cause: mostly not the key. Answers over 25 s were cut off, and a busy/overloaded blip failed on the first try.
+- Op now waits 45 s (75 s searching) and retries blips up to twice (slow, busy, 5xx, no answer, model gone → re-pick).
+- Key/credit problems: R70 notification with a button to the key box (unchanged).
+- Anything else: plain line + notification (once an hour) with **Check**: tests the helper and the key, says which it is, opens the key box if the key's bad.
