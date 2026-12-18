@@ -50,7 +50,7 @@ const d = (n) => { const x = new Date(); x.setDate(x.getDate()+n); return x.toIS
   check('…and closing it brings the app back', vis==='visible', vis);
 
   // ---------- iPhone alarms ----------
-  const nt = await ev(`window.__posts = []; const f0 = window.fetch; window.fetch = function(u, o){ if(String(u).indexOf('ntfy.sh') >= 0){ __posts.push({u:String(u), t:o.headers.Title, p:o.headers.Priority}); return Promise.resolve({ok:true}); } return f0.apply(this, arguments); };
+  const nt = await ev(`window.__posts = []; const f0 = window.fetch; window.fetch = function(u, o){ if(String(u).indexOf('ntfy.sh') >= 0){ const q = new URL(String(u)).searchParams; __posts.push({u:String(u), t:(o.headers && o.headers.Title) || q.get('title'), p:(o.headers && o.headers.Priority) || q.get('priority')})/* R90: title + priority ride in the address */; return Promise.resolve({ok:true}); } return f0.apply(this, arguments); };
     const card = operatorSettingsHtml().indexOf('id="r83Ntfy"') >= 0; ACTIONS.r83NtfyToggle(); const topic = r83Ntfy().topic;
     fireWorkAlarm({}); try{ workRingStop(); hideOverlay('wakeOverlay'); }catch(e){} new Notification('Operator: Reminder test'); return {card, topic, posts:__posts};`);
   check('Settings: alarms on your iPhone (a private ntfy topic)', nt.card && /^operator-[0-9a-f]{24}$/.test(nt.topic), nt);

@@ -213,6 +213,35 @@
   .sheet h2{ margin:0 0 4px; font-size:19px; } .sheet p{ margin:0 0 14px; color:var(--dim); font-size:13px; }
   .sheet .row{ margin-bottom:12px; } .sheet .go{ margin-top:4px; }
   #wkGo{ background:linear-gradient(100deg, #7ef0c0, #4fd1ff); color:#06130d; }
+  /* ---- Round 90: the shoot log, iPhone alarms ---- */
+  nav{ grid-template-columns:repeat(7, 1fr); padding-left:4px; padding-right:4px; }
+  .shc{ display:flex; gap:8px; overflow-x:auto; margin:0 0 12px; padding-bottom:2px; }
+  .shc button{ flex:none; padding:9px 14px; border-radius:999px; background:rgba(255,255,255,.055); border:1px solid var(--line); font-size:14px; font-weight:600; color:var(--dim); }
+  .shc button.on{ background:var(--text); color:var(--bg); border-color:var(--text); }
+  .shh{ display:flex; align-items:baseline; gap:8px; margin-bottom:10px; } .shh b{ font-size:20px; font-weight:750; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .shh em{ font-style:normal; color:var(--dim); font-size:13px; }
+  .shv{ display:flex; align-items:center; gap:12px; width:100%; padding:13px 2px; text-align:left; border-bottom:1px solid var(--line); }
+  .shv:last-child{ border-bottom:0; }
+  .shv i{ flex:none; width:26px; height:26px; border-radius:50%; border:1.5px solid var(--dim); font-style:normal; display:grid; place-items:center; font-size:14px; color:#06130d; }
+  .shv.rec i{ background:var(--green); border-color:var(--green); }
+  .shv .w{ flex:1; min-width:0; } .shv b{ display:block; font-size:15.5px; font-weight:600; } .shv small{ display:block; font-size:12.5px; color:var(--dim); margin-top:1px; }
+  .shv .k{ flex:none; font-size:19px; } .shv em{ flex:none; font-style:normal; font-size:12px; color:var(--dim); }
+  .shv .rv{ color:var(--gold); }
+  .plus{ width:100%; height:66px; border-radius:18px; font-size:19px; font-weight:750; background:linear-gradient(100deg, #7ef0c0, #4fd1ff); color:#06130d; margin-bottom:12px; }
+  .kinds{ display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin-bottom:12px; }
+  .kinds button{ height:66px; border-radius:14px; background:rgba(255,255,255,.055); border:1px solid var(--line); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; font-size:11.5px; font-weight:600; color:var(--dim); }
+  .kinds button span{ font-size:21px; } .kinds button.on{ border-color:#7ef0c0; color:var(--text); background:rgba(126,240,192,.1); }
+  .fld{ width:100%; height:50px; padding:0 14px; border-radius:13px; background:rgba(255,255,255,.05); border:1px solid var(--line); margin-bottom:10px; }
+  .tgl{ display:flex; align-items:center; justify-content:space-between; width:100%; padding:12px 2px; font-size:15px; }
+  .tgl b{ width:46px; height:28px; border-radius:99px; background:rgba(255,255,255,.12); position:relative; transition:background .2s; }
+  .tgl b::after{ content:''; position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:50%; background:#fff; transition:transform .2s; }
+  .tgl.on b{ background:var(--gold); } .tgl.on b::after{ transform:translateX(18px); }
+  #shSheet .go{ background:linear-gradient(100deg, #7ef0c0, #4fd1ff); color:#06130d; }
+  .steps{ display:flex; flex-direction:column; gap:10px; }
+  .step{ display:flex; align-items:center; gap:12px; padding:12px; border-radius:14px; background:rgba(255,255,255,.04); border:1px solid var(--line); }
+  .step > i{ flex:none; width:28px; height:28px; border-radius:50%; display:grid; place-items:center; font-style:normal; font-weight:800; font-size:14px; background:rgba(255,255,255,.1); }
+  .step.ok > i{ background:var(--green); color:#06130d; }
+  .step .w{ flex:1; min-width:0; } .step b{ display:block; font-size:15px; } .step small{ display:block; font-size:12.5px; color:var(--dim); overflow-wrap:anywhere; }
+  .step a, .step button{ flex:none; padding:9px 13px; border-radius:11px; background:var(--blue); color:#0b1020; font-size:13.5px; font-weight:700; text-decoration:none; }
 </style></head>
 <body>
 
@@ -298,6 +327,12 @@
     <div class="card"><div id="cal"></div></div>
   </section>
 
+  <!-- SHOOT -->
+  <section id="tShoot" class="hide">
+    <div class="shc" id="shC"></div>
+    <div id="shBody"></div>
+  </section>
+
   <!-- MORE -->
   <section id="tMore" class="hide">
     <div class="seg" id="moreSeg">
@@ -308,7 +343,8 @@
       <div class="card"><h2>Write it down</h2><textarea class="say" id="jText" rows="3" placeholder="What’s on your mind?"></textarea><button class="go" id="jGo">Save</button></div>
       <div class="card"><h2>Lately</h2><div id="jList"></div></div>
     </div>
-    <div id="mAlarms" class="card hide"><h2>Alarms</h2><div id="alarms"></div></div>
+    <div id="mAlarms" class="hide"><div class="card"><h2>Alarms</h2><div id="alarms"></div></div>
+      <div class="card"><h2>Alarms on this iPhone</h2><div class="steps" id="ntSteps"></div></div></div>
     <div id="mTags" class="hide"></div>
     <div id="mLog" class="hide"></div>
   </section>
@@ -382,6 +418,14 @@
   </section>
 </div>
 
+<div class="sheet hide" id="shSheet"><div class="in">
+  <h2 id="shST">What did you just record?</h2>
+  <div class="kinds" id="shK"></div>
+  <input class="fld" id="shTitle" placeholder="What is it? (optional)">
+  <input class="fld" id="shNote" placeholder="Note for the edit (optional)">
+  <button class="tgl" id="shRv"><span>Needs a look before editing</span><b></b></button>
+  <button class="go" id="shGo">Save</button>
+</div></div>
 <div class="sheet hide" id="wkSheet"><div class="in">
   <h2>Log a workout</h2><p>What did you do, and for how long?</p>
   <div class="row" id="wkTypes"></div>
@@ -393,6 +437,7 @@
   <button data-tab="Tasks"><span>&#9989;</span>Tasks</button>
   <button data-tab="Cal"><span>&#128197;</span>Calendar</button>
   <button data-tab="You"><span>&#11088;</span>You</button>
+  <button data-tab="Shoot"><span>&#127916;</span>Shoot</button>
   <button data-tab="Op"><span>&#128483;&#65039;</span>Op</button>
   <button data-tab="More"><span>&#9776;</span>More</button>
 </nav>
@@ -513,7 +558,7 @@
 
   // ---- the tabs ----
   var tab = 'Now', more = 'clients';
-  var TABS = ['Now', 'Tasks', 'Cal', 'You', 'Op', 'More', 'Tags', 'Log'];
+  var TABS = ['Now', 'Tasks', 'Cal', 'You', 'Op', 'More', 'Tags', 'Log', 'Shoot'];
   function show(t){
     tab = t;
     [].forEach.call(document.querySelectorAll('nav button'), function(x){ x.classList.toggle('on', x.getAttribute('data-tab') === (t === 'Tags' || t === 'Log' ? 'More' : t)); });
@@ -522,6 +567,7 @@
     if(t === 'Tasks') loadTasks();
     if(t === 'Cal') loadCal();
     if(t === 'You') loadYou();
+    if(t === 'Shoot') loadShoot();
     if(t === 'More') showMore(more);
   }
   function showMore(m){
@@ -529,7 +575,7 @@
     [].forEach.call(document.querySelectorAll('#moreSeg button'), function(x){ x.classList.toggle('on', x.getAttribute('data-more') === m); });
     $('mClients').classList.toggle('hide', m !== 'clients'); $('mJournal').classList.toggle('hide', m !== 'journal'); $('mAlarms').classList.toggle('hide', m !== 'alarms');
     $('tTags').classList.toggle('hide', m !== 'tags'); $('tLog').classList.toggle('hide', m !== 'log');
-    if(m === 'clients') loadClients(); if(m === 'journal') loadJournal(); if(m === 'alarms') loadAlarms(); if(m === 'tags') loadTags(); if(m === 'log') loadMeals();
+    if(m === 'clients') loadClients(); if(m === 'journal') loadJournal(); if(m === 'alarms'){ loadAlarms(); loadNtfy(); } if(m === 'tags') loadTags(); if(m === 'log') loadMeals();
   }
 
   // ---- You: level, ratings, streaks, journal ----
@@ -825,6 +871,84 @@
   document.addEventListener('visibilitychange', function(){ if(!document.hidden){ refresh(); if(tab === 'Now'){ loadToday(); loadDash(); } } });
   if(!code) gate(true); else { refresh().then(function(){ loadToday(); loadDash(); }); }
   live(true);
+
+  // ---- Round 90: the shoot log ----
+  // Pick who you're shooting with; tick the planned videos as you get them; "+ Just recorded" for anything else.
+  var SH = {hub:null, kind:'eod', review:false, plan:false, edit:null};
+  function loadShoot(id){ return call('shootHub', id ? {shootId:id} : {}).then(paintShoot).catch(why); }
+  function shootDo(name, args){ return call(name, args).then(paintShoot).catch(why); }
+  function paintShoot(h){
+    if(!h || !h.clients) return;
+    SH.hub = h; var s = h.shoot;
+    $('shC').innerHTML = h.clients.map(function(c){ return '<button data-shc="'+esc(c.id)+'" class="'+(s && s.clientId === c.id && s.today ? 'on' : '')+'">'+esc(c.name)+'</button>'; }).join('');
+    if(!s){ $('shBody').innerHTML = '<div class="card"><h2>Who are you shooting with?</h2><div class="list">'+h.clients.map(function(c){ return '<button class="item" data-shc="'+esc(c.id)+'"><span class="k">&#127916;</span><b>'+esc(c.name)+'</b></button>'; }).join('')+'</div></div>'; return; }
+    var plan = s.videos.filter(function(v){ return v.planned; }), extra = s.videos.filter(function(v){ return !v.planned; });
+    var row = function(v){ return '<button class="shv'+(v.rec ? ' rec' : '')+'" data-shv="'+v.id+'"><i>'+(v.rec ? '&#10003;' : '')+'</i><span class="k">'+v.icon+'</span><span class="w"><b>'+esc(v.title)+'</b>'+(v.note || v.review ? '<small>'+(v.review ? '<span class="rv">Needs a look · </span>' : '')+esc(v.note)+'</small>' : '')+'</span><em>'+(v.rec ? esc(v.rec) : '')+'</em></button>'; };
+    var recN = s.videos.filter(function(v){ return v.rec; }).length;
+    $('shBody').innerHTML =
+      '<div class="shh"><b>'+esc(s.client)+'</b><em>'+(s.today ? 'Today' : esc(s.date))+' · '+recN+' recorded</em></div>'+
+      '<button class="plus" id="shPlus">+ Just recorded</button>'+
+      (plan.length ? '<div class="card"><h2>Planned · tap when you get it</h2><div>'+plan.map(row).join('')+'</div></div>' : '')+
+      (extra.length ? '<div class="card"><h2>Also recorded</h2><div>'+extra.map(row).join('')+'</div></div>' : '')+
+      '<button class="chip" id="shPlan" style="width:100%;margin-bottom:12px">&#128203; Plan a video for this shoot</button>'+
+      '<div class="card"><h2>Notes for the edit</h2><textarea class="say" id="shNotes" rows="3" placeholder="The story, what to cut, what to look at…">'+esc(s.notes)+'</textarea><button class="go" id="shNotesGo">Save notes</button></div>';
+  }
+  function shSheet(mode, v){
+    SH.plan = mode === 'plan'; SH.edit = v || null;
+    SH.kind = v ? v.kind : 'eod'; SH.review = v ? !!v.review : false;
+    $('shST').textContent = v ? 'This video' : SH.plan ? 'Plan a video' : 'What did you just record?';
+    $('shTitle').value = v ? v.title : ''; $('shNote').value = v ? v.note : '';
+    $('shGo').textContent = v ? 'Save' : SH.plan ? 'Add to the plan' : 'Log it';
+    paintKinds(); $('shRv').classList.toggle('on', SH.review);
+    $('shK').style.display = v ? 'none' : '';
+    $('shSheet').classList.remove('hide');
+  }
+  function paintKinds(){ var h = SH.hub; if(!h) return; $('shK').innerHTML = h.kinds.map(function(k){ return '<button data-shk="'+k.id+'" class="'+(SH.kind === k.id ? 'on' : '')+'"><span>'+k.icon+'</span>'+esc(k.label)+'</button>'; }).join('') + (SH.edit ? '' : ''); }
+  document.addEventListener('click', function(e){
+    var t = e.target;
+    var c = t.closest && t.closest('[data-shc]'); if(c){ shootDo('shootStart', {clientId:c.getAttribute('data-shc')}); return; }
+    var k = t.closest && t.closest('[data-shk]'); if(k){ SH.kind = k.getAttribute('data-shk'); paintKinds(); return; }
+    var v = t.closest && t.closest('[data-shv]'); if(v && SH.hub && SH.hub.shoot){
+      var s = SH.hub.shoot, id = v.getAttribute('data-shv'), x = s.videos.filter(function(z){ return z.id === id; })[0]; if(!x) return;
+      if(t.closest('i') || (x.planned && !x.rec)){ shootDo('shootRec', {shootId:s.id, id:id}); if(!x.rec) flash('Got it: '+x.title); return; }
+      shSheet('edit', x); return;
+    }
+    if(t.id === 'shPlus') shSheet('rec');
+    if(t.id === 'shPlan') shSheet('plan');
+    if(t.closest && t.closest('#shRv')){ SH.review = !SH.review; $('shRv').classList.toggle('on', SH.review); }
+    if(t.id === 'shSheet') $('shSheet').classList.add('hide');
+    if(t.id === 'shNotesGo' && SH.hub && SH.hub.shoot){ call('shootNotes', {shootId:SH.hub.shoot.id, text:$('shNotes').value}).then(function(h){ paintShoot(h); flash('Notes saved.'); }).catch(why); }
+    if(t.id === 'shGo' && SH.hub && SH.hub.shoot){
+      var sid = SH.hub.shoot.id;
+      $('shSheet').classList.add('hide');
+      if(SH.edit) shootDo('shootEdit', {shootId:sid, id:SH.edit.id, title:$('shTitle').value, note:$('shNote').value, review:SH.review});
+      else call('shootAdd', {shootId:sid, kind:SH.kind, title:$('shTitle').value, note:$('shNote').value, review:SH.review, plan:SH.plan}).then(function(h){ paintShoot(h); flash(SH.plan ? 'Planned.' : 'Logged.'); }).catch(why);
+    }
+  });
+
+  // ---- Round 90: alarms on this iPhone (ntfy) in three taps ----
+  var NT = null;
+  function loadNtfy(){ return call('ntfyInfo').then(paintNtfy).catch(function(){}); }
+  function paintNtfy(n){
+    NT = n || NT || {}; var on = !!NT.on;
+    $('ntSteps').innerHTML =
+      '<div class="step"><i>1</i><span class="w"><b>Get the free ntfy app</b><small>Open it once and allow notifications.</small></span><a href="https://apps.apple.com/app/ntfy/id1625396347" target="_blank" rel="noopener">App Store</a></div>'+
+      '<div class="step'+(on ? ' ok' : '')+'"><i>'+(on ? '&#10003;' : '2')+'</i><span class="w"><b>In ntfy: tap +, paste, Subscribe</b><small>'+(on ? esc(NT.topic) : 'This copies your private channel name.')+'</small></span><button id="ntCopy">'+(on ? 'Copy again' : 'Copy')+'</button></div>'+
+      '<div class="step'+(NT.ok ? ' ok' : '')+'"><i>'+(NT.ok ? '&#10003;' : '3')+'</i><span class="w"><b>'+(NT.ok ? 'Alarms reach this iPhone' : 'Send a test')+'</b><small>'+(NT.ok ? 'Wake-up, work, break’s over and reminders.' : 'It should buzz in a few seconds.')+'</small></span><button id="ntTest">Test</button></div>'+
+      (NT.asked ? '<div class="row n2" style="margin-top:4px"><button class="chip" id="ntYes">It buzzed</button><button class="chip" id="ntNo">Nothing came</button></div>' : '')+
+      (NT.nope ? '<div class="msg">Check: ntfy is subscribed to exactly that name on the server ntfy.sh, and iPhone Settings → Notifications → ntfy is on (Focus modes can hide it). Then test again.</div>' : '');
+  }
+  function copyText(t){
+    try{ if(navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t); }catch(e){}
+    var a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try{ document.execCommand('copy'); }catch(e){} a.remove(); return Promise.resolve();
+  }
+  document.addEventListener('click', function(e){
+    var t = e.target; if(!t || !t.id) return;
+    if(t.id === 'ntCopy') call('ntfyOn').then(function(n){ paintNtfy(n); return copyText(n.topic).then(function(){ flash('Copied. Now in ntfy: + → paste → Subscribe.'); }); }).catch(why);
+    if(t.id === 'ntTest') call('ntfyTest').then(function(n){ n.asked = true; paintNtfy(n); flash(n.sent ? 'Sent. Did it buzz?' : 'The Mac couldn’t reach ntfy. Check its internet.'); }).catch(why);
+    if(t.id === 'ntYes') call('ntfyOk', {ok:true}).then(function(n){ paintNtfy(n); flash('You’re set.'); }).catch(why);
+    if(t.id === 'ntNo'){ NT.nope = true; NT.asked = false; paintNtfy(NT); }
+  });
 })();
 </script>
 </body></html>
