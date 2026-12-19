@@ -164,14 +164,16 @@ function r74TabStore(){ if(!state.settings.r74Tabs || typeof state.settings.r74T
 function r74TabId(t){ return t.dataset.tab || t.dataset.id || ''; }
 function r74TabsIn(bar){
   const kids = Array.prototype.slice.call(bar.children);
-  const tabs = kids.filter(function(t){ return t.dataset && t.dataset.action && r74TabId(t) && (t.classList.contains('tab') || t.classList.contains('subtab') || bar.classList.contains('settings-sidenav')); });
+  // (R94: the sub-tab rows too — Journal, Health, XP pills — and their copies in the focused tab row)
+  const subRow = bar.matches && bar.matches('.r62-jtabs, .sub-pills, .r76x-tabs, .seg-tabs');
+  const tabs = kids.filter(function(t){ return t.dataset && t.dataset.action && r74TabId(t) && (t.classList.contains('tab') || t.classList.contains('subtab') || subRow || bar.classList.contains('settings-sidenav')); });
   if(tabs.length < 2) return null;
   const act = tabs[0].dataset.action; if(tabs.some(function(t){ return t.dataset.action!==act; })) return null;
   const i0 = kids.indexOf(tabs[0]), i1 = kids.indexOf(tabs[tabs.length - 1]); if(i1 - i0 !== tabs.length - 1) return null;
   return {act:act, tabs:tabs};
 }
 function r74TabsApply(){
-  document.querySelectorAll('#viewRoot .tabs, #viewRoot .subtabs, #viewRoot .settings-sidenav').forEach(function(bar){
+  document.querySelectorAll('#viewRoot .tabs, #viewRoot .subtabs, #viewRoot .settings-sidenav, #viewRoot .r62-jtabs, #viewRoot .sub-pills, #viewRoot .r76x-tabs, #viewRoot .seg-tabs').forEach(function(bar){
     const T = r74TabsIn(bar); if(!T) return;
     T.tabs.forEach(function(t){ t.dataset.r74drag = '1'; });
     const ord = r74TabStore()[T.act]; if(!Array.isArray(ord) || !ord.length) return;
@@ -189,12 +191,16 @@ afterRenderHooks.push(function(){ try{ r74TabsApply(); }catch(e){} });
     if(e.button!==0) return;
     const t = e.target.closest && e.target.closest('[data-r74drag]'); if(!t) return;
     D = {t:t, bar:t.parentElement, act:t.dataset.action, id:r74TabId(t), x:e.clientX, y:e.clientY, on:false};
+    // (R94: holding the mouse down on a tab picks it up too, no need to move first)
+    const d0 = D; setTimeout(function(){ if(D!==d0 || D.on || !fresh()) return; D.on = true; D.t.classList.add('r74-dragging'); document.body.classList.add('r74-tabdrag'); }, 320);
   }, true);
   // (tabs open on press, so the page may have redrawn under the finger: find the tab again by what it is)
   const fresh = function(){
     if(D.t.isConnected && D.t.dataset.action===D.act && r74TabId(D.t)===D.id) return true;
     D.t.classList.remove('r74-dragging');
-    const n = Array.prototype.find.call(document.querySelectorAll('[data-r74drag]'), function(x){ return x.dataset.action===D.act && r74TabId(x)===D.id; });
+    // (R94: the one you can see — a focused tab row shows a copy of the sub-tabs and hides the original)
+    const all = Array.prototype.filter.call(document.querySelectorAll('[data-r74drag]'), function(x){ return x.dataset.action===D.act && r74TabId(x)===D.id; });
+    const n = all.find(function(x){ return x.getClientRects().length && !x.closest('.r87-lifted'); }) || all[0];
     if(!n) return false; D.t = n; D.bar = n.parentElement; if(D.on) n.classList.add('r74-dragging'); return true;
   };
   document.addEventListener('pointermove', function(e){

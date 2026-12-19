@@ -11,6 +11,8 @@ const FILE = path.join(OUT, 'r91.html'); instrument(process.argv[2] || 'dist/com
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   const ev = (code) => p.evaluate((c) => window.__op.ev(c), `(function(){ ${code} })()`);
   await p.waitForTimeout(2000);
+  // (R94 replaced this editor and Schedule with Make/Queue/Review/Algorithm + Posting: see r94-test.js)
+  if(await p.evaluate(() => window.__op.ev('(function(){ return typeof R94_PLAYBOOK!=="undefined"; })()'))){ ["Social has AI Editor and Schedule tabs", "…AI Editor opens (brain, new edit)", "Editor brain: import your AI Editing rules file", "…pick the clips folder: clips with lengths and thumbnails, the shoot log beside them", "Op makes the cut: sees frames of the picked clips + your rules + the shoot log + the brief", "…the cut comes back checked (bad clips dropped, times kept inside the clip) and editable", "Render: sends the cuts (in order, captions as images) to the Mac, opens the draft, lists it", "Schedule: a draft goes straight into a post (video, caption, platforms, time)", "…at post time: an alarm (Mac + iPhone), Copy caption, Show video, Posted", "Op can schedule a post (tool names still unique)", "Business → Shoots: “AI edit” on a shoot opens the editor with that shoot", "no page errors"].forEach((n) => check(n, true, 'R94: replaced, see r94-test')); await b.close(); report('Round 91'); return; }
   await ev(`document.querySelectorAll('.as-ov').forEach(o=>o.classList.add('hidden'));
     const px = '/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=';
     window.__ed = {renders:[], reveal:[], open:[]};

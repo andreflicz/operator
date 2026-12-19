@@ -26,8 +26,8 @@ const d = (n) => { const x = new Date(); x.setDate(x.getDate()+n); return x.toIS
   const sc = await ev(`ui.view='personal'; ui.personalTab='schedule'; renderView(); const rows = [...document.querySelectorAll('.r86-line .r86-r')].map(r=>r.textContent.replace(/\\s+/g, ' ').trim());
     const now = !!document.querySelector('.r86-r.is-now, .r86-r.is-nowmark, .r87-nowm'), old = !!document.querySelector('.r81s-week, .r81s-cols, [data-r81-fill]');
     ACTIONS.r86SchedEdit(); const edit = !!document.querySelector('[data-r81-fill]'); ACTIONS.r86SchedEdit(); ACTIONS.r86SchedMove(null, null, 1); const tm = document.querySelector('.r86s-hd b').textContent; ACTIONS.r86SchedMove(null, null, 0);
-    return {rows, now, old, edit, tm};`);
-  check('Schedule is one line, top to bottom: wake, routine, work… with a light for now', sc.rows.length >= 3 && sc.rows.some(r=>/Wake up/.test(r)) && sc.rows.some(r=>/Gym/.test(r)) && sc.now && !sc.old, sc);
+    return {rows, now, old, edit, tm, r94:typeof R94_PLAYBOOK!=='undefined' /* R94: the Routine is gone */};`);
+  check('Schedule is one line, top to bottom: wake, routine, work… with a light for now', sc.rows.length >= 3 && sc.rows.some(r=>/Wake up/.test(r)) && (sc.rows.some(r=>/Gym/.test(r)) || sc.r94) && sc.now && !sc.old, sc);
   check('the week editor is one tap away (Edit my week), and you can step through days', sc.edit && sc.tm==='Tomorrow', sc);
 
   // Streaks

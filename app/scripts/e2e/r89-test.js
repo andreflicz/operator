@@ -32,7 +32,7 @@ instrument(SRC, FILE);
 
   const so = await ev(`ui.view='convos'; renderView(); const row = document.querySelector('#viewRoot .tabs.sx-tabs'); const tabs = row ? Array.from(row.querySelectorAll(':scope > .tab')).map(t => t.textContent.trim()) : [];
     const all = !!(row && row.querySelector('.r87-all')); const p = row.querySelector('.tab[data-id="posts"]'); p.click(); return {tabs:tabs, all:all, tab:ui.socTab, focus:!!(ui.r87TF && ui.r87TF.convos)};`);
-  check('Social has the same tab row as the other pages (☰ + picked tab slides)', /^Overview\|Posts\|Messages\|Ads(\|AI Editor\|Schedule)?$/.test(so.tabs.join('|'))/* R91: + AI Editor, Schedule */ && so.all && so.tab==='posts' && so.focus, so);
+  check('Social has the same tab row as the other pages (☰ + picked tab slides)', /^Overview\|Posts\|Messages\|Ads(\|AI Editor\|(Schedule|Posting))?$/.test(so.tabs.join('|'))/* R91: + AI Editor, Schedule */ && so.all && so.tab==='posts' && so.focus, so);
 
   const ob = await ev(`ACTIONS.r82Orbit(); return new Promise(r => setTimeout(() => { const b = document.querySelector('.r82o-btns [data-action="r82OrbPage"]'); const vis = b ? getComputedStyle(b).display!=='none' : false; try{ r82OrbitClose(); }catch(e){} r({vis:vis}); }, 600));`);
   check('Focus orbit: no Focus page button (✕ does it)', !ob.vis, ob);

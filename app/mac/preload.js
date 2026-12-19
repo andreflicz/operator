@@ -52,6 +52,9 @@ contextBridge.exposeInMainWorld('operatorApp', {
   // Round 93
   edFind: (o) => ipcRenderer.invoke('ed:find', o),
   edWriteEdit: (o) => ipcRenderer.invoke('ed:writeEdit', o),
+  // Round 94
+  edOutDir: (o) => ipcRenderer.invoke('ed:outDir', o),
+  edPickDoc: () => ipcRenderer.invoke('ed:pickDoc'),
   znAccounts: () => ipcRenderer.invoke('zn:accounts'),
   znPost: (o) => ipcRenderer.invoke('zn:post', o),
   znGet: (id) => ipcRenderer.invoke('zn:get', id),

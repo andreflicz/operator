@@ -316,7 +316,7 @@ function edGet() {
 function edList(dir) {
   const out = [];
   const walk = (d, depth) => { let ents = []; try { ents = fs.readdirSync(d, { withFileTypes: true }); } catch (e) { return; }
-    ents.forEach((e) => { if (e.name.startsWith('.') || e.name === 'Operator edits') return; const f = path.join(d, e.name);
+    ents.forEach((e) => { if (e.name.startsWith('.') || e.name === 'Operator edits' || e.name === 'Ai editing') return; const f = path.join(d, e.name);
       if (e.isDirectory() && depth < 3) walk(f, depth + 1);
       else if (e.isFile() && ED_VIDS.test(e.name)) { try { const st = fs.statSync(f); out.push({ name: path.relative(dir, f), path: f, size: st.size, mtime: st.mtimeMs }); } catch (x) {} } }); };
   walk(dir, 0);
@@ -344,19 +344,22 @@ async function edFrames(file, times, width) {
 async function edRender(o) {
   const cuts = (o && o.cuts || []).filter((c) => c && c.file && c.out > c.in).slice(0, 60);
   if (!cuts.length) return { ok: false, error: 'no cuts' };
-  const base = o.dir || path.dirname(cuts[0].file), outDir = path.join(base, 'Operator edits'), tmp = path.join(os.tmpdir(), 'op-edit-' + Date.now());
+  const base = o.dir || path.dirname(cuts[0].file), outDir = o.outDir ? String(o.outDir) : path.join(base, 'Operator edits'), tmp = path.join(os.tmpdir(), 'op-edit-' + Date.now());
   fs.mkdirSync(outDir, { recursive: true }); fs.mkdirSync(tmp, { recursive: true });
   const safe = String(o.name || 'Edit').replace(/[^\w .-]+/g, '').trim().slice(0, 60) || 'Edit';
   let out = path.join(outDir, safe + '.mp4'); for (let n = 2; fs.existsSync(out); n++) out = path.join(outDir, safe + ' ' + n + '.mp4');
   const parts = [];
   const W = 1080, H = 1920;
   for (let i = 0; i < cuts.length; i++) {
-    const c = cuts[i], info = await edProbe(c.file), part = path.join(tmp, 'p' + i + '.mp4'), dur = Math.max(0.2, c.out - c.in);
-    const args = ['-hide_banner', '-loglevel', 'error', '-y', '-ss', String(c.in), '-t', String(dur), '-i', c.file];
+    // (R94: speed 0.5 = 50% slow-mo: the source runs (out − in), the timeline twice that; slow-mo plays silent)
+    const c2 = cuts[i], sp = Math.max(0.1, Math.min(4, Number(c2.speed) || 1)), src = Math.max(0.1, c2.out - c2.in);
+    const info = await edProbe(c2.file), part = path.join(tmp, 'p' + i + '.mp4'), dur = Math.max(0.2, src / sp);
+    if (sp !== 1) info.audio = false;
+    const args = ['-hide_banner', '-loglevel', 'error', '-y', '-ss', String(c2.in), '-t', String(src), '-i', c2.file];
     let capIn = -1, audIn = -1, n = 1;
-    if (c.cap) { const pf = path.join(tmp, 'c' + i + '.png'); fs.writeFileSync(pf, Buffer.from(c.cap, 'base64')); args.push('-loop', '1', '-t', String(dur), '-i', pf); capIn = n++; }
+    if (c2.cap) { const pf = path.join(tmp, 'c' + i + '.png'); fs.writeFileSync(pf, Buffer.from(c2.cap, 'base64')); args.push('-loop', '1', '-t', String(dur), '-i', pf); capIn = n++; }
     if (!info.audio) { args.push('-f', 'lavfi', '-t', String(dur), '-i', 'anullsrc=channel_layout=stereo:sample_rate=48000'); audIn = n++; }
-    let fc = '[0:v]scale=' + W + ':' + H + ':force_original_aspect_ratio=increase,crop=' + W + ':' + H + ',setsar=1,fps=30,format=yuv420p[v0]';
+    let fc = '[0:v]' + (sp !== 1 ? 'setpts=PTS/' + sp + ',' : '') + 'scale=' + W + ':' + H + ':force_original_aspect_ratio=increase,crop=' + W + ':' + H + ',setsar=1,fps=30,format=yuv420p[v0]';
     let vOut = '[v0]';
     if (capIn >= 0) { fc += ';[v0][' + capIn + ':v]overlay=0:0:shortest=1[v1]'; vOut = '[v1]'; }
     const aSrc = audIn >= 0 ? '[' + audIn + ':a]' : '[0:a]';
@@ -391,7 +394,7 @@ function edFind(o) {
     if (seen++ > 20000 || depth > 5) return;
     let ents = []; try { ents = fs.readdirSync(d, { withFileTypes: true }); } catch (e) { return; }
     ents.forEach((e) => {
-      if (!e.isDirectory() || e.name.startsWith('.') || e.name === 'Operator edits' || /^(System|Library|Applications|node_modules)$/.test(e.name)) return;
+      if (!e.isDirectory() || e.name.startsWith('.') || e.name === 'Operator edits' || e.name === 'Ai editing' || /^(System|Library|Applications|node_modules)$/.test(e.name)) return;
       const f = path.join(d, e.name), n = edNorm(e.name);
       const isCli = !!cli && (n.includes(cli) || (cli.length > 4 && cli.includes(n) && n.length > 3));
       const isDate = forms.length ? forms.some((x) => n.includes(x)) : false;
@@ -404,10 +407,37 @@ function edFind(o) {
   return hits.sort((a, b) => b.score - a.score || b.count - a.count).slice(0, 12);
 }
 ipcMain.handle('ed:find', (e, o) => { try { return edFind(o); } catch (x) { return []; } });
+// ---------- Round 94: every AI edit goes in one folder, "<drive>/Ai editing/<Client>/<date>/<title>/v1, v2…" ----------
+// (raw footage folders are only read; delete "Ai editing" and every byte the editor used is back)
+function edClean(x, n) { return String(x || '').replace(/[\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n || 60); }
+ipcMain.handle('ed:outDir', (e, o) => {
+  try {
+    const dir = String(o && o.dir || ''), m = dir.match(/^\/Volumes\/[^/]+/);
+    const root = path.join(m ? m[0] : path.join(HOME, 'Movies'), 'Ai editing');
+    const base = path.join(root, edClean(o.client, 50) || 'Me', edClean(o.date, 20) || new Date().toISOString().slice(0, 10), edClean(o.title, 60) || 'Edit');
+    let v = Math.max(1, Number(o.v) || 1), out = path.join(base, 'v' + v);
+    if (!o.v) { while (fs.existsSync(out)) { v++; out = path.join(base, 'v' + v); } }
+    fs.mkdirSync(out, { recursive: true });
+    let free = null; try { const st = fs.statfsSync(root); free = Math.round(st.bavail * st.bsize / 1e9); } catch (x) {}
+    return { ok: true, dir: out, v: v, root: root, freeGB: free };
+  } catch (x) { return { ok: false, error: String(x.message) }; }
+});
+// a brief or script as a document: text, Word, RTF, Pages (macOS textutil reads them) or a PDF (sent to Op as is)
+ipcMain.handle('ed:pickDoc', async () => {
+  const r = await dialog.showOpenDialog(win, { title: 'The brief or script', properties: ['openFile'], filters: [{ name: 'Documents', extensions: ['txt', 'md', 'markdown', 'docx', 'doc', 'rtf', 'pages', 'pdf', 'html'] }] });
+  if (r.canceled || !r.filePaths[0]) return null;
+  const f = r.filePaths[0], name = path.basename(f), ext = path.extname(f).toLowerCase();
+  try {
+    if (ext === '.pdf') { const b = fs.readFileSync(f); if (b.length > 15e6) return { name, error: 'too big' }; return { name, path: f, pdf: b.toString('base64') }; }
+    if (ext === '.txt' || ext === '.md' || ext === '.markdown') return { name, path: f, text: fs.readFileSync(f, 'utf8').slice(0, 200000) };
+    const out = execFileSync('/usr/bin/textutil', ['-convert', 'txt', '-stdout', f], { maxBuffer: 20e6 }).toString('utf8');
+    return { name, path: f, text: out.slice(0, 200000) };
+  } catch (x) { return { name, error: String(x.message).slice(0, 200) }; }
+});
 // write a text file (Premiere XML, captions) into "<clips folder>/Operator edits/"
 ipcMain.handle('ed:writeEdit', (e, o) => {
   try {
-    const dir = path.join(String(o.dir || ''), 'Operator edits'); if (!o.dir || !fs.existsSync(o.dir)) return { ok: false, error: 'no folder' };
+    const dir = o.outDir ? String(o.outDir) : path.join(String(o.dir || ''), 'Operator edits'); if (!o.outDir && (!o.dir || !fs.existsSync(o.dir))) return { ok: false, error: 'no folder' };
     fs.mkdirSync(dir, { recursive: true });
     const name = String(o.name || 'Edit').replace(/[^\w .-]+/g, '').trim().slice(0, 80) || 'Edit';
     const f = path.join(dir, name); fs.writeFileSync(f, String(o.text || ''), 'utf8'); return { ok: true, path: f };
@@ -908,6 +938,20 @@ function phoneStart() {
       if (!phoneIcon.length) return send(404, { error: 'no icon' });
       res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'max-age=86400' });
       return res.end(phoneIcon);
+    }
+    // ---- Round 94: watch an AI edit's preview on the phone. Only files inside an "Ai editing" folder. ----
+    if (req.method === 'GET' && u.pathname === '/api/video') {
+      if (u.searchParams.get('c') !== phone.code) return send(401, { error: 'wrong code' });
+      const fp = String(u.searchParams.get('p') || '');
+      if (!/\/Ai editing\//.test(fp) || !/\.mp4$/i.test(fp) || fp.includes('..') || !fs.existsSync(fp)) return send(404, { error: 'no video' });
+      const size = fs.statSync(fp).size, rg = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');
+      if (rg) {
+        const a = rg[1] ? Number(rg[1]) : 0, b = rg[2] ? Math.min(Number(rg[2]), size - 1) : size - 1;
+        res.writeHead(206, { 'Content-Type': 'video/mp4', 'Content-Range': 'bytes ' + a + '-' + b + '/' + size, 'Accept-Ranges': 'bytes', 'Content-Length': b - a + 1 });
+        return fs.createReadStream(fp, { start: a, end: b }).pipe(res);
+      }
+      res.writeHead(200, { 'Content-Type': 'video/mp4', 'Content-Length': size, 'Accept-Ranges': 'bytes' });
+      return fs.createReadStream(fp).pipe(res);
     }
     if (!u.pathname.startsWith('/api/')) return send(404, { error: 'not found', hint: 'Operator serves / for the page and /t/<tag> for a tag.' });
     // what this build can do, so an error can explain itself instead of going quiet

@@ -255,6 +255,36 @@
   .chc h3{ margin:0 0 2px; font-size:17px; } .chc p{ margin:0 0 8px; color:var(--dim); font-size:13px; }
   .chbar{ height:6px; border-radius:6px; background:rgba(255,255,255,.08); overflow:hidden; margin:6px 0 10px; } .chbar i{ display:block; height:100%; background:linear-gradient(90deg,#ff8a4a,#ffd166); }
   .cdot{ display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:7px; vertical-align:1px; }
+
+  /* ---- Round 94: journal type + client, Content → Edit / Post ---- */
+  .jt{ display:flex; gap:6px; overflow-x:auto; margin-bottom:10px; padding-bottom:2px; }
+  .jt button{ flex:none; padding:8px 13px; border-radius:999px; background:rgba(255,255,255,.055); border:1px solid var(--line); font-size:13.5px; font-weight:600; color:var(--dim); }
+  .jt button.on{ color:var(--text); border-color:var(--tc, var(--text)); background:rgba(255,255,255,.1); }
+  .jcl{ width:100%; height:44px; border-radius:12px; background:rgba(255,255,255,.055); border:1px solid var(--line); color:var(--text); font-size:15px; padding:0 12px; margin-bottom:10px; }
+  .ejob{ font-size:13px; color:var(--dim); margin:0 2px 10px; line-height:1.5; }
+  .ejob b{ color:var(--text); font-weight:650; }
+  .emsgs{ display:flex; flex-direction:column; gap:8px; margin-bottom:12px; }
+  .em{ max-width:86%; padding:10px 13px; border-radius:16px; font-size:15px; line-height:1.45; white-space:pre-wrap; }
+  .em.me{ align-self:flex-end; background:var(--gold); color:#1a1206; border-bottom-right-radius:5px; }
+  .em.op{ align-self:flex-start; background:rgba(255,255,255,.07); border-bottom-left-radius:5px; }
+  .em.busy{ color:var(--dim); }
+  .erule{ margin-top:8px; padding:10px 12px; border-radius:12px; border:1px solid rgba(126,240,192,.35); background:rgba(126,240,192,.07); white-space:normal; }
+  .erule b{ display:block; font-weight:650; } .erule small{ display:block; color:var(--dim); font-size:12px; margin:3px 0 8px; }
+  .erule .row{ grid-template-columns:1fr 1fr; } .erule em{ font-style:normal; color:var(--green); font-size:13px; }
+  .ein .go{ margin-top:8px; }
+  .ejobc{ padding:14px 0; border-bottom:1px solid var(--line); } .ejobc:last-child{ border-bottom:0; }
+  .ejobc b{ display:block; font-size:16px; font-weight:650; } .ejobc span{ display:block; font-size:13px; color:var(--dim); margin-top:2px; }
+  .bar{ height:5px; border-radius:3px; background:rgba(255,255,255,.08); overflow:hidden; margin-top:9px; } .bar i{ display:block; height:100%; background:linear-gradient(90deg, #7ef0c0, #4fd1ff); }
+  .evid{ width:100%; aspect-ratio:9/16; max-height:70vh; border-radius:14px; background:#000; margin:10px 0; }
+  .eq{ margin:4px 0 10px; padding-left:18px; color:var(--dim); font-size:14px; }
+  .accs{ display:flex; flex-wrap:wrap; gap:6px; }
+  .accs button{ padding:9px 13px; border-radius:999px; background:rgba(255,255,255,.055); border:1px solid var(--line); font-size:14px; font-weight:600; color:var(--dim); }
+  .accs button.on{ color:var(--text); border-color:var(--gold); background:rgba(255,184,107,.12); }
+  .nc{ padding:12px; border-radius:12px; border:1px dashed var(--line); color:var(--dim); font-size:14px; }
+  .pl{ display:block; font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); margin:14px 0 6px; }
+  .pst{ font-size:12px; font-weight:700; padding:3px 9px; border-radius:99px; background:rgba(255,255,255,.07); color:var(--dim); }
+  .pst.ok{ color:var(--green); } .pst.bad{ color:var(--red); }
+  .muted{ color:var(--dim); font-size:14px; padding:6px 0; }
 </style></head>
 <body>
 
@@ -342,22 +372,30 @@
 
   <!-- SHOOT -->
   <section id="tShoot" class="hide">
-    <div class="shc" id="shC"></div>
-    <div id="shBody"></div>
+    <div class="seg" id="cSeg"><button data-cs="shoot" class="on">Shoot</button><button data-cs="edit">Edit</button><button data-cs="post">Post</button></div>
+    <div id="cShoot"><div class="shc" id="shC"></div><div id="shBody"></div></div>
+    <div id="cEdit" class="hide">
+      <div class="seg" id="eSeg"><button data-es="chat" class="on">Op</button><button data-es="queue">Queue</button><button data-es="review">Review</button></div>
+      <div id="eChat"><div class="ejob" id="eJob"></div><div class="emsgs" id="eMsgs"></div>
+        <div class="ein"><textarea class="say" id="eText" rows="2" placeholder="e.g. Key Food shoot Dec 18, flowers hype, 15 seconds"></textarea><button class="go" id="eGo">Send</button></div></div>
+      <div id="eQueue" class="hide"></div>
+      <div id="eReview" class="hide"></div>
+    </div>
+    <div id="cPost" class="hide"><div id="pForm"></div><div id="pBody"></div></div>
   </section>
 
   <!-- MORE -->
   <section id="tMore" class="hide">
     <div class="seg" id="moreSeg">
-      <button data-more="clients" class="on">Clients</button><button data-more="alarms">Alarms</button><button data-more="tags">Tags</button>
+      <button data-more="clients" class="on">Clients</button><button data-more="alarms">Routine</button><button data-more="tags">Tags</button>
     </div>
     <div id="mClients" class="card"><h2>Clients</h2><div id="clients"></div></div>
     <div id="mJournal" class="hide">
       <div class="card"><h2>Write it down</h2><textarea class="say" id="jText" rows="3" placeholder="What’s on your mind?"></textarea><button class="go" id="jGo">Save</button></div>
       <div class="card"><h2>Lately</h2><div id="jList"></div></div>
     </div>
-    <div id="mAlarms" class="hide"><div class="card"><h2>Alarms</h2><div id="alarms"></div></div>
-      <div class="card"><h2>Alarms on this iPhone</h2><div class="steps" id="ntSteps"></div></div></div>
+    <div id="mAlarms" class="hide"><div class="card"><h2>Routine</h2><div id="alarms"></div></div>
+      <div class="card"><h2>Notifications on this iPhone</h2><div class="steps" id="ntSteps"></div></div></div>
     <div id="mTags" class="hide"></div>
     <div id="mLog" class="hide"></div>
   </section>
@@ -379,6 +417,8 @@
     <div class="card"><h2>Streaks</h2><div class="ys" id="yStreaks"></div></div>
     </div>
     <div data-yg="journal" class="hide"><div class="card"><h2>Journal</h2>
+      <div class="jt" id="yJTypes"></div>
+      <select class="jcl" id="yJCli"><option value="">Just me</option></select>
       <textarea class="say" id="yJText" rows="3" placeholder="What’s on your mind?"></textarea><button class="go" id="yJGo">Save</button>
       <div class="seg" id="yJSeg" style="margin-top:14px"><button data-yj="all" class="on">Lately</button><button data-yj="back">Came back</button></div>
       <div id="yJList"></div>
@@ -456,7 +496,7 @@
   <button data-tab="Tasks"><span>&#9989;</span>Tasks</button>
   <button data-tab="Cal"><span>&#128197;</span>Calendar</button>
   <button data-tab="You"><span>&#128100;</span>Personal</button>
-  <button data-tab="Shoot"><span>&#127916;</span>Shoot</button>
+  <button data-tab="Shoot"><span>&#127916;</span>Content</button>
   <button data-tab="Op"><span>&#128483;&#65039;</span>Op</button>
   <button data-tab="More"><span>&#9776;</span>More</button>
 </nav>
@@ -586,7 +626,7 @@
     if(t === 'Tasks') loadTasks();
     if(t === 'Cal') loadCal();
     if(t === 'You') loadYou();
-    if(t === 'Shoot') loadShoot();
+    if(t === 'Shoot') showC(CS);
     if(t === 'More') showMore(more);
   }
   function showMore(m){
@@ -596,6 +636,123 @@
     $('tTags').classList.toggle('hide', m !== 'tags'); $('tLog').classList.toggle('hide', m !== 'log');
     if(m === 'clients') loadClients(); if(m === 'journal') loadJournal(); if(m === 'alarms'){ loadAlarms(); loadNtfy(); } if(m === 'tags') loadTags(); if(m === 'log') loadMeals();
   }
+
+
+  // ---- Round 94: Content → Shoot · Edit · Post ----
+  var CS = 'shoot', ES = 'chat', ED = null, PJ = null, PA = null;
+  function showC(c){
+    CS = c;
+    [].forEach.call(document.querySelectorAll('#cSeg button'), function(x){ x.classList.toggle('on', x.getAttribute('data-cs') === c); });
+    $('cShoot').classList.toggle('hide', c !== 'shoot'); $('cEdit').classList.toggle('hide', c !== 'edit'); $('cPost').classList.toggle('hide', c !== 'post');
+    if(c === 'shoot') loadShoot(); if(c === 'edit') showE(ES); if(c === 'post'){ PJ = null; $('pForm').innerHTML = ''; loadPost(); }
+  }
+  $('cSeg').onclick = function(e){ var b = e.target.closest('[data-cs]'); if(b) showC(b.getAttribute('data-cs')); };
+  function showE(s){
+    ES = s;
+    [].forEach.call(document.querySelectorAll('#eSeg button'), function(x){ x.classList.toggle('on', x.getAttribute('data-es') === s); });
+    $('eChat').classList.toggle('hide', s !== 'chat'); $('eQueue').classList.toggle('hide', s !== 'queue'); $('eReview').classList.toggle('hide', s !== 'review');
+    loadEd(true);
+  }
+  $('eSeg').onclick = function(e){ var b = e.target.closest('[data-es]'); if(b) showE(b.getAttribute('data-es')); };
+  function loadEd(full){ return call('edState').then(function(d){ ED = d; paintEd(full); }).catch(why); }
+  function msgsHtml(j){
+    return j.chat.map(function(m){
+      var r = m.rule ? '<div class="erule"><b>'+esc(m.rule.text)+'</b><small>'+esc(m.rule.scope)+'</small>'+(m.rule.state === 'ask' ? '<div class="row"><button class="chip" data-er="'+j.id+'|'+m.i+'|0">Not that</button><button class="chip" data-er="'+j.id+'|'+m.i+'|1">Add it</button></div>' : '<em>'+(m.rule.state === 'ok' ? '&#10003; In the algorithm' : 'Left out')+'</em>')+'</div>' : '';
+      return '<div class="em '+(m.who === 'me' ? 'me' : 'op')+'">'+esc(m.text)+r+'</div>';
+    }).join('') + (j.busy ? '<div class="em op busy">Op is thinking…</div>' : '');
+  }
+  function paintEd(full){
+    if(!ED) return; var d = ED.draft;
+    if(!ED.mac){ $('eMsgs').innerHTML = '<div class="card">Open Operator on the Mac.</div>'; return; }
+    $('eJob').innerHTML = '<b>'+esc(d.client)+'</b> · '+esc(d.niche)+' · '+d.len+' sec'+(d.footage ? '<br>&#128193; '+esc(d.footage) : '')+(ED.engine ? '' : '<br>The editing engine isn’t set up on the Mac yet.');
+    $('eMsgs').innerHTML = d.chat.length || d.busy ? msgsHtml(d) : '<div class="em op">Tell me what to edit. Like: “Key Food shoot from Dec 18, flowers hype, 15 seconds.” I find the footage on the drive and put it in the queue.</div>';
+    var q = ED.jobs.filter(function(j){ return ['queued', 'planning', 'rendering', 'failed'].indexOf(j.status) >= 0; });
+    $('eQueue').innerHTML = '<div class="card">'+(q.length ? q.map(function(j){ return '<div class="ejobc"><b>'+esc(j.title || 'Edit')+'</b><span>'+esc(j.client)+' · '+esc(j.stage)+'</span><div class="bar"><i style="width:'+Math.round(j.prog*100)+'%"></i></div>'+(j.status === 'queued' ? '<button class="chip" style="margin-top:10px;width:100%" data-ec="'+j.id+'">Take it out</button>' : '')+'</div>'; }).join('') : '<div class="muted">Nothing in the queue.</div>')+'</div>';
+    $('eQueue').querySelector('.card').insertAdjacentHTML('afterbegin', '<h2>Queue</h2>');
+    if(full || !$('eReview').innerHTML){
+      var rv = ED.jobs.filter(function(j){ return j.status === 'review'; });
+      $('eReview').innerHTML = rv.length ? rv.map(function(j){
+        return '<div class="card" data-rj="'+j.id+'"><h2>'+esc(j.client)+' · v'+(j.v ? j.v.v : '')+'</h2><div class="shh"><b>'+esc(j.title)+'</b><em>'+(j.v ? j.v.dur+' sec' : '')+'</em></div>'+
+          (j.v && j.v.video ? '<video class="evid" controls playsinline preload="metadata" src="/api/video?c='+encodeURIComponent(code)+'&p='+encodeURIComponent(j.v.video)+'"></video>' : '')+
+          (j.v && j.v.questions.length ? '<ul class="eq">'+j.v.questions.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ul>' : '')+
+          '<div class="emsgs" data-rm="'+j.id+'">'+msgsHtml({id:j.id, chat:j.chat.slice(-4), busy:j.busy})+'</div>'+
+          '<textarea class="say" rows="2" data-rt="'+j.id+'" placeholder="What’s off? Op makes a new version"></textarea><div class="row n2" style="margin-top:10px"><button class="chip" data-rs="'+j.id+'">Send</button><button class="chip" data-ra="'+j.id+'" style="background:var(--green);color:#06130d">Approve</button></div></div>';
+      }).join('') : '<div class="card"><div class="muted">Nothing to review yet. Finished edits show up here.</div></div>';
+    }
+    var sg = document.querySelector('#eSeg [data-es="review"]'); if(sg){ var n = ED.jobs.filter(function(j){ return j.status === 'review'; }).length; sg.textContent = 'Review'+(n ? ' ('+n+')' : ''); }
+    var sq = document.querySelector('#eSeg [data-es="queue"]'); if(sq){ sq.textContent = 'Queue'+(q.length ? ' ('+q.length+')' : ''); }
+  }
+  $('eGo').onclick = function(){
+    var v = $('eText').value.trim(); if(!v) return; $('eText').value = '';
+    ED.draft.chat.push({who:'me', text:v, i:-1}); ED.draft.busy = true; paintEd();
+    call('edChat', {text:v}).then(function(d){ ED = d; paintEd(true); }).catch(why);
+  };
+  $('cEdit').addEventListener('click', function(e){
+    var r = e.target.closest('[data-er]'); if(r){ var p = r.getAttribute('data-er').split('|'); call('edRule', {job:p[0], i:Number(p[1]), ok:p[2] === '1'}).then(function(d){ ED = d; paintEd(true); flash(p[2] === '1' ? 'In the algorithm.' : 'Left out.'); }).catch(why); return; }
+    var c = e.target.closest('[data-ec]'); if(c){ call('edCancel', {job:c.getAttribute('data-ec')}).then(function(d){ ED = d; paintEd(); }).catch(why); return; }
+    var a = e.target.closest('[data-ra]'); if(a){ call('edApprove', {job:a.getAttribute('data-ra')}).then(function(d){ ED = d; paintEd(true); flash('Approved. It’s in Post.'); }).catch(why); return; }
+    var s = e.target.closest('[data-rs]'); if(s){ var id = s.getAttribute('data-rs'), t = document.querySelector('[data-rt="'+id+'"]'), v = t && t.value.trim(); if(!v) return; t.value = '';
+      var box = document.querySelector('[data-rm="'+id+'"]'); if(box) box.insertAdjacentHTML('beforeend', '<div class="em me">'+esc(v)+'</div><div class="em op busy">Op is thinking…</div>');
+      call('edChat', {text:v, job:id}).then(function(d){ ED = d; paintEd(true); }).catch(why); }
+  });
+  setInterval(function(){ if(document.hidden || tab !== 'Shoot' || CS !== 'edit' || !ED) return; var busy = ED.jobs.some(function(j){ return j.status === 'planning' || j.status === 'rendering' || j.status === 'queued'; }); if(ES === 'queue' || (busy && ES === 'chat')) loadEd(false); }, 4000);
+  // ---- Post ----
+  function loadPost(){ return call('postList').then(paintPost).catch(why); }
+  function paintPost(d){
+    if(!d) return;
+    $('pBody').innerHTML = '<div class="card"><h2>Ready to post</h2>'+(d.ready.length ? d.ready.map(function(j){ return '<div class="ejobc"><b>'+esc(j.title)+'</b><span>'+esc(j.client)+(j.v ? ' · '+j.v.dur+' sec' : '')+'</span><button class="chip" style="margin-top:10px;width:100%" data-pj="'+j.id+'">Post</button></div>'; }).join('') : '<div class="muted">Approved edits show up here.</div>')+'</div>'+
+      (d.posts.length ? '<div class="card"><h2>Posts</h2>'+d.posts.map(function(p){ return '<div class="item"><b>'+esc(p.title)+'<br><small style="color:var(--dim)">'+esc(p.client || '')+' · '+esc(p.date)+' '+esc(p.time || '')+'</small></b><span class="pst '+(p.status === 'Posted' ? 'ok' : p.status === 'Failed' ? 'bad' : '')+'">'+esc(p.status)+'</span></div>'; }).join('')+'</div>' : '');
+    PJ = null; PJ_LIST = d.ready;
+  }
+  var PJ_LIST = [];
+  function openPost(id){
+    var j = PJ_LIST.find(function(x){ return x.id === id; }); if(!j) return;
+    PJ = {job:j.id, clientId:j.clientId, caption:(j.v && j.v.caption || '')+(j.v && j.v.tags.length ? '\n\n'+j.v.tags.join(' ') : ''), accs:[], when:'now', more:false, title:j.title};
+    $('pBody').innerHTML = ''; paintPForm(); loadAccts();
+  }
+  function loadAccts(){ $('pAcc') && ($('pAcc').innerHTML = '<div class="muted">Loading your Zernio accounts…</div>'); return call('postAccts', {clientId:PJ.clientId}).then(function(a){ PA = a; if(a.ok && !PJ.accs.length) PJ.accs = a.mine.map(function(x){ return x.id; }); paintPForm(); }).catch(why); }
+  var PICON = {instagram:'&#128248;', facebook:'&#128216;', tiktok:'&#127925;', youtube:'&#9654;&#65039;', linkedin:'&#128188;', twitter:'&#120143;', threads:'@'};
+  function paintPForm(){
+    if(!PJ){ $('pForm').innerHTML = ''; return; }
+    var cap = $('pCap') ? $('pCap').value : PJ.caption; PJ.caption = cap;
+    var chip = function(x){ return '<button class="'+(PJ.accs.indexOf(x.id) >= 0 ? 'on' : '')+'" data-pa="'+esc(x.id)+'">'+(PICON[x.platform] || '•')+' '+esc(x.name)+'</button>'; };
+    var acc = !PA ? '<div class="muted">Loading your Zernio accounts…</div>' : !PA.ok ? '<div class="nc">'+esc(PA.error)+'</div>' :
+      (PA.mine.length ? '<div class="accs">'+PA.mine.map(chip).join('')+'</div>' : '<div class="nc">'+esc(PA.client)+' isn’t connected in Zernio.</div>')+
+      (PA.rest.length ? (PJ.more ? '<span class="pl">Other accounts</span><div class="accs">'+PA.rest.map(chip).join('')+'</div>' : '<button class="chip" style="margin-top:8px;width:100%" id="pMore">Link another account</button>') : '');
+    $('pForm').innerHTML = '<div class="card"><h2>Post</h2><div class="shh"><b>'+esc(PJ.title)+'</b></div>'+
+      '<span class="pl">Client</span><select class="jcl" id="pCli"><option value="">Me</option>'+(PA && PA.clients ? PA.clients.map(function(c){ return '<option value="'+c.id+'"'+(c.id === PJ.clientId ? ' selected' : '')+'>'+esc(c.name)+'</option>'; }).join('') : '')+'</select>'+
+      '<span class="pl">Where</span><div id="pAcc">'+acc+'</div>'+
+      '<span class="pl">Caption</span><textarea class="say" id="pCap" rows="4">'+esc(cap)+'</textarea>'+
+      '<span class="pl">When</span><div class="seg"><button class="'+(PJ.when === 'now' ? 'on' : '')+'" data-pw="now">Now</button><button class="'+(PJ.when === 'later' ? 'on' : '')+'" data-pw="later">Later</button></div>'+
+      (PJ.when === 'later' ? '<div class="row n2"><input class="jcl" type="date" id="pD" value="'+(PJ.date || '')+'"><input class="jcl" type="time" id="pT" value="'+(PJ.time || '12:00')+'"></div>' : '')+
+      '<button class="go" id="pGo">'+(PJ.when === 'later' ? 'Schedule' : 'Post now')+'</button><button class="chip" style="margin-top:8px;width:100%" id="pX">Cancel</button></div>';
+  }
+  $('cPost').addEventListener('click', function(e){
+    var pj = e.target.closest('[data-pj]'); if(pj){ openPost(pj.getAttribute('data-pj')); return; }
+    if(!PJ) return;
+    var a = e.target.closest('[data-pa]'); if(a){ var id = a.getAttribute('data-pa'), i = PJ.accs.indexOf(id); if(i >= 0) PJ.accs.splice(i, 1); else PJ.accs.push(id); paintPForm(); return; }
+    var w = e.target.closest('[data-pw]'); if(w){ PJ.when = w.getAttribute('data-pw'); if(PJ.when === 'later' && !PJ.date){ var t = new Date(Date.now() + 864e5); PJ.date = t.toISOString().slice(0, 10); } paintPForm(); return; }
+    if(e.target.id === 'pMore'){ PJ.more = true; paintPForm(); return; }
+    if(e.target.id === 'pX'){ PJ = null; paintPForm(); loadPost(); return; }
+    if(e.target.id === 'pGo'){
+      if($('pD')) PJ.date = $('pD').value; if($('pT')) PJ.time = $('pT').value; PJ.caption = $('pCap').value;
+      if(PJ.when === 'now' && !confirm('Post it now?')) return;
+      e.target.disabled = true; e.target.textContent = 'Uploading from the Mac…';
+      call('postSend', {job:PJ.job, clientId:PJ.clientId, accs:PJ.accs, caption:PJ.caption, when:PJ.when, date:PJ.date, time:PJ.time}).then(function(r){
+        if(!r || !r.ok){ e.target.disabled = false; e.target.textContent = PJ.when === 'later' ? 'Schedule' : 'Post now'; flash((r && r.error) || 'Didn’t go through.'); return; }
+        flash(r.later ? 'Scheduled.' : 'Posted.'); PJ = null; paintPForm(); loadPost();
+      }).catch(why);
+    }
+  });
+  $('cPost').addEventListener('change', function(e){ if(e.target.id === 'pCli' && PJ){ PJ.clientId = e.target.value; PJ.accs = []; PJ.more = false; PA = null; paintPForm(); loadAccts(); } });
+  // ---- Personal → Journal: a type and a client ----
+  var JM = {type:'', loaded:false, types:[], clients:[]};
+  function loadJM(){ if(JM.loaded) return; call('journalMeta').then(function(m){ JM.loaded = true; JM.types = m.types || []; JM.clients = m.clients || []; paintJM(); }).catch(function(){}); }
+  function paintJM(){
+    $('yJTypes').innerHTML = JM.types.map(function(t){ return '<button data-jt="'+esc(t.id)+'" class="'+(JM.type === t.id ? 'on' : '')+'" style="--tc:'+esc(t.color || '')+'">'+(t.emoji || '')+' '+esc(t.label)+'</button>'; }).join('');
+    var v = $('yJCli').value; $('yJCli').innerHTML = '<option value="">Just me</option>'+JM.clients.map(function(c){ return '<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>'; }).join(''); $('yJCli').value = v;
+  }
+  $('yJTypes').onclick = function(e){ var b = e.target.closest('[data-jt]'); if(!b) return; var id = b.getAttribute('data-jt'); JM.type = JM.type === id ? '' : id; paintJM(); };
 
   // ---- You: level, ratings, streaks, journal ----
   var YOU = {j:[], f:'all', open:{}};
@@ -631,7 +788,7 @@
     var c = e.target.closest('[data-yje]'); if(!c) return; var k = c.getAttribute('data-yje'); YOU.open[k] = !YOU.open[k]; paintJ();
   });
   $('xpCard').style.cursor = 'pointer'; $('xpCard').addEventListener('click', function(){ show('You'); });
-  $('yJGo').onclick = function(){ var v = $('yJText').value.trim(); if(!v) return; call('journalAdd', {text:v}).then(function(){ $('yJText').value = ''; flash('Saved to your journal.'); loadYou(); }).catch(why); };
+  $('yJGo').onclick = function(){ var v = $('yJText').value.trim(); if(!v) return; call('journalAdd', {text:v, type:JM.type || '', clientId:$('yJCli').value || ''}).then(function(){ $('yJText').value = ''; flash('Saved to your journal.'); loadYou(); }).catch(why); };
 
   // ---- the night: going to sleep, I'm up, snooze, the alarm ----
   function paintNite(n){
@@ -976,7 +1133,7 @@
     YG = g;
     [].forEach.call(document.querySelectorAll('#ySeg button'), function(x){ x.classList.toggle('on', x.getAttribute('data-ys') === g); });
     [].forEach.call(document.querySelectorAll('[data-yg]'), function(x){ x.classList.toggle('hide', x.getAttribute('data-yg') !== g); });
-    if(g === 'today') loadStd(); if(g === 'health') loadMeals(); if(g === 'streaks') loadCh();
+    if(g === 'today') loadStd(); if(g === 'health') loadMeals(); if(g === 'streaks') loadCh(); if(g === 'journal') loadJM();
   }
   $('ySeg').addEventListener('click', function(e){ var b = e.target.closest('[data-ys]'); if(b) showYou(b.getAttribute('data-ys')); });
   $('yWk').onclick = function(){ $('wkB2').click(); };

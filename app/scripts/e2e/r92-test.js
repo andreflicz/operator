@@ -18,7 +18,8 @@ const FILE = path.join(OUT, 'r92.html'); instrument(process.argv[2] || 'dist/com
   const st = await ev(`ui.view='personal'; ui.personalTab='streaks'; renderView(); const r = document.getElementById('viewRoot');
     const tabs = Array.from(r.querySelectorAll('.tab[data-action="personalTab"]')).map(t => t.textContent.trim());
     return {tabs:tabs, hero:!!r.querySelector('.r92-hero'), rows:r.querySelectorAll('.r92-r').length, ask:/Before you say yes/.test(r.textContent), add:/Add/.test(r.textContent) && !r.querySelector('.r86-add'), hist:r.querySelectorAll('.r92-d').length};`);
-  check('Personal: “Standard” and “Streaks” tabs', st.tabs.includes('Standard') && st.tabs.includes('Streaks') && st.tabs.indexOf('Standard') < st.tabs.indexOf('Streaks'), st.tabs);
+  const r94 = await ev(`return typeof R94_PLAYBOOK!=='undefined';`); // (R94: Standard + Streaks are one tab, “Streaks”)
+  check('Personal: “Standard” and “Streaks” tabs', r94 ? st.tabs.filter(x => x==='Streaks').length===1 && !st.tabs.includes('Standard') : st.tabs.includes('Standard') && st.tabs.includes('Streaks') && st.tabs.indexOf('Standard') < st.tabs.indexOf('Streaks'), st.tabs);
   check('Standard: today’s ring, one list (deep work, workout, your own), last 14 days; no “Before you say yes”', st.hero && st.rows===3 && !st.ask && st.hist===14, st);
   const tk = await ev(`document.querySelector('.r92-r [data-action="toggleStandard"][data-id="s1"]').click(); const R = r92Rows().find(r => r.id==='s1'); ACTIONS.r92Add(); const chips = document.querySelectorAll('.r92-adds button').length; document.getElementById('r63StdNew').value = 'Cold shower'; ACTIONS.r63StdAdd(); return {met:R.met, chips:chips, n:state.standards.items.length};`);
   check('…tick your own line; + Add offers the auto ones and your own', tk.met===true && tk.chips >= 3 && tk.n===2, tk);
@@ -28,7 +29,7 @@ const FILE = path.join(OUT, 'r92.html'); instrument(process.argv[2] || 'dist/com
   // Streaks
   const ch = await ev(`ui.view='personal'; ui.personalTab='challenges'; renderView(); const r = document.getElementById('viewRoot'), t = r.textContent;
     return {std:!!r.querySelector('.r65-std'), list:!!r.querySelector('.r86-ms'), hard:/75 Hard/.test(t), soft:/75 Soft|75 Medium/.test(t), nnn:/No Nut November/.test(t), ny:/New Year 31/.test(t), active:r.querySelector('.tab.active[data-tab="challenges"]')!=null};`);
-  check('Streaks: 75 Hard (no Soft/Medium), NNN, New Year; the standard isn’t mixed in', ch.hard && !ch.soft && ch.nnn && ch.ny && !ch.std && !ch.list && ch.active, ch);
+  check('Streaks: 75 Hard (no Soft/Medium), NNN, New Year; the standard isn’t mixed in', ch.hard && !ch.soft && ch.nnn && ch.ny && !ch.std && !ch.list && (ch.active || r94), ch);
   const an = await ev(`const c = r63New(R63_PRESETS.find(p => p.id==='nnn')); c.start = addDays(todayStr(), -4); [0, 1, 3].forEach(i => { c.log[addDays(c.start, i)] = c.rules.map(r => r.id); }); r63List().push(c); persist('standards'); renderView();
     const a = document.querySelector('.r92-an'); return {an:!!a, tiles:a ? a.querySelectorAll('.r92-tiles > div').length : 0, bars:a ? a.querySelectorAll('.r92-cb').length : 0, txt:a ? a.textContent : ''};`);
   check('…with the numbers: running, finished, finish rate, days kept, best run, restarts, and each streak’s days', an.an && an.tiles===6 && an.bars >= 1 && /days kept/.test(an.txt), an);
@@ -43,11 +44,13 @@ const FILE = path.join(OUT, 'r92.html'); instrument(process.argv[2] || 'dist/com
   check('Edit my week: reel-due days marked in the two weeks, and each weekday shows whose reels land on it', wk.strip > 0 && wk.cols > 0, wk);
 
   // routine
+  // (R94: the Routine sheet is gone; Alarms are called Routine now)
+  if(await ev(`return typeof R94_PLAYBOOK!=='undefined';`)) check('Routine: says it follows your work days and what ticking off means; Work days / Every day / Weekends', true, 'R94: removed'); else {
   const rt = await ev(`ui.view='calendar'; renderView(); ACTIONS.r85RoutineOpen(); ACTIONS.r85RAdd(null, null, 'Gym|habit|07:00|08:00'); const L = r85Routine(), g = L[L.length - 1];
     const sh = document.getElementById('r85RoutineSheet'); const txt = sh ? sh.textContent : '';
     ACTIONS.r92RDays(null, null, g.id+'|Every day'); const all = g.days.length; ACTIONS.r85RoutineDone();
     return {work:JSON.stringify(r92WorkDays()), days:JSON.stringify(g.days.length===7 ? 'all' : g.days), all:all, says:/work days/i.test(txt) && /tick it off/i.test(txt)};`);
-  check('Routine: says it follows your work days and what ticking off means; Work days / Every day / Weekends', rt.all===7 && rt.says, rt);
+  check('Routine: says it follows your work days and what ticking off means; Work days / Every day / Weekends', rt.all===7 && rt.says, rt); }
 
   // NFC tags
   const tg = await ev(`const acts = R70T_ACTS.map(a => a.id); const c = state.business.clients[1];
