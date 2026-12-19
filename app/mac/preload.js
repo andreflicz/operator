@@ -36,5 +36,17 @@ contextBridge.exposeInMainWorld('operatorApp', {
   immersive: (on) => ipcRenderer.invoke('win:immersive', !!on),
   // Round 87: Reset covers your other screens with a quiet sky
   calmOpen: (p) => ipcRenderer.invoke('calm:open', p || {}),
-  calmClose: () => ipcRenderer.invoke('calm:close')
+  calmClose: () => ipcRenderer.invoke('calm:close'),
+  // Round 91: the AI editor
+  edStatus: () => ipcRenderer.invoke('ed:status'),
+  edGet: () => ipcRenderer.invoke('ed:get'),
+  edPickFolder: () => ipcRenderer.invoke('ed:pickFolder'),
+  edList: (d) => ipcRenderer.invoke('ed:list', d),
+  edProbe: (f) => ipcRenderer.invoke('ed:probe', f),
+  edFrames: (f, t, w) => ipcRenderer.invoke('ed:frames', f, t, w),
+  edRender: (o) => ipcRenderer.invoke('ed:render', o),
+  edReveal: (f) => ipcRenderer.invoke('ed:reveal', f),
+  edOpen: (f) => ipcRenderer.invoke('ed:open', f),
+  edPickFile: (k) => ipcRenderer.invoke('ed:pickFile', k),
+  onEdProgress: (fn) => ipcRenderer.on('ed:progress', (e, p) => fn(p))
 });

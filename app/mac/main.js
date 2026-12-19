@@ -281,6 +281,118 @@ function calmOpen(p) {
 }
 ipcMain.handle('calm:open', (e, p) => calmOpen(p || {}));
 ipcMain.handle('calm:close', () => { calmClose(); return true; });
+// ---------- Round 91: the AI editor's hands (ffmpeg, fetched once into Application Support) ----------
+const ED_BIN = path.join(DATA_DIR, 'Editor', 'ffmpeg');
+const ED_VIDS = /\.(mov|mp4|m4v|mts|m2ts|avi|mkv|mxf|hevc|3gp)$/i;
+function edReady() { try { fs.accessSync(ED_BIN, fs.constants.X_OK); return true; } catch (e) { return false; } }
+function edRun(args, ms) {
+  return new Promise((res) => {
+    let out = '', err = '', done = false;
+    const p = spawn(ED_BIN, args, { stdio: ['ignore', 'pipe', 'pipe'] });
+    const t = setTimeout(() => { if (!done) { try { p.kill('SIGKILL'); } catch (e) {} } }, ms || 600000);
+    p.stdout.on('data', (d) => { out += d; if (out.length > 4e6) out = out.slice(-4e6); });
+    p.stderr.on('data', (d) => { err += d; if (err.length > 2e5) err = err.slice(-2e5); });
+    p.on('close', (code) => { done = true; clearTimeout(t); res({ code, out, err }); });
+    p.on('error', (e) => { done = true; clearTimeout(t); res({ code: -1, out: '', err: String(e && e.message || e) }); });
+  });
+}
+function edGet() {
+  const https = require('https'), zlib = require('zlib');
+  const arch = process.arch === 'arm64' ? 'arm64' : 'x64';
+  const url = 'https://github.com/eugeneware/ffmpeg-static/releases/download/b6.0/ffmpeg-darwin-' + arch + '.gz';
+  fs.mkdirSync(path.dirname(ED_BIN), { recursive: true });
+  const tmp = ED_BIN + '.part';
+  return new Promise((res) => {
+    const get = (u, n) => https.get(u, { headers: { 'User-Agent': 'Operator' } }, (r) => {
+      if (r.statusCode >= 300 && r.statusCode < 400 && r.headers.location && n < 6) { r.resume(); return get(r.headers.location, n + 1); }
+      if (r.statusCode !== 200) { r.resume(); return res({ ok: false, error: 'download failed (' + r.statusCode + ')' }); }
+      const w = fs.createWriteStream(tmp, { mode: 0o755 });
+      r.pipe(zlib.createGunzip()).on('error', (e) => res({ ok: false, error: String(e.message) })).pipe(w);
+      w.on('finish', () => { try { fs.renameSync(tmp, ED_BIN); fs.chmodSync(ED_BIN, 0o755); try { execFileSync('xattr', ['-d', 'com.apple.quarantine', ED_BIN]); } catch (e) {} res({ ok: edReady() }); } catch (e) { res({ ok: false, error: String(e.message) }); } });
+    }).on('error', (e) => res({ ok: false, error: String(e.message) }));
+    get(url, 0);
+  });
+}
+function edList(dir) {
+  const out = [];
+  const walk = (d, depth) => { let ents = []; try { ents = fs.readdirSync(d, { withFileTypes: true }); } catch (e) { return; }
+    ents.forEach((e) => { if (e.name.startsWith('.') || e.name === 'Operator edits') return; const f = path.join(d, e.name);
+      if (e.isDirectory() && depth < 3) walk(f, depth + 1);
+      else if (e.isFile() && ED_VIDS.test(e.name)) { try { const st = fs.statSync(f); out.push({ name: path.relative(dir, f), path: f, size: st.size, mtime: st.mtimeMs }); } catch (x) {} } }); };
+  walk(dir, 0);
+  return out.sort((a, b) => a.mtime - b.mtime).slice(0, 300);
+}
+async function edProbe(file) {
+  const r = await edRun(['-hide_banner', '-i', file], 30000);
+  const m = /Duration:\s*(\d+):(\d+):([\d.]+)/.exec(r.err), v = /Video:.*?(\d{2,5})x(\d{2,5})/.exec(r.err), rot = /rotate\s*:\s*(-?\d+)|rotation of (-?[\d.]+)/.exec(r.err);
+  return { dur: m ? (+m[1]) * 3600 + (+m[2]) * 60 + parseFloat(m[3]) : 0, w: v ? +v[1] : 0, h: v ? +v[2] : 0, audio: /Audio:/.test(r.err), rot: rot ? Math.abs(parseFloat(rot[1] || rot[2])) : 0 };
+}
+async function edFrames(file, times, width) {
+  const out = [];
+  for (const t of (times || []).slice(0, 8)) {
+    const r = await new Promise((res) => {
+      const bufs = []; const p = spawn(ED_BIN, ['-hide_banner', '-loglevel', 'error', '-ss', String(Math.max(0, t)), '-i', file, '-frames:v', '1', '-vf', 'scale=' + (width || 360) + ':-2', '-q:v', '5', '-f', 'image2pipe', '-vcodec', 'mjpeg', '-'], { stdio: ['ignore', 'pipe', 'ignore'] });
+      const k = setTimeout(() => { try { p.kill('SIGKILL'); } catch (e) {} }, 30000);
+      p.stdout.on('data', (d) => bufs.push(d)); p.on('close', () => { clearTimeout(k); res(Buffer.concat(bufs)); }); p.on('error', () => { clearTimeout(k); res(Buffer.alloc(0)); });
+    });
+    out.push(r.length ? r.toString('base64') : null);
+  }
+  return out;
+}
+// cuts: [{file, in, out, cap (png base64 or null)}] → one 1080x1920 mp4 in <first clip's folder>/Operator edits/
+async function edRender(o) {
+  const cuts = (o && o.cuts || []).filter((c) => c && c.file && c.out > c.in).slice(0, 60);
+  if (!cuts.length) return { ok: false, error: 'no cuts' };
+  const base = o.dir || path.dirname(cuts[0].file), outDir = path.join(base, 'Operator edits'), tmp = path.join(os.tmpdir(), 'op-edit-' + Date.now());
+  fs.mkdirSync(outDir, { recursive: true }); fs.mkdirSync(tmp, { recursive: true });
+  const safe = String(o.name || 'Edit').replace(/[^\w .-]+/g, '').trim().slice(0, 60) || 'Edit';
+  let out = path.join(outDir, safe + '.mp4'); for (let n = 2; fs.existsSync(out); n++) out = path.join(outDir, safe + ' ' + n + '.mp4');
+  const parts = [];
+  const W = 1080, H = 1920;
+  for (let i = 0; i < cuts.length; i++) {
+    const c = cuts[i], info = await edProbe(c.file), part = path.join(tmp, 'p' + i + '.mp4'), dur = Math.max(0.2, c.out - c.in);
+    const args = ['-hide_banner', '-loglevel', 'error', '-y', '-ss', String(c.in), '-t', String(dur), '-i', c.file];
+    let capIn = -1, audIn = -1, n = 1;
+    if (c.cap) { const pf = path.join(tmp, 'c' + i + '.png'); fs.writeFileSync(pf, Buffer.from(c.cap, 'base64')); args.push('-loop', '1', '-t', String(dur), '-i', pf); capIn = n++; }
+    if (!info.audio) { args.push('-f', 'lavfi', '-t', String(dur), '-i', 'anullsrc=channel_layout=stereo:sample_rate=48000'); audIn = n++; }
+    let fc = '[0:v]scale=' + W + ':' + H + ':force_original_aspect_ratio=increase,crop=' + W + ':' + H + ',setsar=1,fps=30,format=yuv420p[v0]';
+    let vOut = '[v0]';
+    if (capIn >= 0) { fc += ';[v0][' + capIn + ':v]overlay=0:0:shortest=1[v1]'; vOut = '[v1]'; }
+    const aSrc = audIn >= 0 ? '[' + audIn + ':a]' : '[0:a]';
+    fc += ';' + aSrc + 'aformat=sample_rates=48000:channel_layouts=stereo[a0]';
+    args.push('-filter_complex', fc, '-map', vOut, '-map', '[a0]', '-t', String(dur), '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '19', '-c:a', 'aac', '-b:a', '160k', '-ar', '48000', '-movflags', '+faststart', part);
+    const r = await edRun(args, 600000);
+    if (r.code !== 0) return { ok: false, error: 'cut ' + (i + 1) + ': ' + r.err.split('\n').filter(Boolean).slice(-2).join(' ') };
+    parts.push(part);
+    try { win && win.webContents.send('ed:progress', { done: i + 1, of: cuts.length }); } catch (e) {}
+  }
+  const list = path.join(tmp, 'list.txt'); fs.writeFileSync(list, parts.map((p) => "file '" + p.replace(/'/g, "'\\''") + "'").join('\n'));
+  const r = await edRun(['-hide_banner', '-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', '-movflags', '+faststart', out], 600000);
+  try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) {}
+  if (r.code !== 0) return { ok: false, error: 'joining: ' + r.err.split('\n').filter(Boolean).slice(-2).join(' ') };
+  return { ok: true, path: out };
+}
+ipcMain.handle('ed:status', () => ({ ready: edReady() }));
+ipcMain.handle('ed:get', () => edGet());
+ipcMain.handle('ed:pickFolder', async () => {
+  const r = await dialog.showOpenDialog(win, { title: 'Pick the folder with the clips', buttonLabel: 'Use these clips', defaultPath: fs.existsSync('/Volumes') ? '/Volumes' : HOME, properties: ['openDirectory'] });
+  if (r.canceled || !r.filePaths[0]) return null;
+  return { dir: r.filePaths[0], files: edList(r.filePaths[0]) };
+});
+ipcMain.handle('ed:list', (e, dir) => { try { return { dir, files: edList(dir) }; } catch (x) { return { dir, files: [] }; } });
+ipcMain.handle('ed:probe', (e, f) => edReady() ? edProbe(f) : null);
+ipcMain.handle('ed:frames', (e, f, times, w) => edReady() ? edFrames(f, times, w) : []);
+ipcMain.handle('ed:render', (e, o) => edReady() ? edRender(o) : { ok: false, error: 'no engine' });
+ipcMain.handle('ed:reveal', (e, f) => { try { shell.showItemInFolder(f); return true; } catch (x) { return false; } });
+ipcMain.handle('ed:open', (e, f) => { try { shell.openPath(f); return true; } catch (x) { return false; } });
+ipcMain.handle('ed:pickFile', async (e, kind) => {
+  const filters = kind === 'text' ? [{ name: 'Text', extensions: ['md', 'txt', 'markdown', 'json'] }] : [{ name: 'Video', extensions: ['mp4', 'mov', 'm4v'] }];
+  const r = await dialog.showOpenDialog(win, { title: kind === 'text' ? 'Import editing rules' : 'Pick the video', properties: ['openFile'], filters });
+  if (r.canceled || !r.filePaths[0]) return null;
+  const f = r.filePaths[0];
+  if (kind === 'text') { try { return { path: f, text: fs.readFileSync(f, 'utf8').slice(0, 400000) }; } catch (x) { return null; } }
+  return { path: f };
+});
 ipcMain.handle('cv:displays', () => cvDisplays());
 ipcMain.handle('cv:open', (e, id) => cvOpen(Number(id)));
 ipcMain.handle('cv:close', () => { cvClose(); return true; });
