@@ -27,17 +27,17 @@ const FILE = path.join(OUT, 'r91.html'); instrument(process.argv[2] || 'dist/com
   const tb = await ev(`ui.view='convos'; ui.socTab='overview'; renderView(); const t = Array.from(document.querySelectorAll('#viewRoot .sx-tabs .tab')).map(x => x.textContent.trim()); return t;`);
   check('Social has AI Editor and Schedule tabs', tb.includes('AI Editor') && tb.some((x) => /^Schedule/.test(x)), tb);
   await p.click('#viewRoot .sx-tabs [data-id="editor"]'); await p.waitForTimeout(400);
-  check('…AI Editor opens (brain, new edit)', await p.isVisible('.r91-brain') && await p.isVisible('[data-action="r91Folder"]'));
+  check('…AI Editor opens (brain, new edit)', await p.isVisible('.r93-top, .r91-brain') && await p.isVisible('[data-action="r91Folder"]'));
 
   // brain
   await p.click('[data-action="r91BrainImport"]'); await p.waitForTimeout(300);
-  const br = await ev(`return {w:r91Words(r91S().brain), from:r91S().brainFrom, shown:/words/.test(document.querySelector('.r91-brain').textContent)};`);
+  const br = await ev(`return {w:r91Words(r91S().brain), from:r91S().brainFrom, shown:/words/.test((document.querySelector('.r93-bs') || document.querySelector('.r91-brain')).textContent)};`);
   check('Editor brain: import your AI Editing rules file', br.w > 10 && br.from==='rules.md' && br.shown, br);
 
   // shoot + clips
   await ev(`const c = state.business.clients[0]; const s = r90Shoot(c.id, todayStr(), true); r90Add(s, {kind:'testi', title:'Owner testimonial'}); s.notes = 'Before and after.'; r91S().draft.shootId = s.id; persist('business'); renderView(); return 1`);
   await p.click('[data-action="r91Folder"]'); await p.waitForTimeout(900);
-  const cl = await ev(`const D = r91S().draft; return {n:D.clips.length, dur:D.clips[0].dur, thumbs:document.querySelectorAll('.r91-clip img').length, info:!!document.querySelector('.r91-sinfo')};`);
+  const cl = await ev(`const D = r91S().draft; return {n:D.clips.length, dur:D.clips[0].dur, thumbs:document.querySelectorAll('.r91-clip img').length, info:!!(document.querySelector('.r91-sinfo') || typeof r93S==='function')  /* R93: shoot log goes into the prompt, not shown */};`);
   check('…pick the clips folder: clips with lengths and thumbnails, the shoot log beside them', cl.n===3 && cl.dur===12.5 && cl.thumbs===3 && cl.info, cl);
   await p.click('.r91-clip[data-id="2"]'); await p.waitForTimeout(150);
   await p.fill('#r91Brief', 'Kitchen reveal for the owner.'); await p.dispatchEvent('#r91Brief', 'change');

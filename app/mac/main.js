@@ -325,7 +325,8 @@ function edList(dir) {
 async function edProbe(file) {
   const r = await edRun(['-hide_banner', '-i', file], 30000);
   const m = /Duration:\s*(\d+):(\d+):([\d.]+)/.exec(r.err), v = /Video:.*?(\d{2,5})x(\d{2,5})/.exec(r.err), rot = /rotate\s*:\s*(-?\d+)|rotation of (-?[\d.]+)/.exec(r.err);
-  return { dur: m ? (+m[1]) * 3600 + (+m[2]) * 60 + parseFloat(m[3]) : 0, w: v ? +v[1] : 0, h: v ? +v[2] : 0, audio: /Audio:/.test(r.err), rot: rot ? Math.abs(parseFloat(rot[1] || rot[2])) : 0 };
+  const fp = /,\s*([\d.]+)\s*fps/.exec(r.err);
+  return { dur: m ? (+m[1]) * 3600 + (+m[2]) * 60 + parseFloat(m[3]) : 0, w: v ? +v[1] : 0, h: v ? +v[2] : 0, audio: /Audio:/.test(r.err), rot: rot ? Math.abs(parseFloat(rot[1] || rot[2])) : 0, fps: fp ? parseFloat(fp[1]) : 0 };
 }
 async function edFrames(file, times, width) {
   const out = [];
@@ -372,6 +373,97 @@ async function edRender(o) {
   if (r.code !== 0) return { ok: false, error: 'joining: ' + r.err.split('\n').filter(Boolean).slice(-2).join(' ') };
   return { ok: true, path: out };
 }
+// ---------- Round 93: find a shoot's footage, write the Premiere files, post through Zernio ----------
+// find: client name + date → folders on any mounted drive ("Drive / Client / YYYY-MM-DD"), newest first
+function edNorm(x) { return String(x || '').toLowerCase().replace(/[^a-z0-9]+/g, ''); }
+function edDateForms(d) {
+  if (!/^\d{4}-\d\d-\d\d$/.test(d || '')) return [];
+  const [y, m, dd] = d.split('-'), M = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'][+m - 1];
+  return [y + m + dd, m + dd + y, m + dd + y.slice(2), dd + m + y, M + (+dd) + y, M + dd + y, (+m) + '' + (+dd) + y, M + (+dd), m + dd];
+}
+function edFind(o) {
+  const cli = edNorm(o && o.client), forms = edDateForms(o && o.date), roots = [];
+  try { fs.readdirSync('/Volumes').forEach((v) => { if (v !== 'Macintosh HD' && !v.startsWith('.')) roots.push(path.join('/Volumes', v)); }); } catch (e) {}
+  [path.join(HOME, 'Movies'), path.join(HOME, 'Desktop'), path.join(HOME, 'Documents')].forEach((d) => { if (fs.existsSync(d)) roots.push(d); });
+  const hits = []; let seen = 0;
+  const vids = (d) => { try { return fs.readdirSync(d).filter((f) => ED_VIDS.test(f)).length; } catch (e) { return 0; } };
+  const walk = (d, depth, inCli) => {
+    if (seen++ > 20000 || depth > 5) return;
+    let ents = []; try { ents = fs.readdirSync(d, { withFileTypes: true }); } catch (e) { return; }
+    ents.forEach((e) => {
+      if (!e.isDirectory() || e.name.startsWith('.') || e.name === 'Operator edits' || /^(System|Library|Applications|node_modules)$/.test(e.name)) return;
+      const f = path.join(d, e.name), n = edNorm(e.name);
+      const isCli = !!cli && (n.includes(cli) || (cli.length > 4 && cli.includes(n) && n.length > 3));
+      const isDate = forms.length ? forms.some((x) => n.includes(x)) : false;
+      if ((inCli || isCli) && (isDate || !forms.length)) { const c = vids(f) || edList(f).length; if (c) hits.push({ dir: f, count: c, score: (isCli || inCli ? 2 : 0) + (isDate ? 2 : 0) }); }
+      else if (!cli && isDate) { const c = vids(f) || edList(f).length; if (c) hits.push({ dir: f, count: c, score: 1 }); }
+      walk(f, depth + 1, inCli || isCli);
+    });
+  };
+  roots.forEach((r) => walk(r, 0, false));
+  return hits.sort((a, b) => b.score - a.score || b.count - a.count).slice(0, 12);
+}
+ipcMain.handle('ed:find', (e, o) => { try { return edFind(o); } catch (x) { return []; } });
+// write a text file (Premiere XML, captions) into "<clips folder>/Operator edits/"
+ipcMain.handle('ed:writeEdit', (e, o) => {
+  try {
+    const dir = path.join(String(o.dir || ''), 'Operator edits'); if (!o.dir || !fs.existsSync(o.dir)) return { ok: false, error: 'no folder' };
+    fs.mkdirSync(dir, { recursive: true });
+    const name = String(o.name || 'Edit').replace(/[^\w .-]+/g, '').trim().slice(0, 80) || 'Edit';
+    const f = path.join(dir, name); fs.writeFileSync(f, String(o.text || ''), 'utf8'); return { ok: true, path: f };
+  } catch (x) { return { ok: false, error: String(x.message) }; }
+});
+// Zernio: the key is the one you saved in Settings (Social); it never reaches the page
+function znKey() { try { return fs.readFileSync(path.join(DATA_DIR, 'zernio.key'), 'utf8').split('\n')[0].trim(); } catch (e) { return ''; } }
+function znReq(method, p, body) {
+  const https = require('https'), key = znKey();
+  if (!key) return Promise.resolve({ status: 401, j: { error: 'no Zernio key saved' } });
+  return new Promise((res) => {
+    const data = body ? Buffer.from(JSON.stringify(body)) : null;
+    const rq = https.request({ hostname: 'zernio.com', path: '/api' + p, method, headers: Object.assign({ Authorization: 'Bearer ' + key, Accept: 'application/json' }, data ? { 'Content-Type': 'application/json', 'Content-Length': data.length } : {}), timeout: 60000 }, (r) => {
+      let t = ''; r.on('data', (d) => { t += d; }); r.on('end', () => { let j = null; try { j = JSON.parse(t); } catch (e) { j = { raw: t.slice(0, 400) }; } res({ status: r.statusCode, j }); });
+    });
+    rq.on('timeout', () => { rq.destroy(); res({ status: 0, j: { error: 'Zernio took too long' } }); });
+    rq.on('error', (e) => res({ status: 0, j: { error: String(e.message) } }));
+    if (data) rq.write(data); rq.end();
+  });
+}
+function znPut(url, file, type) {
+  const https = require('https'), u = new URL(url), size = fs.statSync(file).size;
+  return new Promise((res) => {
+    const rq = https.request({ hostname: u.hostname, path: u.pathname + u.search, method: 'PUT', headers: { 'Content-Type': type, 'Content-Length': size }, timeout: 900000 }, (r) => { r.resume(); r.on('end', () => res({ ok: r.statusCode >= 200 && r.statusCode < 300, status: r.statusCode })); });
+    rq.on('timeout', () => { rq.destroy(); res({ ok: false, status: 0 }); });
+    rq.on('error', (e) => res({ ok: false, status: 0, error: String(e.message) }));
+    let sent = 0; const st = fs.createReadStream(file);
+    st.on('data', (c) => { sent += c.length; try { win && win.webContents.send('zn:progress', { sent, size }); } catch (e) {} });
+    st.pipe(rq);
+  });
+}
+ipcMain.handle('zn:accounts', async () => { const r = await znReq('GET', '/v1/accounts'); return r.status === 200 ? { ok: true, accounts: (r.j && (r.j.accounts || r.j.data)) || [] } : { ok: false, status: r.status, error: (r.j && (r.j.error || r.j.message)) || 'Zernio error' }; });
+ipcMain.handle('zn:post', async (e, o) => {
+  try {
+    o = o || {};
+    const media = [];
+    if (o.file) {
+      if (!fs.existsSync(o.file)) return { ok: false, error: 'The video file isn’t there anymore.' };
+      const ext = path.extname(o.file).toLowerCase(), type = ext === '.mov' ? 'video/quicktime' : 'video/mp4';
+      const pr = await znReq('POST', '/v1/media/presign', { filename: path.basename(o.file), contentType: type, size: fs.statSync(o.file).size });
+      if (pr.status !== 200 || !pr.j || !pr.j.uploadUrl) return { ok: false, error: 'Upload link: ' + ((pr.j && (pr.j.error || pr.j.message)) || pr.status) };
+      const up = await znPut(pr.j.uploadUrl, o.file, type);
+      if (!up.ok) return { ok: false, error: 'Upload failed (' + up.status + ')' };
+      media.push({ url: pr.j.publicUrl, type: 'video' });
+    }
+    const body = { content: String(o.content || ''), mediaItems: media, platforms: (o.platforms || []).map((x) => ({ platform: x.platform, accountId: x.accountId })) };
+    if (o.title) body.title = String(o.title);
+    if (o.publishNow) body.publishNow = true; else { body.scheduledFor = o.scheduledFor; if (o.timezone) body.timezone = o.timezone; }
+    const r = await znReq('POST', '/v1/posts', body);
+    const post = r.j && (r.j.post || r.j.data);
+    if (!(r.status >= 200 && r.status < 300) || !post) return { ok: false, error: (r.j && (r.j.error || r.j.message)) || ('Zernio said ' + r.status) };
+    return { ok: true, id: post._id || post.id, status: post.status, platforms: post.platforms || [], results: r.j.platformResults || [] };
+  } catch (x) { return { ok: false, error: String(x.message) }; }
+});
+ipcMain.handle('zn:get', async (e, id) => { const r = await znReq('GET', '/v1/posts/' + encodeURIComponent(id)); const post = r.j && (r.j.post || r.j.data || r.j); return r.status === 200 ? { ok: true, status: post.status, platforms: post.platforms || [] } : { ok: false, status: r.status }; });
+ipcMain.handle('zn:delete', async (e, id) => { const r = await znReq('DELETE', '/v1/posts/' + encodeURIComponent(id)); return { ok: r.status >= 200 && r.status < 300, status: r.status, error: r.j && (r.j.error || r.j.message) }; });
 ipcMain.handle('ed:status', () => ({ ready: edReady() }));
 ipcMain.handle('ed:get', () => edGet());
 ipcMain.handle('ed:pickFolder', async () => {

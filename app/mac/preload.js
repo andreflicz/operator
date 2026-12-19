@@ -48,5 +48,13 @@ contextBridge.exposeInMainWorld('operatorApp', {
   edReveal: (f) => ipcRenderer.invoke('ed:reveal', f),
   edOpen: (f) => ipcRenderer.invoke('ed:open', f),
   edPickFile: (k) => ipcRenderer.invoke('ed:pickFile', k),
-  onEdProgress: (fn) => ipcRenderer.on('ed:progress', (e, p) => fn(p))
+  onEdProgress: (fn) => ipcRenderer.on('ed:progress', (e, p) => fn(p)),
+  // Round 93
+  edFind: (o) => ipcRenderer.invoke('ed:find', o),
+  edWriteEdit: (o) => ipcRenderer.invoke('ed:writeEdit', o),
+  znAccounts: () => ipcRenderer.invoke('zn:accounts'),
+  znPost: (o) => ipcRenderer.invoke('zn:post', o),
+  znGet: (id) => ipcRenderer.invoke('zn:get', id),
+  znDelete: (id) => ipcRenderer.invoke('zn:delete', id),
+  onZnProgress: (fn) => ipcRenderer.on('zn:progress', (e, p) => fn(p))
 });
