@@ -39,7 +39,7 @@ const { launch, check, report } = require('./common');
   await p.click('#niteSet'); await p.fill('#niteT', '07:20'); await p.click('#niteGo'); await p.waitForTimeout(300);
   check('…set the alarm from the phone', /7:20/.test(await p.textContent('#niteA')));
   await p.screenshot({path: path.join(__dirname, '.out', 'phone-r83-now.png')});
-  await p.click('nav [data-tab="Op"]'); await p.fill('#say', 'Make the alarm louder.'); await p.click('#updGo'); await p.waitForTimeout(300);
+  await p.click('nav [data-tab="Op"]'); await p.fill('#say', 'Make the alarm louder.'); /* R92: the button is gone; still callable */ await p.evaluate(() => document.getElementById('updGo').onclick()); await p.waitForTimeout(300);
   check('Op: “It’s an app update” files it', global.__upd === 'Make the alarm louder.');
   await p.click('nav [data-tab="Now"]'); await p.waitForTimeout(300);
   check('a You tab in the bar', await p.isVisible('nav [data-tab="You"]'));
@@ -48,6 +48,7 @@ const { launch, check, report } = require('./common');
   check('your ratings by area, and your streaks', (await p.$$('#yAreas .ya')).length === 2 && (await p.$$('#yStreaks > div')).length === 3);
   check('your journal: the latest entries', (await p.$$('#yJList .yj')).length === 2);
   await p.screenshot({path: path.join(__dirname, '.out', 'phone-r82-you.png'), fullPage: true});
+  if(await p.$('#ySeg')) await p.click('#ySeg [data-ys="journal"]'); /* R92: Personal has groups */
   await p.click('#yJList [data-yje="j1"]'); await p.waitForTimeout(200);
   check('tap an entry: all of it, its thread, and Add to it', /Edited half of it/.test(await p.textContent('#yJList')) && await p.isVisible('[data-yjin="j1"]'));
   await p.fill('[data-yjin="j1"]', 'Posted it.'); await p.click('[data-yjgo="j1"]'); await p.waitForTimeout(300);

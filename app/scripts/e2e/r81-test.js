@@ -47,7 +47,7 @@ const money = require('./r79-seed')();
     return {item:!!it, ticked, met:R80_TRACK.read.met(todayStr()), rules:!!document.querySelector('.r81-rules .r80-rules'), ask:!!document.querySelector('#r80AskWhat'), offBtn:!!document.querySelector('[data-action="r70OffOpen"]'), offSel:!!document.querySelector('[data-r63-std="off"]'), auto:!!document.querySelector('[data-r63-item="'+it.id+'"][readonly]'), order:R80_MASTER.slice(0, 4).map(m=>m.id).join(',')};`);
   check('Read daily is a master streak you tick yourself (it adds to Today’s standard and counts)', st.item && st.ticked && st.met===true && !st.auto, st);
   check('master streaks lead with work hours, workouts, calorie deficit, read', st.order==='work,workout,deficit,read', st.order);
-  check('your rules and "should I say yes?" are in Streaks; the Days off button and select are gone', /* R87: Your rules removed, the ask stays */ st.ask && !st.offBtn && !st.offSel, st);
+  check('your rules and "should I say yes?" are in Streaks; the Days off button and select are gone', /* R87: Your rules removed, the ask stays; R92: the ask is gone too */ !st.offBtn && !st.offSel, st);
   const cu = await ev(`ACTIONS.r63Setup(null, null, 'own'); const n = document.querySelectorAll('#addSheet [data-r63-d^="cue"], .as [data-r63-d^="cue"]').length; const r = document.querySelectorAll('[data-r63-d^="rule"]').length; addSheetClose('r63Sheet'); return {n, r};`);
   check('a custom streak is just the things to do (no "when")', cu.n===0 && cu.r >= 1, cu);
 

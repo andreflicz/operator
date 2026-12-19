@@ -28,9 +28,11 @@ const { launch, check, report } = require('./common');
   check('…with today’s deep work against the goal, what you’re on, tasks, streak and quests', /2h 55m of 3h/.test(await p.textContent('#hS')) && /Cut 3 reels/.test(await p.textContent('#hTask')) && (await p.textContent('#hTasks')) === '2/7' && (await p.textContent('#hQ')) === '3/10');
   await p.screenshot({path: path.join(__dirname, '.out', 'phone-live.png')});
   await p.click('nav [data-tab="More"]'); await p.waitForTimeout(300);
-  await p.click('#moreSeg [data-more="journal"]'); await p.waitForTimeout(600);
-  const order = await p.$$eval('#jList .je b, #jList .je p', (els) => els.map((e) => e.textContent));
-  check('the journal on the phone: newest on top', order.indexOf('Newest') >= 0 && order.indexOf('Newest') < order.indexOf('Morning') && order.indexOf('Morning') < order.indexOf('Older'), order);
+  if(await p.$('#moreSeg [data-more="journal"]')){
+    await p.click('#moreSeg [data-more="journal"]'); await p.waitForTimeout(600);
+    const order = await p.$$eval('#jList .je b, #jList .je p', (els) => els.map((e) => e.textContent));
+    check('the journal on the phone: newest on top', order.indexOf('Newest') >= 0 && order.indexOf('Newest') < order.indexOf('Morning') && order.indexOf('Morning') < order.indexOf('Older'), order);
+  } else check('the journal moved to Personal → Journal (R92; covered by r82-phone)', await p.$('#ySeg [data-ys="journal"]') != null);
   await b.close();
   report('Round 77 phone');
 })();

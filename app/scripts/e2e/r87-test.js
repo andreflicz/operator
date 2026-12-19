@@ -24,8 +24,8 @@ const d = (n) => { const x = new Date(); x.setDate(x.getDate()+n); return x.toIS
   // Streaks
   const st = await ev(`ui.view='personal'; ui.personalTab='streaks'; renderView(); const t = document.getElementById('viewRoot').textContent; return {rules:/Your rules/.test(t), social:/Social nights/.test(t), ask:/Before you say yes/.test(t), old:/Should I say yes/.test(t), cap:r81S().social};`);
   check('Streaks: no more “Your rules” or social-nights cap', !st.rules && !st.social && st.cap===7, st);
-  const ak = await ev(`document.getElementById('r80AskWhat').value = 'Dinner with Jay'; ACTIONS.r80AskKind(null, null, 'date'); document.getElementById('r80AskTime').value = '19:00'; ACTIONS.r80AskGo(); const r = document.querySelector('.r87a-r'); return {title:!!document.querySelector('.r87a-h'), verdict:r ? r.querySelector('b').textContent : '', why:r ? r.querySelector('.r87a-v span').textContent : ''};`);
-  check('“Before you say yes” (renamed, redone) gives a clear verdict', st.ask && !st.old && ak.title && /Go for it|Not this one/.test(ak.verdict) && !/of \\d+ this week/.test(ak.why), ak);
+  /* R92: “Before you say yes” is gone */ const ak = await ev(`return {gone:!document.getElementById('r80AskWhat')};`);
+  check('“Before you say yes” removed (R92)', ak.gone && !st.old, ak);
 
   // Meals
   const ml = await ev(`const M = r87Meals(), w = workCfg(); return {lunch:M.lunch, dinner:M.dinner, workLunch:w.lunchOn, routine:r85Routine().map(r=>r.title), presets:R85_PRESETS.map(p=>p[0])};`);

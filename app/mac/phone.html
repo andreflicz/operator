@@ -242,6 +242,19 @@
   .step.ok > i{ background:var(--green); color:#06130d; }
   .step .w{ flex:1; min-width:0; } .step b{ display:block; font-size:15px; } .step small{ display:block; font-size:12.5px; color:var(--dim); overflow-wrap:anywhere; }
   .step a, .step button{ flex:none; padding:9px 13px; border-radius:11px; background:var(--blue); color:#0b1020; font-size:13.5px; font-weight:700; text-decoration:none; }
+  /* ---- Round 92: Personal on the phone ---- */
+  #ySeg{ overflow-x:auto; flex-wrap:nowrap; } #ySeg button{ flex:none; }
+  .sr{ display:flex; align-items:center; gap:12px; width:100%; padding:13px 2px; border-bottom:1px solid var(--line); text-align:left; }
+  .sr:last-child{ border-bottom:0; }
+  .sr i{ flex:none; width:26px; height:26px; border-radius:50%; border:1.5px solid var(--dim); display:grid; place-items:center; font-style:normal; font-size:14px; color:#06130d; }
+  .sr.ok i{ background:var(--green); border-color:var(--green); } .sr.off i{ border-style:dashed; opacity:.5; }
+  .sr .k{ flex:none; font-size:18px; } .sr .w{ flex:1; min-width:0; } .sr b{ display:block; font-size:15.5px; font-weight:600; } .sr small{ display:block; font-size:12.5px; color:var(--dim); }
+  .sr em{ flex:none; font-style:normal; font-size:12.5px; color:var(--dim); }
+  .sr .auto{ font-size:10.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--dim); }
+  .stdh{ display:flex; align-items:baseline; justify-content:space-between; margin:-4px 0 6px; } .stdh b{ font-size:30px; font-weight:800; } .stdh span{ color:var(--dim); font-size:13px; }
+  .chc h3{ margin:0 0 2px; font-size:17px; } .chc p{ margin:0 0 8px; color:var(--dim); font-size:13px; }
+  .chbar{ height:6px; border-radius:6px; background:rgba(255,255,255,.08); overflow:hidden; margin:6px 0 10px; } .chbar i{ display:block; height:100%; background:linear-gradient(90deg,#ff8a4a,#ffd166); }
+  .cdot{ display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:7px; vertical-align:1px; }
 </style></head>
 <body>
 
@@ -336,7 +349,7 @@
   <!-- MORE -->
   <section id="tMore" class="hide">
     <div class="seg" id="moreSeg">
-      <button data-more="clients" class="on">Clients</button><button data-more="journal">Journal</button><button data-more="alarms">Alarms</button><button data-more="tags">Tags</button><button data-more="log">Log</button>
+      <button data-more="clients" class="on">Clients</button><button data-more="alarms">Alarms</button><button data-more="tags">Tags</button>
     </div>
     <div id="mClients" class="card"><h2>Clients</h2><div id="clients"></div></div>
     <div id="mJournal" class="hide">
@@ -352,6 +365,11 @@
 
   <!-- YOU -->
   <section id="tYou" class="hide">
+    <div class="seg" id="ySeg"><button data-ys="today" class="on">Today</button><button data-ys="health">Health</button><button data-ys="journal">Journal</button><button data-ys="streaks">Streaks</button><button data-ys="level">Level</button></div>
+    <div data-yg="today"><div class="card"><h2 id="ySH">Today’s standard</h2><div id="yStd"></div></div></div>
+    <div data-yg="health" class="hide" id="yHealth"><button class="plus" id="yWk">&#128170; Log a workout</button></div>
+    <div data-yg="streaks" class="hide"><div id="yCh"></div></div>
+    <div data-yg="level" class="hide">
     <div class="card yl" id="yLevel">
       <div class="yl-top"><div class="yl-n"><small>LEVEL</small><b id="yL">–</b></div>
         <div class="yl-m"><h3 id="yRank">&nbsp;</h3><p id="yNext">&nbsp;</p><div class="xpbar"><i id="yBar" style="width:0%"></i></div></div></div>
@@ -359,11 +377,12 @@
     </div>
     <div class="card"><h2>Your ratings</h2><div id="yAreas"></div></div>
     <div class="card"><h2>Streaks</h2><div class="ys" id="yStreaks"></div></div>
-    <div class="card"><h2>Journal</h2>
+    </div>
+    <div data-yg="journal" class="hide"><div class="card"><h2>Journal</h2>
       <textarea class="say" id="yJText" rows="3" placeholder="What’s on your mind?"></textarea><button class="go" id="yJGo">Save</button>
       <div class="seg" id="yJSeg" style="margin-top:14px"><button data-yj="all" class="on">Lately</button><button data-yj="back">Came back</button></div>
       <div id="yJList"></div>
-    </div>
+    </div></div>
   </section>
 
   <!-- OP -->
@@ -371,7 +390,7 @@
     <div class="card">
       <h2>Talk to Op</h2>
       <textarea class="say" id="say" rows="2" placeholder="Say what you need."></textarea>
-      <div class="row n2" style="margin-top:8px"><button class="go" id="sayGo" style="margin:0">Ask him</button><button class="go ghost" id="updGo" style="margin:0">&#128161; It’s an app update</button></div>
+      <button class="go" id="sayGo" style="margin-top:8px">Ask him</button><button class="hide" id="updGo"></button>
       <div class="reply hide" id="reply"></div>
       <div class="voice"><button id="voiceB">&#128266; Voice on</button></div>
     </div>
@@ -436,7 +455,7 @@
   <button data-tab="Now" class="on"><span>&#9201;&#65039;</span>Now</button>
   <button data-tab="Tasks"><span>&#9989;</span>Tasks</button>
   <button data-tab="Cal"><span>&#128197;</span>Calendar</button>
-  <button data-tab="You"><span>&#11088;</span>You</button>
+  <button data-tab="You"><span>&#128100;</span>Personal</button>
   <button data-tab="Shoot"><span>&#127916;</span>Shoot</button>
   <button data-tab="Op"><span>&#128483;&#65039;</span>Op</button>
   <button data-tab="More"><span>&#9776;</span>More</button>
@@ -674,7 +693,7 @@
   function loadCal(){
     call('cal').then(function(days){
       $('cal').innerHTML = (days || []).map(function(d){
-        return '<div class="day"><h3>'+esc(d.label)+'</h3>'+(d.items.length ? d.items.map(function(x){ return '<div class="ev'+(x.kind === 'due' ? ' due' : '')+'"><em>'+esc(x.time)+'</em><span>'+esc(x.title)+'</span></div>'; }).join('') : '<div class="ev"><span style="color:var(--dim)">Nothing on.</span></div>')+'</div>';
+        return '<div class="day"><h3>'+esc(d.label)+'</h3>'+(d.items.length ? d.items.map(function(x){ return '<div class="ev'+(x.kind === 'due' ? ' due' : '')+'"><em>'+esc(x.time)+'</em><span>'+(x.color ? '<i class="cdot" style="background:'+esc(x.color)+'"></i>' : '')+esc(x.title)+'</span></div>'; }).join('') : '<div class="ev"><span style="color:var(--dim)">Nothing on.</span></div>')+'</div>';
       }).join('');
     }).catch(why);
   }
@@ -948,6 +967,39 @@
     if(t.id === 'ntTest') call('ntfyTest').then(function(n){ n.asked = true; paintNtfy(n); flash(n.sent ? 'Sent. Did it buzz?' : 'The Mac couldn’t reach ntfy. Check its internet.'); }).catch(why);
     if(t.id === 'ntYes') call('ntfyOk', {ok:true}).then(function(n){ paintNtfy(n); flash('You’re set.'); }).catch(why);
     if(t.id === 'ntNo'){ NT.nope = true; NT.asked = false; paintNtfy(NT); }
+  });
+
+  // ---- Round 92: Personal (Today's standard, Health, Journal, Streaks, Level) ----
+  var YG = 'today';
+  (function(){ var lg = $('tLog'), h = $('yHealth'); if(lg && h){ while(lg.firstElementChild) h.appendChild(lg.firstElementChild); } })();
+  function showYou(g){
+    YG = g;
+    [].forEach.call(document.querySelectorAll('#ySeg button'), function(x){ x.classList.toggle('on', x.getAttribute('data-ys') === g); });
+    [].forEach.call(document.querySelectorAll('[data-yg]'), function(x){ x.classList.toggle('hide', x.getAttribute('data-yg') !== g); });
+    if(g === 'today') loadStd(); if(g === 'health') loadMeals(); if(g === 'streaks') loadCh();
+  }
+  $('ySeg').addEventListener('click', function(e){ var b = e.target.closest('[data-ys]'); if(b) showYou(b.getAttribute('data-ys')); });
+  $('yWk').onclick = function(){ $('wkB2').click(); };
+  var _loadYou = loadYou; loadYou = function(){ showYou(YG); return _loadYou(); };
+  function loadStd(){
+    return call('std').then(function(d){
+      if(!d || !d.rows) return;
+      $('ySH').innerHTML = 'Today’s standard';
+      $('yStd').innerHTML = '<div class="stdh"><b>'+d.met+' of '+d.total+'</b><span>'+(d.run ? d.run+(d.run === 1 ? ' day' : ' days')+' in a row' : (d.off ? 'Day off' : ''))+'</span></div>'+
+        d.rows.map(function(r){ return '<button class="sr'+(r.met === true ? ' ok' : r.met === null ? ' off' : '')+'"'+(r.auto ? '' : ' data-std="'+esc(r.id)+'"')+'><i>'+(r.met === true ? '&#10003;' : '')+'</i><span class="k">'+r.icon+'</span><span class="w"><b>'+esc(r.label)+'</b>'+(r.sub ? '<small>'+esc(r.sub)+'</small>' : '')+'</span>'+(r.auto ? '<span class="auto">auto</span>' : '')+'<em>'+(r.run ? r.run+'d' : '')+'</em></button>'; }).join('');
+    }).catch(why);
+  }
+  function loadCh(){
+    return call('chList').then(function(L){
+      L = L || [];
+      $('yCh').innerHTML = L.length ? L.map(function(c){ return '<div class="card chc"><h3>'+c.icon+' '+esc(c.name)+'</h3><p>Day '+c.day+' of '+c.days+(c.left ? ' · '+c.left+' left today' : ' · today’s done')+'</p><div class="chbar"><i style="width:'+Math.round(c.pct*100)+'%"></i></div>'+
+        c.rules.map(function(r){ return '<button class="sr'+(r.done ? ' ok' : '')+'" data-ch="'+esc(c.id)+'|'+esc(r.id)+'"><i>'+(r.done ? '&#10003;' : '')+'</i><span class="w"><b>'+esc(r.label)+'</b>'+(r.cue ? '<small>'+esc(r.cue)+'</small>' : '')+'</span></button>'; }).join('')+'</div>'; }).join('')
+        : '<div class="card"><h2>Streaks</h2><p style="color:var(--dim);margin:0">No streak running. Start one on the Mac: Personal → Streaks.</p></div>';
+    }).catch(why);
+  }
+  document.addEventListener('click', function(e){
+    var a = e.target.closest && e.target.closest('[data-std]'); if(a){ call('stdTick', {id:a.getAttribute('data-std')}).then(function(){ loadStd(); }).catch(why); return; }
+    var c = e.target.closest && e.target.closest('[data-ch]'); if(c){ var q = c.getAttribute('data-ch').split('|'); call('chTick', {cid:q[0], rid:q[1]}).then(function(){ loadCh(); }).catch(why); }
   });
 })();
 </script>
