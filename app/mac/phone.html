@@ -877,7 +877,7 @@
   function loadAlarms(){
     call('alarms').then(function(a){
       var row = function(k, icon, name, x){ return '<div class="al"><i>'+icon+'</i><div class="w"><b>'+name+'</b><span>'+esc(x.label)+'</span><small>'+esc(x.days || '')+'</small></div><button class="sw'+(x.on ? ' on' : '')+'" data-alw="'+k+'" aria-label="'+name+'"></button></div>'; };
-      $('alarms').innerHTML = row('wake', '&#9728;&#65039;', 'Wake up', a.wake)+row('work', '&#128188;', 'Work', a.work);
+      $('alarms').innerHTML = row('wake', '&#9728;&#65039;', 'Wake up', a.wake)+row('work', '&#128188;', 'Work', a.work)+(a.meals || []).map(function(m){ return row('meal:'+m.id, m.emoji, esc(m.name), m); }).join('');
     }).catch(why);
   }
   document.body.addEventListener('click', function(e){
@@ -1109,6 +1109,8 @@
   function loadNtfy(){ return call('ntfyInfo').then(paintNtfy).catch(function(){}); }
   function paintNtfy(n){
     NT = n || NT || {}; var on = !!NT.on;
+    // (once it buzzed, the setup steps are done: the card goes away)
+    var card = $('ntSteps').closest('.card'); if(card) card.classList.toggle('hide', !!NT.ok && !NT.asked);
     $('ntSteps').innerHTML =
       '<div class="step"><i>1</i><span class="w"><b>Get the free ntfy app</b><small>Open it once and allow notifications.</small></span><a href="https://apps.apple.com/app/ntfy/id1625396347" target="_blank" rel="noopener">App Store</a></div>'+
       '<div class="step'+(on ? ' ok' : '')+'"><i>'+(on ? '&#10003;' : '2')+'</i><span class="w"><b>In ntfy: tap +, paste, Subscribe</b><small>'+(on ? esc(NT.topic) : 'This copies your private channel name.')+'</small></span><button id="ntCopy">'+(on ? 'Copy again' : 'Copy')+'</button></div>'+

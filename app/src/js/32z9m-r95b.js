@@ -38,3 +38,20 @@ r72PhoneCall = (function(base){
     return base.apply(this, arguments);
   };
 })(r72PhoneCall);
+// ---- 4.27.2: the phone's Routine shows every alarm (meals too), not just wake-up and work ----
+r72PhoneAlarms = (function(base){
+  return function(){
+    const r = base.apply(this, arguments);
+    try{ const M = r87Meals(); r.meals = R87_MEALS.map(function(m){ const x = M[m.id] || {}; return {id:m.id, name:m.label, emoji:m.emoji, on:!!x.on, label:fmt12Hour(x.time || m.time), days:typeof wakeDaysLabel==='function' ? wakeDaysLabel(arr(x.days)) : ''}; }); }catch(e){ r.meals = []; }
+    return r;
+  };
+})(r72PhoneAlarms);
+r72PhoneCall = (function(base){
+  return function(name, a){
+    if(name==='alarm' && a && /^meal:/.test(String(a.which || ''))){
+      const M = r87Meals(), x = M[String(a.which).slice(5)]; if(x && typeof a.on==='boolean'){ x.on = a.on; persist('focus'); try{ renderView(); }catch(e){} }
+      return r72PhoneAlarms();
+    }
+    return base.apply(this, arguments);
+  };
+})(r72PhoneCall);

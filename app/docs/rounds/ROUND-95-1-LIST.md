@@ -15,3 +15,6 @@ Code: `src/js/32z9m-r95b.js` (ntfy), `src/js/32z9n-r95c.js` (Content), `mac/main
    Bottom-right: Post (Studio/Post/Algorithm), Shoot (Shoot tab). Quick menu places + Op's open_page know Content.
 
 Not verifiable here: real ntfy from the user's network, iPhone IPv6 on his Wi-Fi.
+
+## 4.27.2
+- Phone More → Routine: once "It buzzed", the ntfy setup card hides. Breakfast, Lunch and Dinner alarms show and toggle there (`r72PhoneAlarms().meals`, `alarm` with which `meal:<id>`).
