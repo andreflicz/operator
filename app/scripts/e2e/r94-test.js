@@ -151,9 +151,10 @@ const FILE = path.join(OUT, 'r94.html'); instrument(process.argv[2] || 'dist/com
     r.fulfill({status:200, contentType:'application/json', body:JSON.stringify(out)});
   });
   await p.addInitScript(() => { try{ localStorage.setItem('opCode', '123456'); }catch(e){} });
+  await p.addInitScript(() => { window.__noStart = true; }); // (R96: the phone opens on Start tiles; these tests start on Now)
   await p.goto('http://op.local/'); await p.waitForTimeout(1200);
   check('phone: the 🎬 tab is Content: Shoot · Edit · Post', /Content/.test(await p.textContent('nav [data-tab="Shoot"]')));
-  await p.click('nav [data-tab="Shoot"]'); await p.waitForTimeout(400);
+  await p.evaluate((x) => window.__go(x), 'Shoot'); await p.waitForTimeout(400);
   await p.click('#cSeg [data-cs="edit"]'); await p.waitForTimeout(600);
   await ev(`__chatReply = {reply:'On it.', actions:[{do:'set', client:'Key Food', len:15}, {do:'find', query:'Key Food Dec 18'}, {do:'make'}]}; return 1`);
   await p.fill('#eText', 'Key Food shoot Dec 18, produce hype, 15 seconds'); await p.click('#eGo'); await p.waitForTimeout(1500);
@@ -177,7 +178,7 @@ const FILE = path.join(OUT, 'r94.html'); instrument(process.argv[2] || 'dist/com
   const pz2 = await ev(`const o = __m.posts[__m.posts.length - 1]; return {n:__m.posts.length, now:o.publishNow, accs:o.platforms.map(x => x.accountId).join(), job:!!r94Job('${jr}').postedAt};`);
   check('phone Post: the approved edit, Key Food’s connected accounts, caption filled; Post now goes out through Zernio from the Mac', pp.on.length===2 && /Fresh flowers/.test(pp.cap) && pz2.n===2 && pz2.now && pz2.accs==='ig1,fb1' && pz2.job, {pp, pz2});
   // journal with a type + client
-  await p.click('nav [data-tab="You"]'); await p.waitForTimeout(500); await p.click('#ySeg [data-ys="journal"]'); await p.waitForTimeout(700);
+  await p.evaluate((x) => window.__go(x), 'You'); await p.waitForTimeout(500); await p.click('#ySeg [data-ys="journal"]'); await p.waitForTimeout(700);
   const jt = await p.evaluate(() => ({types:Array.from(document.querySelectorAll('#yJTypes button')).map(b => b.textContent.trim()), cl:document.querySelectorAll('#yJCli option').length}));
   const up = await p.evaluate(() => Array.from(document.querySelectorAll('#yJTypes button')).find(b => /Update/.test(b.textContent)).getAttribute('data-jt'));
   await p.click('#yJTypes [data-jt="'+up+'"]'); await p.selectOption('#yJCli', kf); await p.fill('#yJText', 'Key Food wants more deli content'); await p.click('#yJGo'); await p.waitForTimeout(600);

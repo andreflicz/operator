@@ -37,6 +37,8 @@ contextBridge.exposeInMainWorld('operatorApp', {
   // Round 87: Reset covers your other screens with a quiet sky
   calmOpen: (p) => ipcRenderer.invoke('calm:open', p || {}),
   calmClose: () => ipcRenderer.invoke('calm:close'),
+  shootOpen: (o) => ipcRenderer.invoke('shoot:open', o || {}),
+  shootClose: () => ipcRenderer.invoke('shoot:close'),
   // Round 91: the AI editor
   edStatus: () => ipcRenderer.invoke('ed:status'),
   edGet: () => ipcRenderer.invoke('ed:get'),

@@ -281,6 +281,36 @@ function calmOpen(p) {
 }
 ipcMain.handle('calm:open', (e, p) => calmOpen(p || {}));
 ipcMain.handle('calm:close', () => { calmClose(); return true; });
+// ---------- Round 96: Shooting mode takes over the other screens (purple); touching any of them = you're home ----------
+let shootWins = [];
+function shootClose() { shootWins.forEach((w) => { try { if (!w.isDestroyed()) w.close(); } catch (e) {} }); shootWins = []; }
+function shootHtml(o) {
+  const esc = (t) => String(t || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  return '<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;overflow:hidden;cursor:default;font-family:-apple-system,"SF Pro Display",Helvetica,sans-serif;color:#fff;background:#0d0620}' +
+    '.g{position:fixed;inset:-20%;background:radial-gradient(40% 40% at 30% 30%,#7b2ff7aa,transparent 70%),radial-gradient(45% 45% at 75% 65%,#c58fff88,transparent 70%),radial-gradient(35% 35% at 55% 20%,#ff5ec466,transparent 70%);filter:blur(40px);animation:m 18s ease-in-out infinite alternate}' +
+    '@keyframes m{0%{transform:translate(0,0) scale(1)}100%{transform:translate(-4%,3%) scale(1.08)}}.w{position:relative;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}' +
+    '.k{font-size:13px;letter-spacing:.32em;text-transform:uppercase;opacity:.75}.t{font-size:min(14vw,150px);font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.c{font-size:26px;font-weight:600;opacity:.9}.h{position:fixed;bottom:28px;width:100%;text-align:center;font-size:13px;opacity:.5}</style></head>' +
+    '<body><div class="g"></div><div class="w"><div class="k">&#127916; Shooting mode</div><div class="t" id="t">0:00</div><div class="c">' + esc(o.title || 'Out shooting') + '</div></div><div class="h">Touch anything when you’re back home</div>' +
+    '<script>var s=' + Number(o.since || Date.now()) + ';function f(){var m=Math.floor((Date.now()-s)/60000);document.getElementById("t").textContent=Math.floor(m/60)+":"+String(m%60).padStart(2,"0");}f();setInterval(f,10000);' +
+    'var x=function(){console.log("__shoot:end")};addEventListener("mousedown",x);addEventListener("keydown",x);</script></body></html>';
+}
+function shootOpen(o) {
+  shootClose();
+  try {
+    const mine = win && !win.isDestroyed() ? screen.getDisplayMatching(win.getBounds()).id : null;
+    screen.getAllDisplays().filter((d) => d.id !== mine).forEach((d) => {
+      const w = new BrowserWindow({ x: d.bounds.x, y: d.bounds.y, width: d.bounds.width, height: d.bounds.height, frame: false, show: false, backgroundColor: '#0d0620', title: 'Shooting', skipTaskbar: true, webPreferences: { contextIsolation: true, nodeIntegration: false, backgroundThrottling: true } });
+      w.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(shootHtml(o || {})));
+      w.once('ready-to-show', () => { try { w.setBounds(d.bounds); w.showInactive(); w.setSimpleFullScreen(true); } catch (e) {} });
+      w.webContents.on('console-message', (e, lvl, msg) => { const m = (e && typeof e.message === 'string') ? e.message : String(msg || ''); if (m === '__shoot:end') { shootClose(); run('window.r96ShootHome && r96ShootHome("screen")'); } });
+      w.on('closed', () => { shootWins = shootWins.filter((x) => x !== w); });
+      shootWins.push(w);
+    });
+  } catch (e) { return false; }
+  return shootWins.length;
+}
+ipcMain.handle('shoot:open', (e, o) => shootOpen(o || {}));
+ipcMain.handle('shoot:close', () => { shootClose(); return true; });
 // ---------- Round 91: the AI editor's hands (ffmpeg, fetched once into Application Support) ----------
 const ED_BIN = path.join(DATA_DIR, 'Editor', 'ffmpeg');
 const ED_VIDS = /\.(mov|mp4|m4v|mts|m2ts|avi|mkv|mxf|hevc|3gp)$/i;

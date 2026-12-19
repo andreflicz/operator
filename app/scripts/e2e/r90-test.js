@@ -29,9 +29,10 @@ const FILE = path.join(OUT, 'r90.html'); instrument(process.argv[2] || 'dist/com
     r.fulfill({status:200, contentType:'application/json', body:JSON.stringify(out)});
   });
   await p.addInitScript(() => { try{ localStorage.setItem('opCode', '123456'); }catch(e){} });
+  await p.addInitScript(() => { window.__noStart = true; }); // (R96: the phone opens on Start tiles; these tests start on Now)
   await p.goto('http://op.local/'); await p.waitForTimeout(1200);
 
-  await p.click('nav [data-tab="Shoot"]'); await p.waitForTimeout(500);
+  await p.evaluate((x) => window.__go(x), 'Shoot'); await p.waitForTimeout(500);
   check('phone: a Shoot tab asks who you’re shooting with', await p.isVisible('#shBody [data-shc]'));
   await p.click('#shBody [data-shc]'); await p.waitForTimeout(500);
   check('…tap a client: today’s shoot opens with “+ Just recorded”', await p.isVisible('#shPlus'));
@@ -66,7 +67,7 @@ const FILE = path.join(OUT, 'r90.html'); instrument(process.argv[2] || 'dist/com
   // ---- iPhone alarms ----
   const sent = [];
   await app.route('https://ntfy.sh/**', (r) => { sent.push({url:r.request().url(), headers:r.request().headers()}); r.fulfill({status:200, contentType:'application/json', headers:{'Access-Control-Allow-Origin':'*'}, body:'{}'}); });
-  await p.click('nav [data-tab="More"]'); await p.waitForTimeout(200); await p.click('#moreSeg [data-more="alarms"]'); await p.waitForTimeout(600);
+  await p.evaluate((x) => window.__go(x), 'More'); await p.waitForTimeout(200); await p.click('#moreSeg [data-more="alarms"]'); await p.waitForTimeout(600);
   check('phone: More → Alarms has the 3 steps for iPhone alarms', (await p.$$('#ntSteps .step')).length===3);
   await p.click('#ntCopy'); await p.waitForTimeout(400);
   const on = await ev(`return r83Ntfy();`);

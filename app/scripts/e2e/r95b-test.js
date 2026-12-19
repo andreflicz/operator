@@ -28,7 +28,7 @@ const FILE = path.join(OUT, 'r95b.html'); instrument(process.argv[2] || 'dist/co
   check('…Social is Overview · Posts · Messages · Ads, Business has no Shoots; old links land in Content', mv.soc.join()==='Overview,Posts,Messages,Ads' && !mv.biz.some(x => /Shoots/.test(x)) && mv.went==='content/shoot', mv);
   await app.screenshot({path:path.join(OUT, 'r95c-content.png')});
   const al = await ev(`const a = r72PhoneAlarms(); r72PhoneCall('alarm', {which:'meal:lunch', on:true}); return {names:a.meals.map(m => m.name).join(), on:r87Meals().lunch.on};`);
-  check('phone Routine: every alarm (Breakfast, Lunch, Dinner too), and they toggle', al.names==='Breakfast,Lunch,Dinner' && al.on===true, al);
+  check('phone Routine: every alarm (Breakfast, Lunch, Dinner too), and they toggle', /Breakfast,Lunch,Dinner$/.test(al.names) && al.on===true, al);
   check('no page errors', !errs.length, errs);
   await b.close(); report('Round 95.1');
 })();

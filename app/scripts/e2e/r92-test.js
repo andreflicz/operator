@@ -74,9 +74,10 @@ const FILE = path.join(OUT, 'r92.html'); instrument(process.argv[2] || 'dist/com
     r.fulfill({status:200, contentType:'application/json', body:JSON.stringify(out)});
   });
   await p.addInitScript(() => { try{ localStorage.setItem('opCode', '123456'); }catch(e){} });
+  await p.addInitScript(() => { window.__noStart = true; }); // (R96: the phone opens on Start tiles; these tests start on Now)
   await p.goto('http://op.local/'); await p.waitForTimeout(1200);
   check('phone: the tab says Personal', /Personal/.test(await p.textContent('nav [data-tab="You"]')));
-  await p.click('nav [data-tab="You"]'); await p.waitForTimeout(700);
+  await p.evaluate((x) => window.__go(x), 'You'); await p.waitForTimeout(700);
   const ps = await p.evaluate(() => ({rows:document.querySelectorAll('#yStd .sr').length, h:document.querySelector('#yStd .stdh') && document.querySelector('#yStd .stdh').textContent}));
   await p.click('#yStd [data-std="s1"]'); await p.waitForTimeout(500);
   const pd = await ev(`return r92Rows().find(r => r.id==='s1').met;`);
@@ -92,11 +93,11 @@ const FILE = path.join(OUT, 'r92.html'); instrument(process.argv[2] || 'dist/com
   const n1 = await ev(`const c = r63Active().find(x => x.preset==='nnn'); return ((c.log || {})[todayStr()] || []).length;`);
   check('phone Personal → Streaks: tick today’s rules', n1===n0 + 1, {n0, n1});
   await p.screenshot({path:path.join(OUT, 'phone-r92-streaks.png')});
-  await p.click('nav [data-tab="Cal"]'); await p.waitForTimeout(600);
+  await p.evaluate((x) => window.__go(x), 'Cal'); await p.waitForTimeout(600);
   const pc = await p.evaluate(() => ({dots:document.querySelectorAll('#cal .cdot').length, generic:Array.from(document.querySelectorAll('#cal .ev')).filter(x => /\d+ reels \d\/\d/.test(x.textContent)).length}));
   check('phone Calendar: reels by client with its colour', pc.dots > 0 && pc.generic===0, pc);
   await p.screenshot({path:path.join(OUT, 'phone-r92-cal.png')});
-  await p.click('nav [data-tab="Op"]'); await p.waitForTimeout(200);
+  await p.evaluate((x) => window.__go(x), 'Op'); await p.waitForTimeout(200);
   check('phone Op: no “It’s an app update” button', !(await p.isVisible('#updGo')) && !/app update/i.test(await p.textContent('#tOp')));
   check('no page errors', !errs.length && !perr.length, {errs, perr});
   await b.close(); report('Round 92');

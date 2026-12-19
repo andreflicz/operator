@@ -21,13 +21,14 @@ const { launch, check, report } = require('./common');
     r.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify(out)});
   });
   await p.addInitScript(() => { try{ localStorage.setItem('opCode', '123456'); }catch(e){} });
+  await p.addInitScript(() => { window.__noStart = true; }); // (R96: the phone opens on Start tiles; these tests start on Now)
   await p.goto('http://op.local/');
   await p.waitForTimeout(1500);
   const t1 = await p.textContent('#hT'); await p.waitForTimeout(1200); const t2 = await p.textContent('#hT');
   check('the phone opens on a live view: Locked in, a ticking timer', /Locked in/i.test(await p.textContent('#hK')) && /^1:08:2\d$/.test(t1) && t1 !== t2, {t1, t2});
   check('…with today’s deep work against the goal, what you’re on, tasks, streak and quests', /2h 55m of 3h/.test(await p.textContent('#hS')) && /Cut 3 reels/.test(await p.textContent('#hTask')) && (await p.textContent('#hTasks')) === '2/7' && (await p.textContent('#hQ')) === '3/10');
   await p.screenshot({path: path.join(__dirname, '.out', 'phone-live.png')});
-  await p.click('nav [data-tab="More"]'); await p.waitForTimeout(300);
+  await p.evaluate((x) => window.__go(x), 'More'); await p.waitForTimeout(300);
   if(await p.$('#moreSeg [data-more="journal"]')){
     await p.click('#moreSeg [data-more="journal"]'); await p.waitForTimeout(600);
     const order = await p.$$eval('#jList .je b, #jList .je p', (els) => els.map((e) => e.textContent));

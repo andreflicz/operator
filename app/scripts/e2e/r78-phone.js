@@ -24,6 +24,7 @@ const { launch, check, report } = require('./common');
     r.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify(out)});
   });
   await p.addInitScript(() => { try{ localStorage.setItem('opCode', '123456'); }catch(e){} });
+  await p.addInitScript(() => { window.__noStart = true; }); // (R96: the phone opens on Start tiles; these tests start on Now)
   await p.goto('http://op.local/');
   await p.waitForTimeout(1500);
   const t1 = await p.textContent('#hT'); await p.waitForTimeout(1200); const t2 = await p.textContent('#hT');

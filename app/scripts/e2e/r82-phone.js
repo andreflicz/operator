@@ -30,6 +30,7 @@ const { launch, check, report } = require('./common');
     r.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify(out)});
   });
   await p.addInitScript(() => { try{ localStorage.setItem('opCode', '123456'); }catch(e){} });
+  await p.addInitScript(() => { window.__noStart = true; }); // (R96: the phone opens on Start tiles; these tests start on Now)
   await p.goto('http://op.local/');
   await p.waitForTimeout(1500);
   check('Now: the alarm and Going to sleep', /7:30/.test(await p.textContent('#niteA')) && /Going to sleep/.test(await p.textContent('#niteB')));
@@ -39,11 +40,11 @@ const { launch, check, report } = require('./common');
   await p.click('#niteSet'); await p.fill('#niteT', '07:20'); await p.click('#niteGo'); await p.waitForTimeout(300);
   check('…set the alarm from the phone', /7:20/.test(await p.textContent('#niteA')));
   await p.screenshot({path: path.join(__dirname, '.out', 'phone-r83-now.png')});
-  await p.click('nav [data-tab="Op"]'); await p.fill('#say', 'Make the alarm louder.'); /* R92: the button is gone; still callable */ await p.evaluate(() => document.getElementById('updGo').onclick()); await p.waitForTimeout(300);
+  await p.evaluate((x) => window.__go(x), 'Op'); await p.fill('#say', 'Make the alarm louder.'); /* R92: the button is gone; still callable */ await p.evaluate(() => document.getElementById('updGo').onclick()); await p.waitForTimeout(300);
   check('Op: “It’s an app update” files it', global.__upd === 'Make the alarm louder.');
-  await p.click('nav [data-tab="Now"]'); await p.waitForTimeout(300);
-  check('a You tab in the bar', await p.isVisible('nav [data-tab="You"]'));
-  await p.click('nav [data-tab="You"]'); await p.waitForTimeout(600);
+  await p.evaluate((x) => window.__go(x), 'Now'); await p.waitForTimeout(300);
+  await p.evaluate(() => window.__go('Start')); check('a You tab in the bar', await p.isVisible('nav [data-tab="You"]')); /* R96: tiles on Start */
+  await p.evaluate((x) => window.__go(x), 'You'); await p.waitForTimeout(600);
   check('your level, rank and how far to the next', (await p.textContent('#yL')) === '7' && /Operator/.test(await p.textContent('#yRank')) && /380 XP to level 8/.test(await p.textContent('#yNext')));
   check('your ratings by area, and your streaks', (await p.$$('#yAreas .ya')).length === 2 && (await p.$$('#yStreaks > div')).length === 3);
   check('your journal: the latest entries', (await p.$$('#yJList .yj')).length === 2);

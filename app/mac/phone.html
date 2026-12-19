@@ -285,6 +285,32 @@
   .pst{ font-size:12px; font-weight:700; padding:3px 9px; border-radius:99px; background:rgba(255,255,255,.07); color:var(--dim); }
   .pst.ok{ color:var(--green); } .pst.bad{ color:var(--red); }
   .muted{ color:var(--dim); font-size:14px; padding:6px 0; }
+
+  /* ---- Round 96: Start tiles (Metro), sub-tabs at the bottom, splash, shooting purple ---- */
+  #splash{ position:fixed; inset:0; z-index:99; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; background:var(--bg, #0d0f14); transition:opacity .45s, visibility .45s; }
+  #splash b{ font-size:40px; font-weight:800; letter-spacing:-.03em; } #splash b em{ font-style:normal; color:var(--gold); }
+  #splash span{ width:120px; height:3px; border-radius:2px; background:rgba(255,255,255,.1); overflow:hidden; position:relative; }
+  #splash span::after{ content:''; position:absolute; inset:0; width:40%; background:var(--gold); animation:spl 1s ease-in-out infinite; }
+  @keyframes spl{ 0%{ transform:translateX(-100%); } 100%{ transform:translateX(260%); } }
+  #splash.gone{ opacity:0; visibility:hidden; }
+  nav.tiles{ position:static; display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:0; background:none; border:0; backdrop-filter:none; }
+  nav.tiles button{ align-items:flex-start; justify-content:flex-end; gap:2px; height:118px; padding:12px 13px; border-radius:6px; color:#fff; font-size:17px; font-weight:700; text-align:left; position:relative; overflow:hidden; transition:transform .12s; }
+  nav.tiles button:active{ transform:scale(.96); }
+  nav.tiles button span{ position:absolute; top:12px; left:13px; font-size:26px; }
+  nav.tiles button small{ font-size:12.5px; font-weight:500; opacity:.85; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+  nav.tiles .t-wide{ grid-column:span 2; }
+  .t-now{ background:linear-gradient(135deg, #1f6feb, #0f4cc2); } .t-tasks{ background:#0f9d77; } .t-cal{ background:#d1503a; }
+  .t-shoot{ background:linear-gradient(135deg, #8b3dff, #5b1fd1); } .t-you{ background:#c2185b; } .t-op{ background:#e6a23c; color:#1a1206 !important; } .t-more{ background:#2b3340; }
+  #subBar{ position:fixed; left:0; right:0; bottom:0; z-index:20; display:flex; align-items:center; gap:10px; padding:8px 12px calc(8px + env(safe-area-inset-bottom)); background:rgba(13,15,20,.94); backdrop-filter:blur(18px); border-top:1px solid var(--line); }
+  #startB{ flex:none; width:40px; height:40px; border-radius:10px; display:grid; grid-template-columns:1fr 1fr; gap:3px; padding:10px; background:rgba(255,255,255,.06); }
+  #startB i{ background:var(--text); border-radius:2px; opacity:.85; }
+  #subSegs{ flex:1; min-width:0; } #subSegs .seg{ margin:0; }
+  body.on-start #subSegs{ display:none; }
+  body.shooting{ --gold:#c58fff; background:radial-gradient(120% 60% at 50% 0%, #3a1670 0%, #120726 55%, #0b0616 100%) fixed; }
+  body.shooting .card, body.shooting .hero{ border-color:rgba(197,143,255,.28); }
+  .t-now.is-locked{ background:linear-gradient(135deg, #12b886, #087f5b); }
+  body.shooting .t-now{ background:linear-gradient(135deg, #b14dff, #6a1fe0); }
+  body.shooting #title{ color:#e2c6ff; }
 </style></head>
 <body>
 
@@ -304,6 +330,19 @@
   </div>
   <div id="msg"></div>
   <div id="nudges"></div>
+
+  <!-- START (Round 96): tiles -->
+  <section id="tStart" class="hide">
+    <nav id="nav" class="tiles">
+      <button data-tab="Now" class="t-now t-wide"><span>&#9201;&#65039;</span>Now<small id="tlNow"></small></button>
+      <button data-tab="Tasks" class="t-tasks"><span>&#9989;</span>Tasks<small id="tlTasks"></small></button>
+      <button data-tab="Cal" class="t-cal"><span>&#128197;</span>Calendar<small id="tlCal"></small></button>
+      <button data-tab="Shoot" class="t-shoot t-wide"><span>&#127916;</span>Content<small id="tlShoot"></small></button>
+      <button data-tab="You" class="t-you"><span>&#128100;</span>Personal<small id="tlYou"></small></button>
+      <button data-tab="Op" class="t-op"><span>&#128483;&#65039;</span>Op<small>Talk to him</small></button>
+      <button data-tab="More" class="t-more t-wide"><span>&#9776;</span>More<small>Clients · Routine · Tags</small></button>
+    </nav>
+  </section>
 
   <!-- NOW -->
   <section id="tNow">
@@ -491,15 +530,8 @@
   <div class="row" id="wkMins"></div>
   <button class="go big" id="wkGo">Log it</button>
 </div></div>
-<nav id="nav" class="hide">
-  <button data-tab="Now" class="on"><span>&#9201;&#65039;</span>Now</button>
-  <button data-tab="Tasks"><span>&#9989;</span>Tasks</button>
-  <button data-tab="Cal"><span>&#128197;</span>Calendar</button>
-  <button data-tab="You"><span>&#128100;</span>Personal</button>
-  <button data-tab="Shoot"><span>&#127916;</span>Content</button>
-  <button data-tab="Op"><span>&#128483;&#65039;</span>Op</button>
-  <button data-tab="More"><span>&#9776;</span>More</button>
-</nav>
+<div id="subBar" class="hide"><button id="startB" aria-label="Start"><i></i><i></i><i></i><i></i></button><div id="subSegs"></div></div>
+<div id="splash"><b>Operator<em>.</em></b><span></span></div>
 
 <script>
 (function(){
@@ -531,7 +563,9 @@
     say('Can’t reach your Mac. Same Wi-Fi, and Operator open on it?');
     $('live').className = 'dot bad';
   }
-  function gate(on){ $('gate').classList.toggle('hide', !on); $('app').classList.toggle('hide', on); $('nav').classList.toggle('hide', on); }
+  var BOOTED = false;
+  function gate(on){ $('gate').classList.toggle('hide', !on); $('app').classList.toggle('hide', on); $('subBar').classList.toggle('hide', on); var sp = $('splash'); if(sp) sp.classList.add('gone'); if(!on && !BOOTED){ BOOTED = true; if(!window.__noStart) show('Start'); } }
+  setTimeout(function(){ var sp = $('splash'); if(sp) sp.classList.add('gone'); }, 2500);
 
   // ---- Op in his own voice: the Mac hands back the audio, the phone just plays it ----
   // iOS only lets a page play sound it was allowed to by a tap. So the first tap anywhere unlocks one audio player
@@ -577,6 +611,8 @@
     $('live').className = 'dot ok';
     var locked = !!s.locked, onBreak = !!s.onBreak;
     $('title').textContent = onBreak ? 'On a break' : locked ? 'Locked in' : (s.mode || 'Off the clock');
+    document.body.classList.toggle('shooting', s.mode === 'Shooting');
+    var tn = document.querySelector('nav .t-now'); if(tn){ tn.classList.toggle('is-locked', !!locked); $('tlNow').textContent = $('title').textContent + ($('sub').textContent && $('sub').textContent !== '…' ? ' · ' + $('sub').textContent : ''); }
     var bits = [];
     if(locked && s.mins) bits.push(s.mins);
     if(onBreak && s.breakBack) bits.push('back at '+s.breakBack);
@@ -619,9 +655,24 @@
 
   // ---- the tabs ----
   var tab = 'Now', more = 'clients';
-  var TABS = ['Now', 'Tasks', 'Cal', 'You', 'Op', 'More', 'Tags', 'Log', 'Shoot'];
+  var TABS = ['Start', 'Now', 'Tasks', 'Cal', 'You', 'Op', 'More', 'Tags', 'Log', 'Shoot'];
+  var SEGBACK = null;
+  function moveSeg(t){
+    if(SEGBACK){ SEGBACK.p.insertBefore(SEGBACK.el, SEGBACK.n); SEGBACK = null; }
+    document.body.classList.toggle('on-start', t === 'Start');
+    var sec = $('t'+t); if(!sec || t === 'Start') return;
+    var seg = sec.querySelector(':scope > .seg'); if(!seg) return;
+    SEGBACK = {el:seg, p:seg.parentNode, n:seg.nextSibling}; $('subSegs').appendChild(seg);
+  }
+  function tiles(){
+    $('tlNow').textContent = $('title').textContent + ($('sub').textContent && $('sub').textContent !== '…' ? ' · ' + $('sub').textContent : '');
+    call('dash').then(function(d){ if(!d) return; $('tlCal').textContent = d.next ? d.next.time + ' · ' + d.next.title : 'Nothing next'; $('tlYou').textContent = d.streak ? d.streak + '-day streak' : 'Today’s standard'; if(d.shooting) $('tlShoot').textContent = 'Shooting now'; }).catch(function(){});
+    call('tasks').then(function(t){ var L = (t && (t.items || t.tasks || t)) || []; var n = Array.isArray(L) ? L.filter(function(x){ return !x.done && x.status !== 'done'; }).length : 0; $('tlTasks').textContent = n ? n + ' to do' : 'All clear'; }).catch(function(){});
+    call('edState').then(function(e){ if(!e || !e.jobs) return; var r = e.jobs.filter(function(j){ return j.status === 'review'; }).length, q = e.jobs.filter(function(j){ return ['queued', 'planning', 'rendering'].indexOf(j.status) >= 0; }).length; if(!$('tlShoot').textContent || !/Shooting/.test($('tlShoot').textContent)) $('tlShoot').textContent = (r ? r + ' to review' : '') + (r && q ? ' · ' : '') + (q ? q + ' editing' : '') || 'Shoot · Edit · Post'; }).catch(function(){});
+  }
+  window.__go = function(t){ show(t); };
   function show(t){
-    tab = t;
+    tab = t; moveSeg(t); if(t === 'Start') tiles();
     [].forEach.call(document.querySelectorAll('nav button'), function(x){ x.classList.toggle('on', x.getAttribute('data-tab') === (t === 'Tags' || t === 'Log' ? 'More' : t)); });
     TABS.forEach(function(z){ $('t'+z).classList.toggle('hide', !(z === t || (t === 'More' && (z === 'Tags' && more === 'tags' || z === 'Log' && more === 'log')))); });
     if(t === 'Now'){ loadToday(); loadDash(); loadNite(); }
@@ -810,6 +861,7 @@
   $('niteGo').onclick = function(){ var t = $('niteT').value; if(!t) return; call('setAlarm', {time:t}).then(function(n){ flash(n.say || 'Alarm set.'); $('niteEd').classList.add('hide'); paintNite(n); }).catch(why); };
   // ---- an app update, straight to App updates ----
   $('updGo').onclick = function(){ var v = $('say').value.trim(); if(!v) return; call('appUpdate', {text:v}).then(function(r){ $('say').value = ''; flash((r && r.say) || 'Filed.'); }).catch(why); };
+  $('startB').onclick = function(){ show('Start'); };
   document.getElementById('nav').addEventListener('click', function(e){ var b = e.target.closest('[data-tab]'); if(b) show(b.getAttribute('data-tab')); });
   $('moreSeg').addEventListener('click', function(e){ var b = e.target.closest('[data-more]'); if(b) showMore(b.getAttribute('data-more')); });
 
