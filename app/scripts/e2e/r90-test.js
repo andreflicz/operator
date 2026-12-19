@@ -51,7 +51,7 @@ const FILE = path.join(OUT, 'r90.html'); instrument(process.argv[2] || 'dist/com
 
   // ---- the Mac side ----
   const mac = await ev(`const s = r90Shoots()[0]; ui.view='business'; ui.businessTab='shoots'; renderView();
-    const root = document.getElementById('viewRoot'), tab = root.querySelector('.biz-tabs [data-tab="shoots"]');
+    const root = document.getElementById('viewRoot'), tab = root.querySelector('.biz-tabs [data-tab="shoots"]') || (ui.view==='content' && root.querySelector('.tabs [data-tab="shoot"]')) /* R95.1: Shoots moved to Content → Shoot */;
     return {n:s.videos.length, rec:s.videos.filter(v => v.rec).length, notes:s.notes, tab:!!tab && tab.classList.contains('active'), queue:root.querySelectorAll('.r90-qg .r90-v').length, card:!!root.querySelector('.r90-s'), over:!!root.querySelector('.biz-tabs [data-tab="overview"].active')};`);
   check('Mac: Business → Shoots shows the edit queue and the shoot (with its notes)', mac.n===2 && mac.rec===2 && /kitchen/.test(mac.notes) && mac.tab && !mac.over && mac.queue===2 && mac.card, mac);
   await ev(`document.querySelectorAll('.modal-overlay, .as-ov, .overlay, [class*="recap"]').forEach(o => { if(getComputedStyle(o).position==='fixed') o.style.display='none'; }); document.body.classList.remove('r84-typing'); return 1`); await app.waitForTimeout(300); await app.screenshot({path:path.join(OUT, 'r90-mac.png')});

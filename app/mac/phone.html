@@ -515,6 +515,7 @@
       .then(function(r){
         if(r.status === 401) throw new Error('code');
         if(r.status === 429) throw new Error('wait');
+        if(r.status === 403) throw new Error('home');
         if(r.status === 404) return r.json().then(function(j){ throw new Error(j && j.hint ? 'old' : 'gone'); });
         if(!r.ok) throw new Error('mac');
         return r.json();
@@ -526,6 +527,7 @@
     if(e.message === 'code'){ gate(true); return; }
     if(e.message === 'wait') return say('Too many tries. Give it a minute.');
     if(e.message === 'old') return say('This Operator on the Mac is too old for that. Update it and try again.');
+    if(e.message === 'home'){ $('live').className = 'dot bad'; return say('The Mac didn’t let this phone in (not on its network). Same Wi-Fi as the Mac, or turn on Tailscale.'); }
     say('Can’t reach your Mac. Same Wi-Fi, and Operator open on it?');
     $('live').className = 'dot bad';
   }
@@ -1121,7 +1123,7 @@
   document.addEventListener('click', function(e){
     var t = e.target; if(!t || !t.id) return;
     if(t.id === 'ntCopy') call('ntfyOn').then(function(n){ paintNtfy(n); return copyText(n.topic).then(function(){ flash('Copied. Now in ntfy: + → paste → Subscribe.'); }); }).catch(why);
-    if(t.id === 'ntTest') call('ntfyTest').then(function(n){ n.asked = true; paintNtfy(n); flash(n.sent ? 'Sent. Did it buzz?' : 'The Mac couldn’t reach ntfy. Check its internet.'); }).catch(why);
+    if(t.id === 'ntTest') call('ntfyTest').then(function(n){ n.asked = true; paintNtfy(n); flash(n.sent ? 'Sent. Did it buzz?' : (n.why || 'The Mac couldn’t reach ntfy. Check its internet.')); }).catch(why);
     if(t.id === 'ntYes') call('ntfyOk', {ok:true}).then(function(n){ paintNtfy(n); flash('You’re set.'); }).catch(why);
     if(t.id === 'ntNo'){ NT.nope = true; NT.asked = false; paintNtfy(NT); }
   });

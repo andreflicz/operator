@@ -404,7 +404,7 @@ r94Run = async function(j){
     for(const u of uses){
       let out; try{ out = await r95Tool(j, u.name, u.input, ctx); }catch(e){ if(j.cancel) throw e; out = [{type:'text', text:'Error: '+String(e && e.message || e).slice(0, 300)}]; }
       results.push({type:'tool_result', tool_use_id:u.id, content:out});
-      try{ if(ui.view==='convos') renderView(); }catch(e){}
+      try{ if(ui.view==='convos' || ui.view==='content') renderView(); }catch(e){}
       if(ctx.done || ctx.ask) break;
     }
     msgs.push({role:'user', content:results});

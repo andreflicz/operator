@@ -55,6 +55,7 @@ contextBridge.exposeInMainWorld('operatorApp', {
   // Round 94
   edOutDir: (o) => ipcRenderer.invoke('ed:outDir', o),
   edPickDoc: () => ipcRenderer.invoke('ed:pickDoc'),
+  ntfySend: (o) => ipcRenderer.invoke('ntfy:send', o),
   // Round 95: Op's editing tools
   edLs: (o) => ipcRenderer.invoke('ed:ls', o),
   edInfo: (f) => ipcRenderer.invoke('ed:info', f),

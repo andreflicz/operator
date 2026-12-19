@@ -647,6 +647,24 @@ async function edRender2(o) {
   return { ok: true, path: out, dur: (await edProbe(out)).dur };
 }
 ipcMain.handle('ed:render2', (e, o) => edReady() ? edRender2(o) : { ok: false, error: 'no engine' });
+// ---------- Round 95.1: alarms to the iPhone (ntfy) go out from here, and say why when they don't ----------
+ipcMain.handle('ntfy:send', (e, o) => new Promise((res) => {
+  const https = require('https');
+  try {
+    const u = new URL('https://ntfy.sh/' + encodeURIComponent(String(o.topic || '')));
+    if (o.title) u.searchParams.set('title', String(o.title).slice(0, 120)); if (o.priority) u.searchParams.set('priority', String(o.priority)); if (o.tags) u.searchParams.set('tags', String(o.tags));
+    const body = Buffer.from(String(o.body || o.title || 'Operator').slice(0, 1000), 'utf8');
+    const rq = https.request(u, { method: 'POST', headers: { 'Content-Type': 'text/plain', 'Content-Length': body.length, 'User-Agent': 'Operator' }, timeout: 12000 }, (r) => {
+      let t = ''; r.on('data', (d) => { t += d; }); r.on('end', () => {
+        let msg = ''; try { msg = JSON.parse(t).error || ''; } catch (x) {}
+        res({ ok: r.statusCode >= 200 && r.statusCode < 300, status: r.statusCode, error: r.statusCode === 429 ? 'limit' : (msg || (r.statusCode >= 300 ? 'ntfy said ' + r.statusCode : '')) });
+      });
+    });
+    rq.on('timeout', () => { rq.destroy(new Error('timeout')); });
+    rq.on('error', (x) => res({ ok: false, status: 0, error: x.code === 'ENOTFOUND' || x.code === 'EAI_AGAIN' ? 'dns' : String(x.message || x) }));
+    rq.end(body);
+  } catch (x) { res({ ok: false, status: 0, error: String(x.message) }); }
+}));
 // Zernio: the key is the one you saved in Settings (Social); it never reaches the page
 function znKey() { try { return fs.readFileSync(path.join(DATA_DIR, 'zernio.key'), 'utf8').split('\n')[0].trim(); } catch (e) { return ''; } }
 function znReq(method, p, body) {
@@ -1102,12 +1120,20 @@ function phoneStart() {
     + '</style></head><body><main><div class="d">' + (r.ok ? '&#10003;' : '&#9888;') + '</div>'
     + '<h1>' + (r.tag ? esc(r.tag) : 'Operator') + '</h1><p>' + esc(r.say || '') + '</p></main>'
     + '<script>setTimeout(function(){ try{ window.close(); }catch(e){} }, 2600);</script></body></html>';
+  // an IPv6 address on the same network as this Mac (same /64 as one of its own addresses)
+  const sameLan6 = (ip) => {
+    if (!/:/.test(ip)) return false;
+    const pre = (a) => String(a).toLowerCase().split('%')[0].split(':').slice(0, 4).join(':');
+    try { const mine = Object.values(os.networkInterfaces()).flat().filter((x) => x && x.family === 'IPv6' && !x.internal).map((x) => pre(x.address)); return mine.indexOf(pre(ip)) >= 0; } catch (e) { return false; }
+  };
   phoneSrv = http.createServer((req, res) => {
     const ip = (req.socket.remoteAddress || '').replace(/^::ffff:/, '');
     // (only your own network: private addresses, plus a Tailscale tailnet at 100.64–100.127, which is
     //  just as private — it's a line between your own devices. `tailscale serve` arrives from 127.0.0.1.)
     const tailnet = /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(ip);
-    if (!tailnet && !/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|127\.|::1$|fe80:)/i.test(ip)) { res.writeHead(403); return res.end(); }
+    // (Round 95.1: an iPhone on the same Wi-Fi often talks IPv6 — a private fc00::/7 address or one on the Mac's own
+    //  network prefix. Those were refused, so the page loaded but most calls failed. They're home too.)
+    if (!tailnet && !/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|127\.|::1$|fe80:|f[cd][0-9a-f]{2}:)/i.test(ip) && !sameLan6(ip)) { log('phone server: refused ' + ip); res.writeHead(403, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ error: 'not home', ip: ip })); }
     const send = (code, obj, type) => { res.writeHead(code, { 'Content-Type': type || 'application/json', 'Cache-Control': 'no-store' }); res.end(type ? obj : JSON.stringify(obj)); };
     const u = new URL(req.url, 'http://x');
     if (req.method === 'GET' && (u.pathname === '/' || u.pathname === '/index.html')) return send(200, page, 'text/html; charset=utf-8');
