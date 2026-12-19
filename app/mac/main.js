@@ -443,6 +443,210 @@ ipcMain.handle('ed:writeEdit', (e, o) => {
     const f = path.join(dir, name); fs.writeFileSync(f, String(o.text || ''), 'utf8'); return { ok: true, path: f };
   } catch (x) { return { ok: false, error: String(x.message) }; }
 });
+// ---------- Round 95: Op edits the way Claude does in chat — real tools on this Mac, step by step ----------
+// look (contact sheets, frames, sharpness/shake per second, file info), listen (transcripts with word times, beats),
+// files (browse, find a shoot, find sounds in the library the app found), render (cuts + slow-mo + captions + the
+// song + sound effects) — all reading the raw footage only and writing into "<drive>/Ai editing/".
+const ED_AUD = /\.(wav|mp3|aif|aiff|m4a|aac|flac|ogg)$/i;
+function edSafe(p) {
+  const f = path.resolve(String(p || ''));
+  if (!(f.startsWith('/Volumes/') || f.startsWith(HOME + path.sep))) return null;
+  const rel = f.startsWith(HOME) ? f.slice(HOME.length) : f;
+  if (/\/\.|^\/Library\//.test(rel)) return null;
+  return f;
+}
+function edRunBin(bin, args, ms, raw) {
+  return new Promise((res) => {
+    const out = [], err = []; let done = false, n = 0;
+    let p; try { p = spawn(bin, args, { stdio: ['ignore', 'pipe', 'pipe'] }); } catch (e) { return res({ code: -1, out: Buffer.alloc(0), err: String(e.message) }); }
+    const t = setTimeout(() => { if (!done) { try { p.kill('SIGKILL'); } catch (e) {} } }, ms || 600000);
+    p.stdout.on('data', (d) => { if (n < 80e6) { out.push(d); n += d.length; } });
+    p.stderr.on('data', (d) => { err.push(d); });
+    p.on('close', (code) => { done = true; clearTimeout(t); const o = Buffer.concat(out); res({ code, out: raw ? o : o.toString('utf8'), err: Buffer.concat(err).toString('utf8').slice(-200000) }); });
+    p.on('error', (e) => { done = true; clearTimeout(t); res({ code: -1, out: raw ? Buffer.alloc(0) : '', err: String(e.message) }); });
+  });
+}
+ipcMain.handle('ed:ls', (e, o) => {
+  const d = edSafe(o && o.path); if (!d) return { ok: false, error: 'outside your drives and home folder' };
+  try {
+    const ents = fs.readdirSync(d, { withFileTypes: true }).filter((x) => !x.name.startsWith('.')).slice(0, 400);
+    return { ok: true, path: d, items: ents.map((x) => { const f = path.join(d, x.name); let size = 0; try { size = x.isFile() ? fs.statSync(f).size : 0; } catch (z) {} return { name: x.name, dir: x.isDirectory(), size, video: ED_VIDS.test(x.name), audio: ED_AUD.test(x.name) }; }) };
+  } catch (x) { return { ok: false, error: String(x.message) }; }
+});
+// metadata the footage carries: when it was shot, which camera (camera clocks can be off — the playbook says so)
+ipcMain.handle('ed:info', async (e, f) => {
+  f = edSafe(f); if (!f || !edReady()) return { ok: false };
+  const p = await edProbe(f), r = await edRun(['-hide_banner', '-i', f], 30000);
+  const ct = /creation_time\s*:\s*(\S+)/.exec(r.err), mk = /(?:make|com\.apple\.quicktime\.make|manufacturer)\s*:\s*(.+)/i.exec(r.err), md = /(?:model|com\.apple\.quicktime\.model|device_model)\s*:\s*(.+)/i.exec(r.err), enc = /encoder\s*:\s*(.+)/i.exec(r.err);
+  let size = 0; try { size = fs.statSync(f).size; } catch (x) {}
+  return Object.assign({ ok: true, file: f, size, created: ct ? ct[1] : null, camera: [mk && mk[1].trim(), md && md[1].trim()].filter(Boolean).join(' ') || (enc ? enc[1].trim() : '') }, p);
+});
+// a contact sheet: n frames of a clip (or part of it) tiled into one picture
+ipcMain.handle('ed:sheet', async (e, o) => {
+  const f = edSafe(o && o.file); if (!f || !edReady()) return { ok: false };
+  const info = await edProbe(f), start = Math.max(0, Number(o.start) || 0), dur = Math.max(0.5, Math.min((Number(o.dur) || info.dur || 10), (info.dur || 1e6) - start));
+  const n = Math.max(4, Math.min(36, Number(o.n) || Math.min(24, Math.ceil(dur)))), cols = n <= 8 ? 4 : 6, rows = Math.ceil(n / cols), w = Math.max(120, Math.min(320, Number(o.w) || (n <= 8 ? 300 : 200)));
+  const out = path.join(os.tmpdir(), 'op-sheet-' + Date.now() + '.jpg');
+  const r = await edRun(['-hide_banner', '-loglevel', 'error', '-y', '-ss', String(start), '-t', String(dur), '-i', f, '-vf', 'fps=' + (n / dur).toFixed(4) + ',scale=' + w + ':-2,tile=' + cols + 'x' + rows + ':padding=4:color=black', '-frames:v', '1', '-q:v', '6', out], 120000);
+  if (r.code !== 0 || !fs.existsSync(out)) return { ok: false, error: r.err.split('\n').filter(Boolean).slice(-1)[0] || 'sheet failed' };
+  const img = fs.readFileSync(out).toString('base64'); try { fs.unlinkSync(out); } catch (x) {}
+  const times = []; for (let k = 0; k < n; k++) times.push(Math.round((start + (k + 0.5) * dur / n) * 100) / 100);
+  return { ok: true, img, times, cols, dur: info.dur };
+});
+// sharpness + shake per second (blurdetect: higher = blurrier; motion: how much the picture changes frame to frame)
+ipcMain.handle('ed:scores', async (e, o) => {
+  const f = edSafe(o && o.file); if (!f || !edReady()) return { ok: false };
+  const args = ['-hide_banner', '-loglevel', 'error'];
+  if (o.start) args.push('-ss', String(o.start)); if (o.dur) args.push('-t', String(o.dur));
+  args.push('-i', f, '-vf', 'fps=4,scale=480:-2,blurdetect=block_width=32:block_height=32,signalstats,metadata=mode=print:file=-', '-an', '-f', 'null', '-');
+  const r = await edRun(args, 300000);
+  const sec = {}; let t = null;
+  String(r.out).split('\n').forEach((l) => {
+    const pt = /pts_time:([\d.]+)/.exec(l); if (pt) { t = Math.floor(parseFloat(pt[1]) + (Number(o.start) || 0)); sec[t] = sec[t] || { b: [], m: [] }; return; }
+    if (t == null) return; const b = /lavfi\.blur=([\d.]+)/.exec(l); if (b) sec[t].b.push(+b[1]); const m = /lavfi\.signalstats\.YDIF=([\d.]+)/.exec(l); if (m) sec[t].m.push(+m[1]);
+  });
+  const avg = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+  const rows = Object.keys(sec).map(Number).sort((a, b) => a - b).map((s) => ({ t: s, blur: avg(sec[s].b) == null ? null : Math.round(avg(sec[s].b) * 10) / 10, motion: avg(sec[s].m) == null ? null : Math.round(avg(sec[s].m) * 10) / 10 }));
+  return { ok: rows.length > 0, rows, note: 'blur: higher = softer/out of focus. motion: higher = more camera/subject movement (shake or a swing between shots).' };
+});
+// beats: tempo, beat times and the biggest lift (the drop) — from the waveform, no extra installs
+ipcMain.handle('ed:beats', async (e, o) => {
+  const f = edSafe(o && o.file); if (!f || !edReady()) return { ok: false };
+  const SR = 11025, start = Math.max(0, Number(o.start) || 0), dur = Math.min(240, Number(o.dur) || 120);
+  const r = await edRunBin(ED_BIN, ['-hide_banner', '-loglevel', 'error', '-ss', String(start), '-t', String(dur), '-i', f, '-ac', '1', '-ar', String(SR), '-f', 'f32le', 'pipe:1'], 120000, true);
+  const buf = r.out; if (!buf || buf.length < SR * 4 * 2) return { ok: false, error: 'no audio' };
+  const x = new Float32Array(buf.buffer, buf.byteOffset, Math.floor(buf.length / 4)), hop = 256, N = Math.floor(x.length / hop);
+  const en = new Float32Array(N); for (let i = 0; i < N; i++) { let s = 0; for (let k = 0; k < hop; k++) { const v = x[i * hop + k]; s += v * v; } en[i] = Math.sqrt(s / hop); }
+  const on = new Float32Array(N); for (let i = 1; i < N; i++) on[i] = Math.max(0, Math.log(1e-4 + en[i]) - Math.log(1e-4 + en[i - 1]));
+  const fps = SR / hop; let best = 0, bestLag = 0;
+  const at = (a, t) => { const i = Math.floor(t), f = t - i; return i < 0 || i + 1 >= a.length ? 0 : a[i] * (1 - f) + a[i + 1] * f; };
+  for (let bpm = 70; bpm <= 180; bpm += 0.25) { const lag = fps * 60 / bpm; let s = 0; for (let i = Math.ceil(lag); i < N; i++) s += on[i] * at(on, i - lag); s *= (1 + 0.1 * Math.exp(-Math.pow((bpm - 110) / 40, 2))); if (s > best) { best = s; bestLag = lag; } }
+  if (!bestLag) return { ok: false, error: 'no beat' };
+  const pk = (t) => Math.max(at(on, t - 1), at(on, t), at(on, t + 1));
+  let ph = 0, phBest = -1; for (let p = 0; p < bestLag; p += 0.25) { let s = 0; for (let b = p; b < N; b += bestLag) s += pk(b); if (s > phBest) { phBest = s; ph = p; } }
+  // refine: fit a straight beat grid through the real onset peaks near each predicted beat
+  let mean = 0, sd = 0; for (let i = 0; i < N; i++) mean += on[i]; mean /= N; for (let i = 0; i < N; i++) sd += (on[i] - mean) * (on[i] - mean); sd = Math.sqrt(sd / N);
+  const peaks = []; for (let i = 1; i < N - 1; i++) if (on[i] > mean + 1.5 * sd && on[i] >= on[i - 1] && on[i] > on[i + 1] && (!peaks.length || i - peaks[peaks.length - 1] > fps * 0.1)) peaks.push(i);
+  let T = bestLag, t0 = ph;
+  for (let it = 0; it < 4 && peaks.length > 4; it++) {
+    const xs = [], ys = []; let j = 0;
+    for (let k = 0; t0 + k * T < N; k++) { const pr = t0 + k * T; while (j < peaks.length - 1 && peaks[j + 1] <= pr) j++; const c = [peaks[j], peaks[j + 1]].filter((x) => x != null).sort((a, b) => Math.abs(a - pr) - Math.abs(b - pr))[0]; if (c != null && Math.abs(c - pr) < 0.3 * T) { xs.push(k); ys.push(c); } }
+    if (xs.length < 4) break;
+    const n = xs.length, mx = xs.reduce((a, b) => a + b, 0) / n, my = ys.reduce((a, b) => a + b, 0) / n; let sxy = 0, sxx = 0; for (let q = 0; q < n; q++) { sxy += (xs[q] - mx) * (ys[q] - my); sxx += (xs[q] - mx) * (xs[q] - mx); }
+    if (!sxx) break; T = sxy / sxx; t0 = my - T * mx; while (t0 - T >= 0) t0 -= T; while (t0 < 0) t0 += T;
+  }
+  bestLag = T; ph = t0;
+  const beats = []; for (let b = ph; b < N; b += bestLag) beats.push(Math.round((start + b / fps) * 1000) / 1000);
+  const win = Math.round(fps), lv = []; for (let i = 0; i + win <= N; i += win) { let s = 0; for (let k = 0; k < win; k++) s += en[i + k]; lv.push(s / win); }
+  let drop = null, jump = 0; for (let i = 2; i < lv.length - 1; i++) { const d = (lv[i] + lv[i + 1]) / 2 - (lv[i - 1] + lv[i - 2]) / 2; if (d > jump) { jump = d; drop = start + i; } }
+  return { ok: true, bpm: Math.round(60 * fps / bestLag * 10) / 10, beat: Math.round(bestLag / fps * 1000) / 1000, beats: beats.slice(0, 400), drop, loud: lv.map((v) => Math.round(v * 1000) / 1000).slice(0, 240) };
+});
+// transcripts with word times: whisper.cpp — found where it's already installed, or set up once
+const ED_MODELS = path.join(DATA_DIR, 'Editor', 'models');
+function edWhisperBin() {
+  const c = ['/opt/homebrew/bin/whisper-cli', '/usr/local/bin/whisper-cli', '/opt/homebrew/bin/whisper-cpp', '/usr/local/bin/whisper-cpp', path.join(HOME, 'whisper.cpp', 'build', 'bin', 'whisper-cli'), path.join(HOME, 'whisper.cpp', 'main')];
+  return c.find((f) => { try { fs.accessSync(f, fs.constants.X_OK); return true; } catch (e) { return false; } }) || null;
+}
+function edWhisperModel() {
+  const dirs = [ED_MODELS, path.join(HOME, 'whisper.cpp', 'models'), '/opt/homebrew/share/whisper-cpp', '/usr/local/share/whisper-cpp', path.join(HOME, 'models'), path.join(HOME, '.cache', 'whisper')];
+  const pref = ['ggml-small.en.bin', 'ggml-base.en.bin', 'ggml-small.bin', 'ggml-base.bin', 'ggml-medium.en.bin'];
+  for (const p of pref) for (const d of dirs) { const f = path.join(d, p); if (fs.existsSync(f) && fs.statSync(f).size > 1e7) return f; }
+  for (const d of dirs) { try { const f = fs.readdirSync(d).find((x) => /^ggml-.*\.bin$/.test(x)); if (f) return path.join(d, f); } catch (e) {} }
+  return null;
+}
+function edDl(url, dest) {
+  const https = require('https');
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  return new Promise((res) => {
+    const get = (u, n) => https.get(u, { headers: { 'User-Agent': 'Operator' } }, (r) => {
+      if (r.statusCode >= 300 && r.statusCode < 400 && r.headers.location && n < 8) { r.resume(); return get(new URL(r.headers.location, u).toString(), n + 1); }
+      if (r.statusCode !== 200) { r.resume(); return res({ ok: false, error: 'download failed (' + r.statusCode + ')' }); }
+      const w = fs.createWriteStream(dest + '.part'); r.pipe(w);
+      w.on('finish', () => { try { fs.renameSync(dest + '.part', dest); res({ ok: true }); } catch (e) { res({ ok: false, error: e.message }); } });
+    }).on('error', (e) => res({ ok: false, error: e.message }));
+    get(url, 0);
+  });
+}
+ipcMain.handle('ed:tools', () => ({ engine: edReady(), whisper: !!edWhisperBin(), model: !!edWhisperModel(), brew: ['/opt/homebrew/bin/brew', '/usr/local/bin/brew'].some((f) => fs.existsSync(f)) }));
+ipcMain.handle('ed:whisperSetup', async () => {
+  if (!edWhisperBin()) {
+    const brew = ['/opt/homebrew/bin/brew', '/usr/local/bin/brew'].find((f) => fs.existsSync(f));
+    if (!brew) return { ok: false, error: 'Transcripts need whisper.cpp. Install Homebrew (brew.sh), then press this again.' };
+    try { win && win.webContents.send('ed:setup', { step: 'Installing whisper.cpp (a few minutes)…' }); } catch (e) {}
+    const r = await edRunBin(brew, ['install', 'whisper-cpp'], 1800000);
+    if (!edWhisperBin()) return { ok: false, error: 'brew install whisper-cpp didn’t finish: ' + String(r.err).split('\n').filter(Boolean).slice(-1)[0] };
+  }
+  if (!edWhisperModel()) {
+    try { win && win.webContents.send('ed:setup', { step: 'Downloading the speech model (~150 MB)…' }); } catch (e) {}
+    const d = await edDl('https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en.bin', path.join(ED_MODELS, 'ggml-base.en.bin'));
+    if (!d.ok) return d;
+  }
+  return { ok: true };
+});
+ipcMain.handle('ed:transcribe', async (e, o) => {
+  const f = edSafe(o && o.file); if (!f || !edReady()) return { ok: false };
+  const bin = edWhisperBin(), model = edWhisperModel(); if (!bin || !model) return { ok: false, error: 'no whisper', setup: true };
+  const start = Math.max(0, Number(o.start) || 0), tmp = path.join(os.tmpdir(), 'op-tr-' + Date.now()), wav = tmp + '.wav';
+  const a = ['-hide_banner', '-loglevel', 'error', '-y']; if (start) a.push('-ss', String(start)); if (o.dur) a.push('-t', String(o.dur));
+  const r1 = await edRun(a.concat(['-i', f, '-vn', '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', wav]), 300000);
+  if (r1.code !== 0) return { ok: false, error: 'no audio track' };
+  const r2 = await edRunBin(bin, ['-m', model, '-f', wav, '-ml', '1', '-sow', '-oj', '-of', tmp, '-np', '-l', o.lang || 'en'], 900000);
+  let words = [];
+  try { const j = JSON.parse(fs.readFileSync(tmp + '.json', 'utf8')); words = (j.transcription || []).map((s) => ({ w: String(s.text || '').trim(), s: Math.round((start + s.offsets.from / 1000) * 1000) / 1000, e: Math.round((start + s.offsets.to / 1000) * 1000) / 1000 })).filter((x) => x.w); }
+  catch (x) { return { ok: false, error: 'whisper: ' + String(r2.err).split('\n').filter(Boolean).slice(-1)[0] }; }
+  finally { [wav, tmp + '.json'].forEach((z) => { try { fs.unlinkSync(z); } catch (q) {} }); }
+  return { ok: true, words };
+});
+// the sound library: folders with music / sound effects on any drive (found, then you confirm once)
+ipcMain.handle('ed:findAudio', () => {
+  const roots = []; try { fs.readdirSync('/Volumes').forEach((v) => { if (v !== 'Macintosh HD' && !v.startsWith('.')) roots.push(path.join('/Volumes', v)); }); } catch (e) {}
+  ['Music', 'Downloads', 'Movies', 'Desktop', 'Documents'].forEach((d) => { const f = path.join(HOME, d); if (fs.existsSync(f)) roots.push(f); });
+  const hits = []; let seen = 0;
+  const walk = (d, depth) => {
+    if (seen++ > 15000 || depth > 4) return; let ents = []; try { ents = fs.readdirSync(d, { withFileTypes: true }); } catch (e) { return; }
+    let n = 0; ents.forEach((e) => { if (e.isFile() && ED_AUD.test(e.name)) n++; });
+    const named = /sfx|sound|effect|artlist|music|audio|song|epidemic|musicbed/i.test(path.basename(d));
+    if (n >= 15 || (named && n >= 3)) hits.push({ dir: d, count: n, named });
+    ents.forEach((e) => { if (e.isDirectory() && !e.name.startsWith('.') && !/^(Library|Applications|node_modules|Ai editing|Operator edits|Photos Library\.photoslibrary)$/.test(e.name)) walk(path.join(d, e.name), depth + 1); });
+  };
+  roots.forEach((r) => walk(r, 0));
+  // (a folder whose parent is already listed and named for sound counts with it)
+  return hits.sort((a, b) => (b.named - a.named) || (b.count - a.count)).slice(0, 20);
+});
+ipcMain.handle('ed:sounds', (e, o) => {
+  const dirs = (o && o.dirs || []).map(edSafe).filter(Boolean), q = String(o && o.query || '').toLowerCase().split(/\s+/).filter(Boolean), out = [];
+  const walk = (d, depth) => { if (out.length > 4000 || depth > 6) return; let ents = []; try { ents = fs.readdirSync(d, { withFileTypes: true }); } catch (e) { return; }
+    ents.forEach((x) => { if (x.name.startsWith('.')) return; const f = path.join(d, x.name); if (x.isDirectory()) walk(f, depth + 1); else if (ED_AUD.test(x.name)) out.push(f); }); };
+  dirs.forEach((d) => walk(d, 0));
+  const score = (f) => { const n = f.toLowerCase(); return q.reduce((s, w) => s + (path.basename(n).includes(w) ? 3 : n.includes(w) ? 1 : 0), 0); };
+  const L = q.length ? out.map((f) => ({ f, s: score(f) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).map((x) => x.f) : out;
+  return { ok: true, total: out.length, files: L.slice(0, Number(o && o.limit) || 40).map((f) => ({ name: path.basename(f), path: f, folder: path.basename(path.dirname(f)) })) };
+});
+// the full render: cuts (with slow-mo) → one video, then captions on top, the song under it, sound effects on cue
+async function edRender2(o) {
+  const cuts = (o && o.cuts || []).filter((c) => c && edSafe(c.file) && c.out > c.in).slice(0, 120);
+  if (!cuts.length) return { ok: false, error: 'no cuts' };
+  const base = await edRender({ cuts: cuts.map((c) => ({ file: c.file, in: c.in, out: c.out, speed: c.speed })), name: (o.name || 'Edit') + ' (cuts)', outDir: o.outDir });
+  if (!base.ok) return base;
+  const caps = (o.caps || []).filter((c) => c && c.png && c.end > c.start).slice(0, 120), sfx = (o.sfx || []).filter((s) => s && edSafe(s.file) && s.at >= 0).slice(0, 60), mu = o.music && edSafe(o.music.file) ? o.music : null;
+  const safe = String(o.name || 'Edit').replace(/[^\w .-]+/g, '').trim().slice(0, 60) || 'Edit', out = path.join(o.outDir, safe + '.mp4');
+  if (!caps.length && !sfx.length && !mu) { try { fs.renameSync(base.path, out); } catch (e) { return { ok: true, path: base.path }; } return { ok: true, path: out }; }
+  const tmp = path.join(os.tmpdir(), 'op-mix-' + Date.now()); fs.mkdirSync(tmp, { recursive: true });
+  const info = await edProbe(base.path), D = info.dur || 0;
+  const args = ['-hide_banner', '-loglevel', 'error', '-y', '-i', base.path]; let n = 1; const fc = []; let v = '[0:v]';
+  caps.forEach((c, i) => { const pf = path.join(tmp, 'c' + i + '.png'); fs.writeFileSync(pf, Buffer.from(c.png, 'base64')); args.push('-i', pf); const k = n++; fc.push(v + '[' + k + ':v]overlay=0:0:enable=\'between(t,' + (+c.start).toFixed(3) + ',' + (+c.end).toFixed(3) + ')\'[v' + i + ']'); v = '[v' + i + ']'; });
+  const amix = ['[0:a]aformat=sample_rates=48000:channel_layouts=stereo[a0]']; const labs = ['[a0]'];
+  if (mu) { args.push('-i', mu.file); const k = n++; amix.push('[' + k + ':a]atrim=start=' + Math.max(0, +mu.in || 0) + ',asetpts=PTS-STARTPTS,aformat=sample_rates=48000:channel_layouts=stereo,volume=' + (Number(mu.gain_db) || -6) + 'dB' + (D > 2 ? ',afade=t=out:st=' + (D - 1).toFixed(2) + ':d=1' : '') + '[mu]'); labs.push('[mu]'); }
+  sfx.forEach((s, i) => { args.push('-i', s.file); const k = n++, ms = Math.round(s.at * 1000); amix.push('[' + k + ':a]aformat=sample_rates=48000:channel_layouts=stereo,adelay=' + ms + '|' + ms + ',volume=' + (Number(s.gain_db) || -4) + 'dB[s' + i + ']'); labs.push('[s' + i + ']'); });
+  fc.push(amix.join(';')); fc.push(labs.join('') + 'amix=inputs=' + labs.length + ':normalize=0:duration=first,alimiter=limit=0.95[aout]');
+  args.push('-filter_complex', fc.join(';'), '-map', v === '[0:v]' ? '0:v' : v, '-map', '[aout]', '-t', String(D || 600), '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '19', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', out);
+  const r = await edRun(args, 900000);
+  try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) {}
+  if (r.code !== 0) return { ok: false, error: 'mixing: ' + r.err.split('\n').filter(Boolean).slice(-2).join(' ') };
+  try { fs.unlinkSync(base.path); } catch (e) {}
+  return { ok: true, path: out, dur: (await edProbe(out)).dur };
+}
+ipcMain.handle('ed:render2', (e, o) => edReady() ? edRender2(o) : { ok: false, error: 'no engine' });
 // Zernio: the key is the one you saved in Settings (Social); it never reaches the page
 function znKey() { try { return fs.readFileSync(path.join(DATA_DIR, 'zernio.key'), 'utf8').split('\n')[0].trim(); } catch (e) { return ''; } }
 function znReq(method, p, body) {
@@ -508,8 +712,8 @@ ipcMain.handle('ed:render', (e, o) => edReady() ? edRender(o) : { ok: false, err
 ipcMain.handle('ed:reveal', (e, f) => { try { shell.showItemInFolder(f); return true; } catch (x) { return false; } });
 ipcMain.handle('ed:open', (e, f) => { try { shell.openPath(f); return true; } catch (x) { return false; } });
 ipcMain.handle('ed:pickFile', async (e, kind) => {
-  const filters = kind === 'text' ? [{ name: 'Text', extensions: ['md', 'txt', 'markdown', 'json'] }] : [{ name: 'Video', extensions: ['mp4', 'mov', 'm4v'] }];
-  const r = await dialog.showOpenDialog(win, { title: kind === 'text' ? 'Import editing rules' : 'Pick the video', properties: ['openFile'], filters });
+  const filters = kind === 'text' ? [{ name: 'Text', extensions: ['md', 'txt', 'markdown', 'json'] }] : kind === 'audio' ? [{ name: 'Audio', extensions: ['wav', 'mp3', 'aif', 'aiff', 'm4a', 'aac', 'flac'] }] : [{ name: 'Video', extensions: ['mp4', 'mov', 'm4v'] }];
+  const r = await dialog.showOpenDialog(win, { title: kind === 'text' ? 'Import editing rules' : kind === 'audio' ? 'Pick the sound' : 'Pick the video', properties: ['openFile'], filters });
   if (r.canceled || !r.filePaths[0]) return null;
   const f = r.filePaths[0];
   if (kind === 'text') { try { return { path: f, text: fs.readFileSync(f, 'utf8').slice(0, 400000) }; } catch (x) { return null; } }

@@ -666,9 +666,9 @@
     if(!ED.mac){ $('eMsgs').innerHTML = '<div class="card">Open Operator on the Mac.</div>'; return; }
     $('eJob').innerHTML = '<b>'+esc(d.client)+'</b> · '+esc(d.niche)+' · '+d.len+' sec'+(d.footage ? '<br>&#128193; '+esc(d.footage) : '')+(ED.engine ? '' : '<br>The editing engine isn’t set up on the Mac yet.');
     $('eMsgs').innerHTML = d.chat.length || d.busy ? msgsHtml(d) : '<div class="em op">Tell me what to edit. Like: “Key Food shoot from Dec 18, flowers hype, 15 seconds.” I find the footage on the drive and put it in the queue.</div>';
-    var q = ED.jobs.filter(function(j){ return ['queued', 'planning', 'rendering', 'failed'].indexOf(j.status) >= 0; });
-    $('eQueue').innerHTML = '<div class="card">'+(q.length ? q.map(function(j){ return '<div class="ejobc"><b>'+esc(j.title || 'Edit')+'</b><span>'+esc(j.client)+' · '+esc(j.stage)+'</span><div class="bar"><i style="width:'+Math.round(j.prog*100)+'%"></i></div>'+(j.status === 'queued' ? '<button class="chip" style="margin-top:10px;width:100%" data-ec="'+j.id+'">Take it out</button>' : '')+'</div>'; }).join('') : '<div class="muted">Nothing in the queue.</div>')+'</div>';
-    $('eQueue').querySelector('.card').insertAdjacentHTML('afterbegin', '<h2>Queue</h2>');
+    var q = ED.jobs.filter(function(j){ return ['queued', 'planning', 'rendering', 'failed', 'waiting'].indexOf(j.status) >= 0; });
+    if(!$('eQueue').contains(document.activeElement)) $('eQueue').innerHTML = '<div class="card">'+(q.length ? q.map(function(j){ return '<div class="ejobc"><b>'+esc(j.title || 'Edit')+'</b><span>'+esc(j.client)+' · '+esc(j.stage)+'</span><div class="bar"><i style="width:'+Math.round(j.prog*100)+'%"></i></div>'+(j.status === 'queued' ? '<button class="chip" style="margin-top:10px;width:100%" data-ec="'+j.id+'">Take it out</button>' : '')+(j.status === 'waiting' ? '<div class="emsgs" data-rm="'+j.id+'" style="margin-top:10px">'+msgsHtml({id:j.id, chat:j.chat.slice(-2), busy:j.busy})+'</div><textarea class="say" rows="2" data-rt="'+j.id+'" placeholder="Answer Op"></textarea><button class="chip" style="margin-top:8px;width:100%" data-rs="'+j.id+'">Send</button>' : '')+'</div>'; }).join('') : '<div class="muted">Nothing in the queue.</div>')+'</div>';
+    var qc = $('eQueue').querySelector('.card'); if(qc && !qc.querySelector('h2')) qc.insertAdjacentHTML('afterbegin', '<h2>Queue</h2>');
     if(full || !$('eReview').innerHTML){
       var rv = ED.jobs.filter(function(j){ return j.status === 'review'; });
       $('eReview').innerHTML = rv.length ? rv.map(function(j){
@@ -676,7 +676,7 @@
           (j.v && j.v.video ? '<video class="evid" controls playsinline preload="metadata" src="/api/video?c='+encodeURIComponent(code)+'&p='+encodeURIComponent(j.v.video)+'"></video>' : '')+
           (j.v && j.v.questions.length ? '<ul class="eq">'+j.v.questions.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ul>' : '')+
           '<div class="emsgs" data-rm="'+j.id+'">'+msgsHtml({id:j.id, chat:j.chat.slice(-4), busy:j.busy})+'</div>'+
-          '<textarea class="say" rows="2" data-rt="'+j.id+'" placeholder="What’s off? Op makes a new version"></textarea><div class="row n2" style="margin-top:10px"><button class="chip" data-rs="'+j.id+'">Send</button><button class="chip" data-ra="'+j.id+'" style="background:var(--green);color:#06130d">Approve</button></div></div>';
+          '<textarea class="say" rows="2" data-rt="'+j.id+'" placeholder="What’s off? Op makes a new version"></textarea><div class="row n2" style="margin-top:10px"><button class="chip" data-rs="'+j.id+'">Send</button><button class="chip" data-ra="'+j.id+'" style="background:var(--green);color:#06130d">Done</button></div></div>';
       }).join('') : '<div class="card"><div class="muted">Nothing to review yet. Finished edits show up here.</div></div>';
     }
     var sg = document.querySelector('#eSeg [data-es="review"]'); if(sg){ var n = ED.jobs.filter(function(j){ return j.status === 'review'; }).length; sg.textContent = 'Review'+(n ? ' ('+n+')' : ''); }
@@ -690,7 +690,7 @@
   $('cEdit').addEventListener('click', function(e){
     var r = e.target.closest('[data-er]'); if(r){ var p = r.getAttribute('data-er').split('|'); call('edRule', {job:p[0], i:Number(p[1]), ok:p[2] === '1'}).then(function(d){ ED = d; paintEd(true); flash(p[2] === '1' ? 'In the algorithm.' : 'Left out.'); }).catch(why); return; }
     var c = e.target.closest('[data-ec]'); if(c){ call('edCancel', {job:c.getAttribute('data-ec')}).then(function(d){ ED = d; paintEd(); }).catch(why); return; }
-    var a = e.target.closest('[data-ra]'); if(a){ call('edApprove', {job:a.getAttribute('data-ra')}).then(function(d){ ED = d; paintEd(true); flash('Approved. It’s in Post.'); }).catch(why); return; }
+    var a = e.target.closest('[data-ra]'); if(a){ call('edApprove', {job:a.getAttribute('data-ra')}).then(function(d){ ED = d; paintEd(true); flash('Done. It’s in Post.'); }).catch(why); return; }
     var s = e.target.closest('[data-rs]'); if(s){ var id = s.getAttribute('data-rs'), t = document.querySelector('[data-rt="'+id+'"]'), v = t && t.value.trim(); if(!v) return; t.value = '';
       var box = document.querySelector('[data-rm="'+id+'"]'); if(box) box.insertAdjacentHTML('beforeend', '<div class="em me">'+esc(v)+'</div><div class="em op busy">Op is thinking…</div>');
       call('edChat', {text:v, job:id}).then(function(d){ ED = d; paintEd(true); }).catch(why); }

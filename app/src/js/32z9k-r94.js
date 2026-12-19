@@ -28,7 +28,7 @@ function r94Count(st){ return r94S().jobs.filter(function(j){ return st.indexOf(
 function r94ShootDate(j){ const m = String(j.dir || '').match(/(\d{4}-\d\d-\d\d)/); if(m) return m[1]; if(j.shootId && typeof r90Find==='function'){ const s = r90Find(j.shootId); if(s) return s.date; } return todayStr(); }
 function r94Brain(niche){
   const rules = r93RulesFor(niche);
-  return R94_PLAYBOOK+'\n\n---\n# This video’s niche: '+r93NicheName(niche)+'\nUse the '+r93NicheName(niche)+' playbook from Part 2 on top of Part 1.'+
+  return r95Book()+'\n\n---\n# This video’s niche: '+r93NicheName(niche)+'\nUse the '+r93NicheName(niche)+' playbook from Part 2 on top of Part 1.'+
     (rules.length ? '\n\n# Added during the beta (newest first; these win over the playbook)\n'+rules.map(function(r){ return '- ['+r.date+(r.scope!=='general' ? ', '+r93NicheName(r.scope) : '')+'] '+r.text; }).join('\n') : '');
 }
 // the playbook is built in: an imported document from before is retired
@@ -221,7 +221,7 @@ function r94Md(t){
 }
 function r94Sections(){
   if(R94.secs) return R94.secs;
-  const L = [], parts = R94_PLAYBOOK.split(/\n(?=## |# Part )/);
+  const L = [], parts = r95Book().split(/\n(?=## |# Part )/);
   let part = '';
   parts.forEach(function(p){
     const h = p.split('\n')[0];
@@ -265,13 +265,13 @@ function r94Prompt(j){
   const c = r94Cli(j), sh = j.shootId && typeof r90Find==='function' ? r90Find(j.shootId) : null, last = r94Ver(j);
   const log = sh ? arr(sh.videos).map(function(v){ return '- '+r90Kind(v.kind)[1]+': '+v.title+(v.rec ? ' (recorded)' : ' (planned, not recorded)')+(v.note ? ' — note: '+v.note : ''); }).join('\n') : '';
   const said = arr(j.chat).filter(function(m){ return m.who==='me'; }).slice(-12).map(function(m){ return '- '+m.text; }).join('\n');
-  return 'You are Op, Andre’s AI video editor, working inside his app. Follow your playbook below exactly; where Andre’s words for this video disagree with it, his words win.\n\n'+
+  return 'You are Op, '+r95Name()+'’s AI video editor, working inside the app. Follow your playbook below exactly; where '+r95Name()+'’s words for this video disagree with it, his words win.\n\n'+
     '# Your playbook\n'+r94Brain(j.niche)+'\n\n'+
-    '# This job\nClient: '+(c ? (c.business || c.name) : 'Andre himself (personal brand)')+'\nNiche: '+r93NicheName(j.niche)+'\nTarget length: about '+j.len+' seconds (shorter if the footage can’t fill it without repeating).\n'+
+    '# This job\nClient: '+(c ? (c.business || c.name) : r95Name()+' (their own personal brand)')+'\nNiche: '+r93NicheName(j.niche)+'\nTarget length: about '+j.len+' seconds (shorter if the footage can’t fill it without repeating).\n'+
     'Shoot folder: '+j.dir+'\nBrief: '+(j.brief || '(none in the box)')+'\n'+
     (j.doc && j.doc.text ? '\nBrief document “'+j.doc.name+'”:\n'+j.doc.text.slice(0, 60000)+'\n' : '')+
     (sh ? '\nShoot log ('+sh.date+'):\n'+log+(sh.notes ? '\nShoot notes: '+sh.notes : '')+'\n' : '')+
-    (said ? '\nWhat Andre told you in the chat:\n'+said+'\n' : '')+
+    (said ? '\nWhat '+r95Name()+' told you in the chat:\n'+said+'\n' : '')+
     (j.redo ? '\nThis is a new version. Change from the last one: '+j.redo+'\nLast version’s cuts: '+JSON.stringify(last && last.plan && last.plan.cuts)+'\n' : '')+
     (j.ref ? '\nA reference video comes first (frames below): match its structure, pacing and feel, not its content.\n' : '')+
     '\nLimits right now: you see still frames only (no audio, no transcripts, no song). Pick takes and order from what you can see; say in notes what you couldn’t check.\n'+
@@ -406,7 +406,7 @@ function r94CutList(j, plan, vN){
 }
 
 // ================= Op, for one video (Mac and phone) =================
-const R94_CHAT_SYS = 'You are Op, the AI editor inside Andre’s app Operator. You run his video edits. You talk like him: short, plain, no fluff.\n'+
+function r94ChatSys(){ return 'You are Op, the AI editor inside '+r95Name()+'’s app Operator. You run their video edits. You talk like them: short, plain, no fluff.\n'+
   'You control one edit job (shown below). You can change its details, find its footage on his drive, put it in the queue, redo it with notes, approve it, and add rules to the algorithm (his playbook).\n'+
   'Rules: propose a rule only when he says something should apply to future videos (always / never / from now on / remember) or asks you to. If it’s vague, ask 1–3 short questions first and don’t propose yet. When you propose, state it exactly with numbers and say where it applies (every video or one niche) and if it changes something in the playbook. He confirms it with a button.\n'+
   'A note about this video only (“the hook is slow”) is a redo, not a rule. Never make up footage or facts.\n'+
@@ -417,7 +417,7 @@ const R94_CHAT_SYS = 'You are Op, the AI editor inside Andre’s app Operator. Y
   '{"do":"redo","notes":"what to change"}  — new version of a finished edit\n'+
   '{"do":"approve"}\n'+
   '{"do":"rule","text":"the exact rule","scope":"general|contracting|retail|personal"}\n'+
-  '{"do":"cancel"}';
+  '{"do":"cancel"}'; }
 function r94JobBrief(j){
   const v = r94Ver(j);
   return JSON.stringify({status:j.status, title:j.title, client:r94CliName(j), niche:j.niche, len:j.len, brief:String(j.brief || '').slice(0, 1500), document:j.doc ? j.doc.name : null, reference:j.ref ? String(j.ref).split('/').pop() : null,
@@ -433,9 +433,9 @@ async function r94Chat(id, text){
     const S = r93S(), cl = r94Clients().map(function(c){ return c.business || c.name; }).filter(Boolean);
     const ctx = 'Today: '+todayStr()+'\nHis clients: '+cl.join(', ')+'\nRules added during the beta: '+(S.rules.slice(0, 40).map(function(r){ return '('+r.scope+') '+r.text; }).join(' | ') || 'none')+
       '\nQueue: '+r94S().jobs.filter(function(x){ return ['queued', 'planning', 'rendering'].indexOf(x.status) >= 0; }).length+' working\n\nThe job:\n'+r94JobBrief(j)+
-      '\n\nThe chat so far:\n'+arr(j.chat).slice(-14).map(function(m){ return (m.who==='me' ? 'Andre: ' : 'Op: ')+m.text+(m.rule ? ' [proposed rule: '+m.rule.text+' → '+m.rule.state+']' : ''); }).join('\n');
+      '\n\nThe chat so far:\n'+arr(j.chat).slice(-14).map(function(m){ return (m.who==='me' ? r95Name()+': ' : 'Op: ')+m.text+(m.rule ? ' [proposed rule: '+m.rule.text+' → '+m.rule.state+']' : ''); }).join('\n');
     const ids = await aiModels(); const model = arr(ids).indexOf('claude-sonnet-5-5') >= 0 ? 'claude-sonnet-5-5' : await aiPickModel();
-    const res = await aiCall({model:model, max_tokens:1500, system:R94_CHAT_SYS+'\n\n# His playbook (what the editor follows)\n'+R94_PLAYBOOK, messages:[{role:'user', content:ctx}]});
+    const res = await aiCall({model:model, max_tokens:1500, system:r94ChatSys()+'\n\n# The Algorithm (what the editor follows)\n'+r95Book(), messages:[{role:'user', content:ctx}]});
     if(!res || !res.ok) throw new Error(aiErrLine(res));
     const t = arr(res.j && res.j.content).filter(function(b){ return b.type==='text'; }).map(function(b){ return b.text; }).join('\n');
     const m = t.match(/\{[\s\S]*\}/); let J = null; try{ J = m && JSON.parse(m[0]); }catch(e){}
@@ -700,7 +700,7 @@ r72PhoneJournal = (function(base){
   };
 })(r72PhoneJournal);
 // Op on the Mac can start an edit too
-if(typeof OP_TOOLS!=='undefined' && !OP_TOOLS.some(function(t){ return t.name==='ai_edit'; })) OP_TOOLS.push({name:'ai_edit', description:'Andre’s AI video editor: pass his request about an edit (which shoot, what video, length, changes). It runs the editor’s own assistant, which finds the footage and queues the edit.', input_schema:{type:'object', properties:{request:{type:'string'}}, required:['request']}});
+if(typeof OP_TOOLS!=='undefined' && !OP_TOOLS.some(function(t){ return t.name==='ai_edit'; })) OP_TOOLS.push({name:'ai_edit', description:'The AI video editor: pass his request about an edit (which shoot, what video, length, changes). It runs the editor’s own assistant, which finds the footage and queues the edit.', input_schema:{type:'object', properties:{request:{type:'string'}}, required:['request']}});
 opRunTool = (function(base){
   return function(name, x){
     if(name==='ai_edit') return (async function(){ await r94Chat(null, String((x && x.request) || '')); const j = r94S().jobs[r94S().jobs.length - 1], last = arr(r94S().mk.chat).concat(j ? arr(j.chat) : []).filter(function(m){ return m.who==='op'; }).pop(); return (last ? last.text : 'Sent to the editor.')+' (Social → AI Editor)'; })();

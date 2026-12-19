@@ -21,7 +21,7 @@ function r93Brain(niche){
   const S = r93S(), rules = r93RulesFor(niche);
   return (S.brain ? S.brain.slice(0, 140000) : '(No brain document yet: edit like a strong short-form editor.)')+
     '\n\n## This video’s niche: '+r93NicheName(niche)+'\nUse the '+r93NicheName(niche)+' playbook from Part 2 on top of the general rules.'+
-    (rules.length ? '\n\n## Rules Andre added since (newest first; these win over the document)\n'+rules.map(function(r){ return '- ['+r.date+(r.scope!=='general' ? ', '+r93NicheName(r.scope) : '')+'] '+r.text; }).join('\n') : '');
+    (rules.length ? '\n\n## Rules added since (newest first; these win over the document)\n'+rules.map(function(r){ return '- ['+r.date+(r.scope!=='general' ? ', '+r93NicheName(r.scope) : '')+'] '+r.text; }).join('\n') : '');
 }
 
 // ---------------- the screen ----------------
@@ -99,7 +99,7 @@ async function r93Ask(sys, user){
   const t = arr(res.j && res.j.content).filter(function(b){ return b.type==='text'; }).map(function(b){ return b.text; }).join('\n');
   const m = t.match(/\{[\s\S]*\}/); return JSON.parse(m ? m[0] : '{}');
 }
-const R93_TEACH_SYS = 'You keep the rulebook for Andre’s AI video editor (short-form vertical: Reels/TikTok/Shorts). Niches: contracting, retail (supermarket/retail), personal (his personal brand). '+
+const R93_TEACH_SYS = 'You keep the rulebook (the Algorithm) for an AI video editor (short-form vertical: Reels/TikTok/Shorts). Niches: contracting, retail (supermarket/retail), personal (his personal brand). '+
   'He is adding something to the rulebook. Your job: make sure it becomes one exact, usable rule he understands. Ask questions only when the rule would be vague without them (numbers, when it applies, which niche). '+
   'Answer with JSON only: {"questions":[up to 3 short questions, or empty],"rule":"the rule, one or two plain sentences, imperative, with numbers when they matter","scope":"general|contracting|retail|personal","conflicts":"if it changes or contradicts an existing rule, say which, plainly; else empty"}';
 function r93TeachCtx(){ const S = r93S(); return 'Current niche on screen: '+r93NicheName(S.draft.niche)+'.\nExisting rules:\n'+(S.rules.slice(0, 60).map(function(r){ return '- ('+r.scope+') '+r.text; }).join('\n') || '(none)'); }

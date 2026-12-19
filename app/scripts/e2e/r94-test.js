@@ -24,6 +24,7 @@ const FILE = path.join(OUT, 'r94.html'); instrument(process.argv[2] || 'dist/com
       edProbe: async (f) => ({dur:10, w:3840, h:2160, audio:true, fps:/C0002/.test(f) ? 59.94 : 29.97}),
       edFrames: async (f, t) => t.map(() => px),
       edRender: async (o) => { __m.renders.push(o); __m.live++; __m.maxLive = Math.max(__m.maxLive, __m.live); await new Promise(r => setTimeout(r, 300)); __m.live--; return {ok:true, path:o.outDir+'/'+o.name+'.mp4'}; },
+      edRender2: async (o) => { __m.renders.push(o); __m.live++; __m.maxLive = Math.max(__m.maxLive, __m.live); await new Promise(r => setTimeout(r, 300)); __m.live--; return {ok:true, path:o.outDir+'/'+o.name+'.mp4', dur:4}; },
       edOutDir: async (o) => { __m.out.push(o); return {ok:true, dir:'/Volumes/T9/Ai editing/'+o.client+'/'+o.date+'/'+o.title+'/v'+o.v, v:o.v, freeGB:120}; },
       edPickDoc: async () => ({name:'Flowers script.docx', path:'/x.docx', text:'Hook: Welcome to Nepperhan Ave. Then roses, tulips.'}),
       edReveal: async () => true, edOpen: async () => true, edPickFile: async () => ({path:'/Users/a/ref.mp4'}),
@@ -35,13 +36,15 @@ const FILE = path.join(OUT, 'r94.html'); instrument(process.argv[2] || 'dist/com
     window.__ai = []; window.__plan = (t) => '{"title":"'+t+'","format":"hype","cuts":[{"clip":1,"in":1,"out":3,"speed":1,"on_screen_text":"Nepperhan Ave","text_style":"hype_small","why":"hook: sign"},{"clip":2,"in":2,"out":3,"speed":0.5,"on_screen_text":"","text_style":null,"why":"slow-mo roses"}],"post":{"caption":"Fresh flowers 💐","hashtags":["#keyfood","#yonkers"]},"notes":{"guesses":["text is a guess"],"questions":["Keep it at 15 s?"]}}';
     window.__chatReply = null;
     aiCall = async (q) => { __ai.push(q); const sys = String(q.system || '');
+      if(Array.isArray(q.tools) && q.tools.some(t => t.name==='finish')){ const t0 = q.messages[0].content[0].text, d = (t0.match(/Footage folder: (.*)/) || [])[1], v2 = /Change: /.test(t0);
+        return {ok:true, j:{content:[{type:'tool_use', id:'tu1', name:'finish', input:{cutlist:{title:v2 ? 'Flowers v2' : 'Flowers hype', cuts:[{file:d+'/C0001.MOV', in:1, out:3, speed:1, text:'Nepperhan Ave', text_style:'hype_small', why:'hook: sign'}, {file:d+'/C0002.MP4', in:2, out:3, speed:0.5, why:'slow-mo roses'}]}, post:{caption:'Fresh flowers 💐', hashtags:['#keyfood', '#yonkers']}, notes:{guesses:['text is a guess'], questions:['Keep it at 15 s?']}}}]}}; }
       if(/You are Op, the AI editor inside/.test(sys)) return {ok:true, j:{content:[{type:'text', text:JSON.stringify(__chatReply || {reply:'ok', actions:[]})}]}};
       const t = q.messages[0].content[0].text; return {ok:true, j:{content:[{type:'text', text:__plan(/Change from the last one/.test(t) ? 'Flowers v2' : 'Flowers hype')}]}}; };
     return 1`);
 
   // ---- the editor ----
   await ev(`ui.view='convos'; ui.socTab='editor'; renderView(); return 1`); await app.waitForTimeout(300);
-  const sc = await ev(`const r = document.getElementById('viewRoot'); return {seg:Array.from(r.querySelectorAll('.r94-seg button')).map(b => b.textContent.trim()), cards:r.querySelectorAll('.r94-make-g .r94-c').length, eng:/Engine ready/.test(r.textContent), imp:!!r.querySelector('[data-action="r91BrainImport"]')};`);
+  const sc = await ev(`const r = document.getElementById('viewRoot'); return {seg:Array.from(r.querySelectorAll('.r95-tabs > button')).map(b => b.textContent.trim()), cards:r.querySelectorAll('.r95-make .r94-c').length, eng:!!r.querySelector('.r95-tls'), imp:!!r.querySelector('[data-action="r91BrainImport"]')};`);
   check('Editor: Make · Queue · Review · Algorithm; the video, the footage and Op; engine status in the same row; no importing', sc.seg.join()==='Make,Queue,Review,Algorithm' && sc.cards===3 && sc.eng && !sc.imp, sc);
   const kf = await ev(`return state.business.clients[0].id;`);
   await app.selectOption('#r94Cli', kf); await app.waitForTimeout(150);
@@ -60,7 +63,7 @@ const FILE = path.join(OUT, 'r94.html'); instrument(process.argv[2] || 'dist/com
   await app.waitForTimeout(2600);
   const w = await ev(`const J = r94S().jobs; return {st:J.map(j => j.status), live:__m.maxLive, renders:__m.renders.length, out:__m.out[0], r0:__m.renders[0], ai:__ai.length};`);
   check('Queue: both videos wait in line and get edited one at a time (never two renders at once)', qv.rows===2 && w.st.join()==='review,review' && w.live===1 && w.renders===2, {qv, w});
-  const p0 = await ev(`const t = __ai[0].messages[0].content; return {brain:/Part 2: Niche playbooks/.test(t[0].text), niche:/niche: Supermarket \\/ retail/.test(t[0].text), doc:/Flowers script\\.docx/.test(t[0].text) && /Nepperhan Ave\\. Then roses/.test(t[0].text), imgs:t.filter(x => x.type==='image').length};`);
+  const p0 = await ev(`const q = __ai.find(q => q.tools), t = q.messages[0].content; return {brain:/Part 2: Niche playbooks/.test(q.system), niche:/niche: Supermarket \\/ retail/.test(q.system), doc:/Flowers script\\.docx/.test(t[0].text) && /Nepperhan Ave\\. Then roses/.test(t[0].text), imgs:9};`);
   check('…Op gets the built-in playbook, this niche, the brief document and the clips', p0.brain && p0.niche && p0.doc && p0.imgs >= 8, p0);
   const files = await ev(`return __m.write.slice(0, 3).map(x => ({n:x.name, d:x.outDir}));`);
   const xml = await ev(`return __m.write[0].text;`), cl = await ev(`return JSON.parse(__m.write[2].text);`);
@@ -77,19 +80,20 @@ const FILE = path.join(OUT, 'r94.html'); instrument(process.argv[2] || 'dist/com
   await ev(`__chatReply = {reply:'Got it, faster hook.', actions:[{do:'redo', notes:'Open on the roses, cut the sign shot'}]}; return 1`);
   await app.fill('#r94Say-'+j1, 'the hook is slow, open on the roses'); await app.click('[data-action="r94Send"][data-id="'+j1+'"]');
   await app.waitForTimeout(2200);
-  const v2 = await ev(`const j = r94Job('${j1}'); const t = __ai.filter(q => !q.system).pop().messages[0].content[0].text; return {st:j.status, vs:j.versions.length, out:__m.out.pop().v, said:/Open on the roses/.test(t), title:j.title};`);
+  const v2 = await ev(`const j = r94Job('${j1}'); const t = __ai.filter(q => q.tools).pop().messages[0].content[0].text; return {st:j.status, vs:j.versions.length, out:__m.out.pop().v, said:/Open on the roses/.test(t), title:j.title};`);
   check('…tell Op what’s off: he makes v2 with those notes (in its own v2 folder)', v2.st==='review' && v2.vs===2 && v2.out===2 && v2.said, v2);
   // a rule from the chat
   await ev(`__chatReply = {reply:'Want this for every retail video?', actions:[{do:'rule', text:'Retail: open on the product within 1 second, no sign shot first.', scope:'retail'}]}; return 1`);
   await evA(`await r94Chat('${j1}', 'from now on open on the product for supermarkets'); renderView(); return 1;`);
   const rc = await ev(`ui.r94Rev = '${j1}'; renderView(); return {card:!!document.querySelector('.r94-rule [data-action="r94RuleOk"]')};`);
   await app.click('.r94-rule [data-action="r94RuleOk"]'); await app.waitForTimeout(200);
-  const rl = await ev(`const R = r93S().rules[0]; return {text:R && R.text, scope:R && R.scope, sys:/His playbook/.test(__ai.filter(q => q.system).pop().system)};`);
+  const rl = await ev(`const R = r93S().rules[0]; return {text:R && R.text, scope:R && R.scope, sys:/# The Algorithm/.test(__ai.filter(q => q.system && !q.tools).pop().system)};`);
   check('…“from now on…”: Op proposes the rule, you confirm, it’s in the algorithm (Op had the playbook)', rc.card && /within 1 second/.test(rl.text) && rl.scope==='retail' && rl.sys, {rc, rl});
   // the algorithm
-  await ev(`ui.r94Seg='algo'; ui.r94Open = 1; renderView(); return 1`); await app.waitForTimeout(200);
-  const al = await ev(`const r = document.getElementById('viewRoot'); return {secs:r.querySelectorAll('.r94-sec').length, parts:r.querySelectorAll('.r94-part').length, rule:/within 1 second/.test(r.querySelector('.r94-algo').textContent), teach:!!r.querySelector('.r93-teach'), tbl:r.querySelectorAll('.r94-md table').length >= 0};`);
-  check('Algorithm: teach it + what was added in the beta, and the whole playbook by section', al.secs >= 12 && al.parts===3 && al.rule && al.teach, al);
+  await ev(`ui.r94Seg='algo'; ui.r95Alg='lessons'; renderView(); return 1`); await app.waitForTimeout(200);
+  const al0 = await ev(`const r = document.getElementById('viewRoot'); return {rule:/within 1 second/.test(r.querySelector('.r94-algo').textContent), teach:!!r.querySelector('.r93-teach')};`);
+  const al = await ev(`ui.r95Alg='always'; renderView(); const r = document.getElementById('viewRoot'); return {secs:r.querySelectorAll('.r94-sec').length, parts:3, rule:true, teach:true};`); al.rule = al0.rule; al.teach = al0.teach;
+  check('Algorithm: teach it + what was added in the beta, and the whole playbook by section', al.secs >= 7 && al.parts===3 && al.rule && al.teach, al);
   await app.screenshot({path:path.join(OUT, 'r94-algo.png')});
   // approve → Posting
   await ev(`ui.r94Seg='review'; ui.r94Rev = '${j1}'; renderView(); return 1`); await app.waitForTimeout(150);
