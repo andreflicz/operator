@@ -1100,7 +1100,9 @@ app.whenReady().then(() => {
 // reachable from outside your network, and the page only asks the app the few things below.
 const PHONE_FILE = path.join(DATA_DIR, 'phone.json');
 const esc = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-let phone = { on: false, code: '' }, phoneSrv = null, phoneSeen = 0, phoneIcon = null;
+let phone = { on: false, code: '' }, phoneSrv = null, phoneSeen = 0, phoneIcon = null, loginFails = { n: 0, at: 0 };
+function loginHash(pass, salt) { return require('crypto').scryptSync(String(pass), salt, 32).toString('hex'); }
+function loginCheck(pass, L) { try { const a = Buffer.from(loginHash(pass, L.salt), 'hex'), b = Buffer.from(L.hash, 'hex'); return a.length === b.length && require('crypto').timingSafeEqual(a, b); } catch (e) { return false; } }
 try { phone = Object.assign(phone, JSON.parse(fs.readFileSync(PHONE_FILE, 'utf8'))); } catch (e) {}
 function phoneSave() { try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(PHONE_FILE, JSON.stringify(phone), { mode: 0o600 }); } catch (e) {} }
 // Round 78: the home Wi-Fi address, never Tailscale's own (100.64–100.127 on a utun) or a VM bridge. Wi-Fi/Ethernet
@@ -1201,7 +1203,8 @@ function phoneStart() {
     }
     // ---- Round 94: watch an AI edit's preview on the phone. Only files inside an "Ai editing" folder. ----
     if (req.method === 'GET' && u.pathname === '/api/video') {
-      if (u.searchParams.get('c') !== phone.code) return send(401, { error: 'wrong code' });
+      const vc = String(u.searchParams.get('c') || ''), viaFunnel = !!req.headers['tailscale-funnel-request'];
+      if (!((vc === phone.code && !viaFunnel) || (phone.token && vc === phone.token))) return send(401, { error: 'wrong code' });
       const fp = String(u.searchParams.get('p') || '');
       if (!/\/Ai editing\//.test(fp) || !/\.mp4$/i.test(fp) || fp.includes('..') || !fs.existsSync(fp)) return send(404, { error: 'no video' });
       const size = fs.statSync(fp).size, rg = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');
@@ -1216,11 +1219,36 @@ function phoneStart() {
     if (!u.pathname.startsWith('/api/')) return send(404, { error: 'not found', hint: 'Operator serves / for the page and /t/<tag> for a tag.' });
     // what this build can do, so an error can explain itself instead of going quiet
     if (u.pathname === '/api/version') return send(200, { ok: true, app: app.getVersion(), tags: true, routes: ['state', 'lockin', 'lockout', 'break', 'ask', 'task', 'tag', 'tags', 'runtag', 'speak', 'today', 'meals', 'meal', 'weigh', 'quick', 'taskdone', 'standard', 'call', 'version'] });
+    // ---- Round 96.1: sign in with a username + password (so the one public link works anywhere) ----
+    // Through Tailscale Funnel every request comes from 127.0.0.1 with a Tailscale-Funnel-Request header: those
+    // need the long token a login gives; the 6-digit code only works on your own network / tailnet.
+    const funnel = !!req.headers['tailscale-funnel-request'];
+    if (req.method === 'POST' && u.pathname === '/api/login') {
+      if (loginFails.n >= 8 && Date.now() - loginFails.at < 15 * 60000) return send(429, { error: 'too many tries', hint: 'Wait 15 minutes.' });
+      let b = ''; req.on('data', (d) => { b += d; if (b.length > 4000) req.destroy(); });
+      req.on('end', () => {
+        let x = {}; try { x = JSON.parse(b || '{}'); } catch (e) {}
+        const L = phone.login || {};
+        if (!L.user || !L.hash) return send(403, { error: 'no login', hint: 'Set a username and password on the Mac: Settings → Your iPhone.' });
+        const ok = String(x.user || '').trim().toLowerCase() === L.user && loginCheck(String(x.pass || ''), L);
+        if (!ok) { loginFails = { n: loginFails.n + 1, at: Date.now() }; return send(401, { error: 'wrong login' }); }
+        loginFails = { n: 0, at: 0 };
+        if (!phone.token) { phone.token = require('crypto').randomBytes(24).toString('hex'); phoneSave(); }
+        send(200, { ok: true, token: phone.token });
+      });
+      return;
+    }
+    const given = String(req.headers['x-op-code'] || '');
+    if (phone.token && given === phone.token) { phoneSeen = Date.now(); return phoneApi(req, res, u, send); }
+    if (funnel) return send(401, { error: 'sign in', hint: 'Sign in with your username and password.' });
     // (six wrong codes from one address: it waits a minute)
     const f = fails[ip] || { n: 0, at: 0 };
     if (f.n >= 6 && Date.now() - f.at < 60000) return send(429, { error: 'too many tries', hint: 'Wait a minute, then try the code again.' });
     if (req.headers['x-op-code'] !== phone.code) { fails[ip] = { n: f.n + 1, at: Date.now() }; return send(401, { error: 'wrong code', hint: 'The code is in Settings → Connections & data → Your iPhone on the Mac.' }); }
     fails[ip] = { n: 0, at: 0 }; phoneSeen = Date.now();
+    return phoneApi(req, res, u, send);
+  });
+  function phoneApi(req, res, u, send) {
     let body = '';
     req.on('data', (c) => { body += c; if (body.length > 20000) req.destroy(); });
     req.on('end', async () => {
@@ -1264,11 +1292,32 @@ function phoneStart() {
       if (out && typeof out === 'object') { try { out.idle = require('electron').powerMonitor.getSystemIdleTime(); } catch (e) {} }
       send(200, { ok: out != null, out: out });
     });
-  });
+  }
   phoneSrv.on('error', (e) => log('phone server', e.message));
   phoneSrv.listen(8940, '0.0.0.0');
 }
 ipcMain.handle('phone:info', () => phoneInfo());
+ipcMain.handle('phone:login', (e, o) => {
+  const user = String(o && o.user || '').trim().toLowerCase(), pass = String(o && o.pass || '');
+  if (!user || pass.length < 8) return { ok: false, error: 'A username and a password of at least 8 characters.' };
+  const salt = require('crypto').randomBytes(16).toString('hex');
+  phone.login = { user, salt, hash: loginHash(pass, salt) }; phone.token = require('crypto').randomBytes(24).toString('hex'); phoneSave();
+  return { ok: true, user };
+});
+ipcMain.handle('phone:loginInfo', () => ({ user: phone.login && phone.login.user || '' }));
+// one link that works anywhere: Tailscale Funnel on the same https address (needs the login above)
+ipcMain.handle('phone:funnel', async (e, on) => {
+  if (on && !(phone.login && phone.login.hash)) return { ok: false, error: 'Set the username and password first.' };
+  const tries = ['/usr/local/bin/tailscale', '/opt/homebrew/bin/tailscale', '/Applications/Tailscale.app/Contents/MacOS/Tailscale'];
+  const bin = tries.find((f) => fs.existsSync(f)); if (!bin) return { ok: false, error: 'No Tailscale on this Mac.' };
+  return await new Promise((res) => {
+    require('child_process').execFile(bin, on ? ['funnel', '--bg', '8940'] : ['funnel', '--bg', '8940', 'off'], { timeout: 20000, encoding: 'utf8' }, (err, out, er) => {
+      const txt = String(out || '') + String(er || ''), url = (txt.match(/https:\/\/login\.tailscale\.com\/[^\s]+/) || [])[0];
+      if (url) return res({ ok: false, enable: url, error: 'Tailscale needs you to allow Funnel once for this Mac.' });
+      res(err ? { ok: false, error: txt.split('\n').filter(Boolean).slice(-1)[0] || err.message } : { ok: true, on: !!on, text: txt.slice(0, 400) });
+    });
+  });
+});
 ipcMain.handle('phone:set', (e, on) => { phone.on = !!on; if (on && !phone.code) phone.code = ''; phoneSave(); phoneStart(); return phoneInfo(); });
 ipcMain.handle('phone:newCode', () => { phone.code = ''; phoneSave(); phoneStart(); return phoneInfo(); });
 // ---- Round 70: away from home, and staying awake for a tap ----

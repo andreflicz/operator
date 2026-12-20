@@ -288,6 +288,9 @@
 
   /* ---- Round 96: Start tiles (Metro), sub-tabs at the bottom, splash, shooting purple ---- */
   #splash{ position:fixed; inset:0; z-index:99; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; background:var(--bg, #0d0f14); transition:opacity .45s, visibility .45s; }
+  #splash .spl-o{ width:84px; height:84px; border-radius:50%; background:radial-gradient(circle at 35% 30%, #fff 0%, #ffcf99 18%, #ff9b4a 45%, #5b1fd1 100%); box-shadow:0 0 60px rgba(255,170,90,.45); animation:splo 1.6s ease-in-out infinite; }
+  @keyframes splo{ 0%, 100%{ transform:scale(1); } 50%{ transform:scale(1.08); } }
+  #splash small{ font-size:13px; letter-spacing:.3em; text-transform:uppercase; color:var(--dim); margin-top:-8px; }
   #splash b{ font-size:40px; font-weight:800; letter-spacing:-.03em; } #splash b em{ font-style:normal; color:var(--gold); }
   #splash span{ width:120px; height:3px; border-radius:2px; background:rgba(255,255,255,.1); overflow:hidden; position:relative; }
   #splash span::after{ content:''; position:absolute; inset:0; width:40%; background:var(--gold); animation:spl 1s ease-in-out infinite; }
@@ -311,12 +314,48 @@
   .t-now.is-locked{ background:linear-gradient(135deg, #12b886, #087f5b); }
   body.shooting .t-now{ background:linear-gradient(135deg, #b14dff, #6a1fe0); }
   body.shooting #title{ color:#e2c6ff; }
+
+  /* ---- Round 97: the shoot guide ---- */
+  .gov div{ display:flex; gap:10px; padding:7px 0; border-bottom:1px solid var(--line); font-size:14px; } .gov div:last-child{ border-bottom:0; }
+  .gov span{ flex:none; width:96px; color:var(--dim); font-size:12.5px; } .gov b{ font-weight:600; }
+  .gv.rec{ border-color:rgba(126,240,192,.35); }
+  .gvh{ display:flex; gap:12px; align-items:flex-start; } .gvh em{ font-style:normal; flex:none; width:30px; height:30px; border-radius:50%; display:grid; place-items:center; background:var(--gold); color:#1a1206; font-weight:800; font-size:14px; }
+  .gvh b{ display:block; font-size:17px; } .gvh small{ display:block; color:var(--dim); font-size:12.5px; margin-top:2px; }
+  .ggoal{ margin:10px 0 0; color:var(--dim); font-size:14px; line-height:1.45; }
+  .gsc{ margin-top:12px; padding:12px 14px; border-radius:12px; background:rgba(255,255,255,.04); } .gsc summary{ font-weight:700; font-size:13px; color:var(--dim); text-transform:uppercase; letter-spacing:.08em; }
+  .gsc p{ margin:8px 0 0; font-size:16px; line-height:1.45; }
+  .gh{ margin:14px 0 4px; font-size:12px; font-weight:800; color:var(--dim); text-transform:uppercase; letter-spacing:.1em; }
+  .gli{ display:flex; align-items:center; gap:12px; padding:8px 0; font-size:15px; } .gli.done span{ color:var(--dim); text-decoration:line-through; }
+  .gck{ flex:none; width:28px; height:28px; border-radius:8px; border:1.5px solid var(--line); display:grid; place-items:center; font-size:15px; color:#06130d; }
+  .gck.on{ background:var(--green); border-color:var(--green); }
+  .gn{ margin:0; font-size:14px; line-height:1.45; white-space:pre-wrap; }
+  .chip.on{ background:rgba(126,240,192,.16); color:var(--green); }
+  .gedit{ background:linear-gradient(135deg, #8b3dff, #5b1fd1) !important; color:#fff !important; }
+  .gidea{ padding:8px 0; border-bottom:1px solid var(--line); font-size:15px; } .gidea small{ display:block; color:var(--dim); font-size:12px; }
+  .grem p{ margin:6px 0; color:var(--dim); font-size:14px; }
+
+  /* ---- Round 97: polish everywhere ---- */
+  .card{ border-radius:20px; background:linear-gradient(180deg, rgba(255,255,255,.055), rgba(255,255,255,.03)); box-shadow:0 1px 0 rgba(255,255,255,.04) inset, 0 10px 30px rgba(0,0,0,.25); }
+  .card h2{ letter-spacing:.12em; }
+  .go{ border-radius:14px; box-shadow:0 8px 24px rgba(255,184,107,.18); }
+  .chip{ border-radius:12px; }
+  section{ animation:secIn .28s ease; } @keyframes secIn{ from{ opacity:0; transform:translateY(6px); } to{ opacity:1; transform:none; } }
+  .top{ padding-top:max(14px, env(safe-area-inset-top)); }
+  #subSegs .seg{ background:rgba(255,255,255,.05); border-radius:12px; }
 </style></head>
 <body>
 
 <div id="gate" class="hide">
-  <div class="card" style="margin-top:22vh">
-    <h2>Pair this phone</h2>
+  <div class="card" style="margin-top:12vh">
+    <h2>Sign in</h2>
+    <form id="loginF" autocomplete="on" onsubmit="return false">
+      <input class="jcl" id="lgUser" name="username" autocomplete="username" autocapitalize="none" placeholder="Username">
+      <input class="jcl" id="lgPass" name="password" type="password" autocomplete="current-password" placeholder="Password">
+      <button class="go" id="lgGo" type="submit">Sign in</button>
+    </form>
+  </div>
+  <div class="card">
+    <h2>Or pair with the code</h2>
     <p style="margin:0 0 14px;color:var(--dim);font-size:14px">The six-digit code is on the Mac, in Settings &rarr; Connections &amp; data &rarr; Your iPhone.</p>
     <div class="pair"><input id="codeIn" inputmode="numeric" maxlength="6" placeholder="000000"><button id="codeGo">Pair</button></div>
   </div>
@@ -356,6 +395,7 @@
     <div class="hacts">
       <button class="big" id="lock">Lock in</button>
       <button class="chip" id="brk"><span>&#9749;</span><em id="brkT" style="font-style:normal">Break</em></button>
+      <button class="chip hide" id="brk5">+5 min</button><button class="chip hide" id="brk15">+15</button>
     </div>
     <div class="card nite" id="nite">
       <div class="nite-h"><div><small id="niteK">Alarm</small><b id="niteA">–</b></div><button class="chip" id="niteSet">Change</button></div>
@@ -531,7 +571,7 @@
   <button class="go big" id="wkGo">Log it</button>
 </div></div>
 <div id="subBar" class="hide"><button id="startB" aria-label="Start"><i></i><i></i><i></i><i></i></button><div id="subSegs"></div></div>
-<div id="splash"><b>Operator<em>.</em></b><span></span></div>
+<div id="splash"><i class="spl-o"></i><b>Operator<em>.</em></b><small>Lock in.</small><span></span></div>
 
 <script>
 (function(){
@@ -564,8 +604,10 @@
     $('live').className = 'dot bad';
   }
   var BOOTED = false;
-  function gate(on){ $('gate').classList.toggle('hide', !on); $('app').classList.toggle('hide', on); $('subBar').classList.toggle('hide', on); var sp = $('splash'); if(sp) sp.classList.add('gone'); if(!on && !BOOTED){ BOOTED = true; if(!window.__noStart) show('Start'); } }
-  setTimeout(function(){ var sp = $('splash'); if(sp) sp.classList.add('gone'); }, 2500);
+  var T0 = Date.now();
+  function splashOff(){ var sp = $('splash'); if(sp) setTimeout(function(){ sp.classList.add('gone'); }, Math.max(0, 1600 - (Date.now() - T0))); }
+  function gate(on){ $('gate').classList.toggle('hide', !on); $('app').classList.toggle('hide', on); $('subBar').classList.toggle('hide', on); splashOff(); if(!on && !BOOTED){ BOOTED = true; if(!window.__noStart) show('Start'); } }
+  setTimeout(splashOff, 3500);
 
   // ---- Op in his own voice: the Mac hands back the audio, the phone just plays it ----
   // iOS only lets a page play sound it was allowed to by a tap. So the first tap anywhere unlocks one audio player
@@ -626,6 +668,7 @@
     $('lock').textContent = locked ? 'Lock out' : 'Lock in';
     $('lock').classList.toggle('out', locked);
     $('brkT').textContent = onBreak ? 'End the break' : 'Break';
+    $('brk5').classList.toggle('hide', !onBreak); $('brk15').classList.toggle('hide', !onBreak);
     $('brk').classList.toggle('on', onBreak);
   }
   function nudges(list){
@@ -807,6 +850,36 @@
   }
   $('yJTypes').onclick = function(e){ var b = e.target.closest('[data-jt]'); if(!b) return; var id = b.getAttribute('data-jt'); JM.type = JM.type === id ? '' : id; paintJM(); };
 
+
+  // ---- Round 97: the shoot guide ----
+  function gTick(key, done){ return '<button class="gck'+(done ? ' on' : '')+'" data-gk="'+esc(key)+'">'+(done ? '&#10003;' : '')+'</button>'; }
+  function guideHtml(s){
+    var G = s.guide, sid = s.id, rec = G.videos.filter(function(v){ return v.rec; }).length;
+    var h = '<div class="shh"><b>'+esc(s.client)+'</b><em>'+(s.today ? 'Today' : esc(s.date))+' · '+rec+'/'+G.videos.length+' recorded</em></div>';
+    if(G.ov.length) h += '<div class="card gov">'+G.ov.map(function(o){ return '<div><span>'+esc(o.k)+'</span><b>'+esc(o.v)+'</b></div>'; }).join('')+'</div>';
+    G.videos.forEach(function(v, i){
+      var nd = v.shots.filter(function(x){ return x.done; }).length;
+      h += '<div class="card gv'+(v.rec ? ' rec' : '')+'"><div class="gvh"><em>'+(i + 1)+'</em><div><b>'+esc(v.title)+'</b><small>'+[v.type, v.len, v.on].filter(Boolean).map(esc).join(' · ')+'</small></div></div>'+
+        (v.goal ? '<p class="ggoal">'+esc(v.goal)+'</p>' : '')+
+        (v.script.length ? '<details class="gsc"'+(i === 0 ? ' open' : '')+'><summary>Script</summary>'+v.script.map(function(l){ return '<p>'+esc(l)+'</p>'; }).join('')+'</details>' : '')+
+        (v.shots.length ? '<div class="gh">Shots '+nd+'/'+v.shots.length+'</div>'+v.shots.map(function(x, k){ return '<div class="gli'+(x.done ? ' done' : '')+'">'+gTick(sid+'|v|'+v.id+'|'+k, x.done)+'<span>'+esc(x.t)+'</span></div>'; }).join('') : '')+
+        (v.notes ? '<div class="gh">Edit notes</div><p class="gn">'+esc(v.notes)+'</p>' : '')+
+        '<div class="row n2" style="margin-top:12px"><button class="chip'+(v.rec ? ' on' : '')+'" data-grec="'+v.id+'" data-sid="'+sid+'">'+(v.rec ? '&#10003; Recorded' : 'Recorded?')+'</button><button class="chip gedit" data-gedit="'+v.id+'" data-sid="'+sid+'">'+(v.job ? '&#10024; '+esc(v.job) : '&#10024; Edit with Op')+'</button></div></div>';
+    });
+    if(G.broll.length) h += '<div class="card"><h2>B-roll '+G.broll.filter(function(b){ return b.done; }).length+'/'+G.broll.length+'</h2>'+G.broll.map(function(b, k){ return '<div class="gli'+(b.done ? ' done' : '')+'">'+gTick(sid+'|b|'+k, b.done)+'<span>'+esc(b.t)+'</span></div>'; }).join('')+'</div>';
+    if(G.interview.length) h += '<div class="card"><h2>Interview</h2>'+G.interview.map(function(p, pi){ return '<div class="gh">'+esc(p.who)+'</div>'+p.qs.map(function(q, k){ return '<div class="gli'+(q.done ? ' done' : '')+'">'+gTick(sid+'|q|'+pi+'|'+k, q.done)+'<span>'+esc(q.t)+'</span></div>'; }).join(''); }).join('')+'</div>';
+    h += '<div class="card"><h2>Live ideas</h2>'+G.ideas.map(function(x){ return '<div class="gidea">'+esc(x.t)+'<small>'+esc(x.at)+'</small></div>'; }).join('')+'<textarea class="say" id="gdIdea" rows="2" placeholder="A video idea, a note for the edit…"></textarea><button class="go" id="gdIdeaGo" data-sid="'+sid+'">Add</button></div>';
+    if(G.reminders.length) h += '<div class="card grem"><h2>Reminders</h2>'+G.reminders.map(function(r){ return '<p>'+esc(r)+'</p>'; }).join('')+'</div>';
+    return h;
+  }
+  $('shBody').addEventListener('click', function(e){
+    var k = e.target.closest('[data-gk]'); if(k){ k.classList.toggle('on'); call('guideTick', {key:k.getAttribute('data-gk')}).then(paintShoot).catch(why); return; }
+    var r = e.target.closest('[data-grec]'); if(r){ call('guideRec', {shootId:r.getAttribute('data-sid'), vid:r.getAttribute('data-grec')}).then(paintShoot).catch(why); return; }
+    var ed = e.target.closest('[data-gedit]'); if(ed){ ed.disabled = true; call('guideEdit', {shootId:ed.getAttribute('data-sid'), vid:ed.getAttribute('data-gedit')}).then(function(h){ paintShoot(h); flash(h && h.queued ? 'Op’s editing “'+h.queued+'”.' : 'Sent to Op.'); }).catch(why); return; }
+    if(e.target.id === 'gdIdeaGo'){ var t = $('gdIdea').value.trim(); if(!t) return; call('guideIdea', {shootId:e.target.getAttribute('data-sid'), text:t}).then(function(h){ paintShoot(h); flash('Noted.'); }).catch(why); return; }
+    if(e.target.id === 'gdRead'){ var p = $('gdPaste').value.trim(); if(!p) return; e.target.disabled = true; e.target.textContent = 'Reading…'; call('guideRead', {shootId:e.target.getAttribute('data-sid'), text:p}).then(paintShoot).catch(why); return; }
+  });
+
   // ---- You: level, ratings, streaks, journal ----
   var YOU = {j:[], f:'all', open:{}};
   function loadYou(){
@@ -947,6 +1020,7 @@
   $('brk').onclick = function(){
     api('break', {min:S.onBreak ? 0 : 15}).then(function(j){ paint(j.out); }).catch(why);
   };
+  [5, 15].forEach(function(m){ $('brk'+m).onclick = function(){ call('breakAdd', {min:m}).then(function(o){ if(o) paint(o); flash('+'+m+' minutes on your break.'); }).catch(why); }; });
   function loadToday(){ api('today').then(function(j){ paintToday(j.out); }).catch(function(){}); }
   document.body.addEventListener('click', function(e){
     var q = e.target.closest('[data-quick]');
@@ -1024,6 +1098,17 @@
   };
 
   // ---- pairing ----
+  $('loginF').addEventListener('submit', function(e){
+    e.preventDefault();
+    var u = $('lgUser').value.trim(), pw = $('lgPass').value; if(!u || !pw) return;
+    $('lgGo').disabled = true;
+    fetch('/api/login', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({user:u, pass:pw})}).then(function(r){ return r.json().then(function(j){ return {s:r.status, j:j}; }); }).then(function(x){
+      $('lgGo').disabled = false;
+      if(x.s !== 200 || !x.j.token){ say(x.s === 429 ? 'Too many tries. Wait 15 minutes.' : x.j && x.j.error === 'no login' ? 'Set a username and password on the Mac first: Settings → Your iPhone.' : 'Wrong username or password.'); return; }
+      code = x.j.token; try{ localStorage.setItem('opCode', code); }catch(e){}
+      api('state').then(function(j){ gate(false); paint(j.out); loadToday(); loadDash(); }).catch(why);
+    }).catch(function(){ $('lgGo').disabled = false; say('Couldn’t reach the Mac.'); });
+  });
   $('codeGo').onclick = function(){
     code = $('codeIn').value.replace(/\D/g, '');
     if(code.length !== 6){ say('Six digits.'); return; }
@@ -1115,12 +1200,14 @@
     var plan = s.videos.filter(function(v){ return v.planned; }), extra = s.videos.filter(function(v){ return !v.planned; });
     var row = function(v){ return '<button class="shv'+(v.rec ? ' rec' : '')+'" data-shv="'+v.id+'"><i>'+(v.rec ? '&#10003;' : '')+'</i><span class="k">'+v.icon+'</span><span class="w"><b>'+esc(v.title)+'</b>'+(v.note || v.review ? '<small>'+(v.review ? '<span class="rv">Needs a look · </span>' : '')+esc(v.note)+'</small>' : '')+'</span><em>'+(v.rec ? esc(v.rec) : '')+'</em></button>'; };
     var recN = s.videos.filter(function(v){ return v.rec; }).length;
+    if(s.guide){ $('shBody').innerHTML = guideHtml(s); return; }
     $('shBody').innerHTML =
       '<div class="shh"><b>'+esc(s.client)+'</b><em>'+(s.today ? 'Today' : esc(s.date))+' · '+recN+' recorded</em></div>'+
       '<button class="plus" id="shPlus">+ Just recorded</button>'+
       (plan.length ? '<div class="card"><h2>Planned · tap when you get it</h2><div>'+plan.map(row).join('')+'</div></div>' : '')+
       (extra.length ? '<div class="card"><h2>Also recorded</h2><div>'+extra.map(row).join('')+'</div></div>' : '')+
       '<button class="chip" id="shPlan" style="width:100%;margin-bottom:12px">&#128203; Plan a video for this shoot</button>'+
+      '<div class="card"><h2>The shoot doc</h2><textarea class="say" id="gdPaste" rows="4" placeholder="Paste the shoot doc (shot list, scripts…)"></textarea><button class="go" id="gdRead" data-sid="'+s.id+'">Use it</button></div>'+
       '<div class="card"><h2>Notes for the edit</h2><textarea class="say" id="shNotes" rows="3" placeholder="The story, what to cut, what to look at…">'+esc(s.notes)+'</textarea><button class="go" id="shNotesGo">Save notes</button></div>';
   }
   function shSheet(mode, v){
