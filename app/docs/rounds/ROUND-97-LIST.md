@@ -21,3 +21,7 @@ r97-test (10). Note: r94-test and r95-test crash on the 4.28.0 base too (they op
 ## 4.29.1
 - Content tabs: clicks always landed on Studio (tabs carried data-tab, the action read data-id). Fixed in r95c + click test.
 - "Set up the editor" showed even with ffmpeg installed: Content never asked the Mac. r95ToolsHtml now checks first (r97). Test added.
+
+## 4.29.2
+- Calendar routine: Workout is a real row like the meals (time, days, its own switch) instead of the odd button under the card; Workout shows on Calendar → Day / Schedule.
+- Breakfast (yellow 🍳), Lunch (green 🥗), Dinner (coral 🍝), Workout (blue 🏋️) each have their own colour + icon on the day and in the Routine card. Day blocks use k = breakfast/lunch/dinner/workout (src 'meal'/'workout'); r87 test updated.

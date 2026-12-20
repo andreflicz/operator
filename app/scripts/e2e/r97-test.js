@@ -57,6 +57,8 @@ const FILE = path.join(OUT, 'r97.html'); instrument(process.argv[2] || 'dist/com
   const pt = await ev(`const G = r90Find(R97.sel).guide; return {b:G.broll[0].done, idea:G.ideas.map(x => x.t).join('|')};`);
   check('phone: tick B-roll, add a live idea (lands on the Mac)', pt.b && /Checkout line timelapse/.test(pt.idea), pt);
   const ba = await ev(`state.focus.activeSession = {startedAt:Date.now() - 3600000, onBreak:true, breakEndsAt:Date.now() + 5*60000}; return 1`);
+  const cal = await ev(`const M = r87Meals(); M.lunch.on = true; M.lunch.days = [0,1,2,3,4,5,6]; const o = r96Workout(); o.on = true; o.days = [0,1,2,3,4,5,6]; ui.view='calendar'; renderView(); const B = r85DayBlocks(todayStr()); return {kinds:B.filter(b => b.src==='meal' || b.src==='workout').map(b => b.k).join(), row:!!document.querySelector('.r97-wk .cx-switch'), old:!!document.querySelector('.r96-cx'), colors:new Set([R85_KINDS.lunch.c, R85_KINDS.workout.c, R85_KINDS.dinner.c, R85_KINDS.breakfast.c]).size};`);
+  check('Calendar: Workout is a routine row like the meals and on the day; meals + workout each their own colour', /lunch/.test(cal.kinds) && /workout/.test(cal.kinds) && cal.row && !cal.old && cal.colors===4, cal);
   check('no page errors (Mac + phone)', !errs.length && !perr.length, {errs, perr});
   await b.close(); report('Round 97');
 })();

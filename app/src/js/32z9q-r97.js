@@ -205,3 +205,28 @@ r95ToolsHtml = (function(base){
     return base.apply(this, arguments);
   };
 })(r95ToolsHtml);
+
+// ---- the routine on the calendar: every piece its own colour + icon, Workout on the day, Workout a real row ----
+const R97_RK = {breakfast:{c:'#ffd166', i:'&#127859;'}, lunch:{c:'#7ee08a', i:'&#129367;'}, dinner:{c:'#ff8f6b', i:'&#127837;'}, workout:{c:'#6bc5ff', i:'&#127947;&#65039;'}};
+Object.keys(R97_RK).forEach(function(k){ R85_KINDS[k] = R97_RK[k]; });
+r85DayBlocks = (function(base){
+  return function(date){
+    const L = base.apply(this, arguments);
+    L.forEach(function(b){ if(b.src==='meal' && R97_RK[b.id]) b.k = b.id; });
+    const o = r96Workout(), dow = Number(r85Dow(date)), s = r85Min(o.time);
+    if(o.on && s!=null && arr(o.days).map(Number).indexOf(dow) >= 0) L.push({k:'workout', title:'Workout', s:s, e:s + (Number(o.min) || 60), src:'workout', id:'workout'});
+    return L.sort(function(a, b){ return a.s - b.s || b.e - a.e; });
+  };
+})(r85DayBlocks);
+cxAlarmsBodyHtml = (function(base){
+  return function(){
+    let h = base.apply(this, arguments).replace(/<button class="r96-cx"[\s\S]*?<\/button>/, '');
+    const o = r96Workout();
+    const row = '<div class="cx-al is-other r87-al r97-wk'+(o.on ? '' : ' is-off')+'"><span class="cx-al-i">&#127947;&#65039;</span><button class="cx-al-main" data-action="openAlarmSheet"><small>Workout</small><b>'+escapeHtml(fmt12Hour(o.time))+'</b><span>'+escapeHtml(r96DaysLabel(o.days))+'</span></button>'+
+      cxSwitch(o.on, 'r97WorkOn', 'Workout')+'</div>';
+    // each row wears its own colour
+    h = h.replace(/<div class="cx-al is-other r87-al([^"]*)"><span class="cx-al-i">[\s\S]*?data-id="(breakfast|lunch|dinner)"/g, function(m, cls, id){ return m.replace('<div class="cx-al', '<div style="--rc:'+R97_RK[id].c+'" class="cx-al r97-rc'); });
+    return h.replace(/<\/div>$/, function(){ return row.replace('<div class="cx-al', '<div style="--rc:'+R97_RK.workout.c+'" class="cx-al r97-rc')+'</div>'; });
+  };
+})(cxAlarmsBodyHtml);
+ACTIONS.r97WorkOn = function(){ const o = r96Workout(); o.on = !o.on; persist('focus'); playTick(); renderView(); };

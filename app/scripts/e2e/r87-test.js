@@ -33,9 +33,9 @@ const d = (n) => { const x = new Date(); x.setDate(x.getDate()+n); return x.toIS
   check('…a routine “Dinner” became the Dinner alarm; no Lunch preset in the routine (no doubles)', ml.dinner.on && ml.dinner.time==='19:30' && ml.routine.indexOf('Dinner') < 0 && ml.presets.indexOf('Lunch') < 0, ml);
   const mc = await ev(`ui.view='calendar'; ui.r85CalMode='month'; renderView(); const al = [...document.querySelectorAll('.r87-al small')].map(x=>x.textContent); ACTIONS.r87MealOn(null, null, 'breakfast'); const on = r87Meals().breakfast.on; ACTIONS.r87MealOpen(null, null, 'breakfast'); const sheet = !!document.querySelector('[data-r87-meal="time:breakfast"]'); addSheetClose('r87MealSheet');
     const ws = workSetupHtml(); return {al, on, sheet, workHasLunch:/data-work="lunch"/.test(ws), moved:/Lunch is its own alarm/.test(ws)};`);
-  check('Calendar → Alarms shows Breakfast, Lunch, Dinner, each with a switch and its own setup', mc.al.join(',')==='Breakfast,Lunch,Dinner' && mc.on && mc.sheet, mc);
+  check('Calendar → Alarms shows Breakfast, Lunch, Dinner, each with a switch and its own setup', /^Breakfast,Lunch,Dinner(,Workout)?$/.test(mc.al.join(',')) && mc.on && mc.sheet, mc);
   check('Work hours no longer set a lunch', !mc.workHasLunch && mc.moved, mc);
-  const md = await ev(`const b = r85DayBlocks(todayStr()).filter(x=>x.k==='meal').map(x=>x.title); const now = new Date(); const hm = String(now.getHours()).padStart(2, '0')+':'+String(now.getMinutes()).padStart(2, '0'); const M = r87Meals(); M.breakfast.time = hm; M.breakfast.days = [0, 1, 2, 3, 4, 5, 6]; return {b, ph:typeof r87MealNow==='function' && !!r87MealNow()};`);
+  const md = await ev(`const b = r85DayBlocks(todayStr()).filter(x=>x.src==='meal').map(x=>x.title); const now = new Date(); const hm = String(now.getHours()).padStart(2, '0')+':'+String(now.getMinutes()).padStart(2, '0'); const M = r87Meals(); M.breakfast.time = hm; M.breakfast.days = [0, 1, 2, 3, 4, 5, 6]; return {b, ph:typeof r87MealNow==='function' && !!r87MealNow()};`);
   check('meals are on the day (Schedule and Calendar → Day), and Op leaves you alone while you eat', md.b.indexOf('Lunch') >= 0 && md.b.indexOf('Breakfast') >= 0 && md.ph, md);
 
   // Schedule

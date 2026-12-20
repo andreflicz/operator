@@ -13223,3 +13223,6 @@ span.r92-ck{ cursor:default; border-style:dotted; }
 .r97-rem p{ margin:0; font-size:13px; color:var(--text-dim); }
 .r97-all summary{ cursor:pointer; color:var(--text-dim); font-size:13px; font-weight:600; padding:8px 0; }
 .r97-ta{ width:100%; box-sizing:border-box; font:13px/1.55 ui-monospace, Menlo, monospace; resize:vertical; }
+.cx-al.r97-rc{ border-color:color-mix(in srgb, var(--rc) 38%, transparent); background:linear-gradient(135deg, color-mix(in srgb, var(--rc) 9%, transparent), transparent 70%); }
+.cx-al.r97-rc.is-off{ border-color:rgba(var(--ink), .08); background:none; }
+.cx-al.r97-rc .cx-switch.is-on{ background:var(--rc); border-color:var(--rc); }
