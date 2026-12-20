@@ -643,6 +643,96 @@ ipcMain.handle('ed:findAudio', () => {
   // (a folder whose parent is already listed and named for sound counts with it)
   return hits.sort((a, b) => (b.named - a.named) || (b.count - a.count)).slice(0, 20);
 });
+
+// ---------- Round 99: Op's AI through Claude Code, on the user's Claude plan (not API credits) ----------
+let CC_BIN = null, CC_PATH = null;
+function ccEnvPath() {
+  if (CC_PATH) return CC_PATH;
+  try { CC_PATH = execFileSync('/bin/zsh', ['-ilc', 'printf %s "$PATH"'], { timeout: 8000, encoding: 'utf8' }).trim().split('\n').pop(); } catch (e) {}
+  if (!CC_PATH) CC_PATH = [process.env.PATH, '/opt/homebrew/bin', '/usr/local/bin', path.join(HOME, '.local', 'bin')].filter(Boolean).join(':');
+  return CC_PATH;
+}
+function ccFind() {
+  if (CC_BIN) { try { fs.accessSync(CC_BIN, fs.constants.X_OK); return CC_BIN; } catch (e) { CC_BIN = null; } }
+  const L = [path.join(HOME, '.claude', 'local', 'claude'), path.join(HOME, '.local', 'bin', 'claude'), '/opt/homebrew/bin/claude', '/usr/local/bin/claude', path.join(HOME, '.npm-global', 'bin', 'claude'), path.join(HOME, '.bun', 'bin', 'claude')];
+  for (const f of L) { try { fs.accessSync(f, fs.constants.X_OK); return (CC_BIN = f); } catch (e) {} }
+  try { const out = execFileSync('/bin/zsh', ['-ilc', 'command -v claude'], { timeout: 8000, encoding: 'utf8' }).trim().split('\n').pop(); if (out && out.startsWith('/') && fs.existsSync(out)) return (CC_BIN = out); } catch (e) {}
+  return null;
+}
+function ccModel(m) { m = String(m || ''); return /opus/.test(m) ? 'opus' : /haiku/.test(m) ? 'haiku' : /fable/.test(m) ? 'fable' : 'sonnet'; }
+function ccExec(prompt, sys, o) {
+  o = o || {};
+  return new Promise((res) => {
+    const bin = ccFind(); if (!bin) return res({ ok: false, notFound: true, error: 'Claude Code isn’t installed on this Mac.' });
+    const dir = o.dir || fs.mkdtempSync(path.join(os.tmpdir(), 'op-cc-'));
+    const sf = path.join(dir, 'system.txt'); fs.writeFileSync(sf, sys || '');
+    const args = ['-p', '--output-format', 'json', '--model', ccModel(o.model), '--system-prompt-file', sf, '--tools', (o.tools || []).join(','), '--no-session-persistence', '--strict-mcp-config', '--max-turns', String(o.turns || 1)];
+    let out = '', err = '', done = false;
+    const p = spawn(bin, args, { cwd: dir, env: Object.assign({}, process.env, { PATH: ccEnvPath() }), stdio: ['pipe', 'pipe', 'pipe'] });
+    const t = setTimeout(() => { if (!done) { try { p.kill('SIGKILL'); } catch (e) {} } }, o.timeout || 600000);
+    p.stdout.on('data', (d) => { out += d; }); p.stderr.on('data', (d) => { err += d; if (err.length > 20000) err = err.slice(-20000); });
+    p.on('error', (e) => { done = true; clearTimeout(t); res({ ok: false, error: String(e && e.message || e) }); });
+    p.on('close', (code) => {
+      done = true; clearTimeout(t);
+      if (!o.keep) { try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) {} }
+      let j = null; try { j = JSON.parse(out.trim().split('\n').filter(Boolean).pop()); } catch (e) {}
+      if (!j) return res({ ok: false, error: (err || out || 'Claude Code stopped (code ' + code + ')').trim().slice(-600) });
+      if (j.is_error || j.subtype !== 'success') return res({ ok: false, error: String(j.result || j.error || j.subtype || 'error').slice(0, 600), j });
+      res({ ok: true, text: String(j.result || ''), usage: j.usage || null, cost: j.total_cost_usd || 0 });
+    });
+    p.stdin.end(prompt);
+  });
+}
+// an Anthropic Messages request → one Claude Code run. Pictures and PDFs become files it reads; tools are called by
+// answering with <tool_calls>[…]</tool_calls>, turned back into tool_use blocks so the app's tool loops work unchanged.
+async function ccMessages(req) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'op-cc-')); let nf = 0;
+  const file = (src, ext) => { const f = 'file-' + (++nf) + '.' + ext; fs.writeFileSync(path.join(dir, f), Buffer.from(String(src.data || ''), 'base64')); return f; };
+  const block = (b) => {
+    if (!b) return '';
+    if (typeof b === 'string') return b;
+    if (b.type === 'text') return b.text || '';
+    if (b.type === 'image' && b.source && b.source.type === 'base64') { const f = file(b.source, /png/.test(b.source.media_type) ? 'png' : /webp/.test(b.source.media_type) ? 'webp' : /gif/.test(b.source.media_type) ? 'gif' : 'jpg'); return '[picture: ./' + f + ' (open it with Read to see it)]'; }
+    if (b.type === 'document' && b.source && b.source.type === 'base64') { const f = file(b.source, /pdf/.test(b.source.media_type) ? 'pdf' : 'txt'); return '[document: ./' + f + ' (open it with Read)]'; }
+    if (b.type === 'document' && b.source && b.source.type === 'text') return String(b.source.data || '');
+    if (b.type === 'tool_use') return '<tool_calls>' + JSON.stringify([{ id: b.id, name: b.name, input: b.input }]) + '</tool_calls>';
+    if (b.type === 'tool_result') { const c = typeof b.content === 'string' ? b.content : (b.content || []).map(block).join('\n'); return '<tool_result id="' + b.tool_use_id + '"' + (b.is_error ? ' error="true"' : '') + '>\n' + c + '\n</tool_result>'; }
+    if (b.type === 'server_tool_use' || b.type === 'web_search_tool_result') return '';
+    return '';
+  };
+  const content = (c) => typeof c === 'string' ? c : (c || []).map(block).filter(Boolean).join('\n');
+  const tools = (req.tools || []).filter((t) => t && t.name && t.input_schema), web = (req.tools || []).some((t) => t && /web_search|web_fetch/.test(String(t.type || '')));
+  let sys = typeof req.system === 'string' ? req.system : (req.system || []).map(block).join('\n\n');
+  if (tools.length) sys += '\n\n# Tools\nYou can use these tools. To call tools, end your answer with exactly one block:\n<tool_calls>[{"name":"tool_name","input":{…}}]</tool_calls>\n(several calls in the array run together; any text before the block is shown as what you say). You get the results in the next message as <tool_result> blocks. When you need no tool, just answer.\n' + tools.map((t) => '## ' + t.name + '\n' + (t.description || '') + '\nInput (JSON Schema): ' + JSON.stringify(t.input_schema)).join('\n\n');
+  if (web) sys += '\n\nYou can search the web with your WebSearch and WebFetch tools when it helps.';
+  sys += '\n\nFiles mentioned as ./file-N are in your working folder; open pictures and documents with the Read tool when you need to see them.';
+  const msgs = req.messages || [];
+  const prompt = msgs.length === 1 && msgs[0].role === 'user' ? content(msgs[0].content)
+    : '<conversation>\n' + msgs.map((m) => '<' + (m.role === 'assistant' ? 'assistant' : 'user') + '>\n' + content(m.content) + '\n</' + (m.role === 'assistant' ? 'assistant' : 'user') + '>').join('\n') + '\n</conversation>\n\nYou are the assistant. Write your next turn (reply to the last user message) — only the new turn, no tags around it.';
+  const r = await ccExec(prompt, sys, { dir, model: req.model, tools: ['Read'].concat(web ? ['WebSearch', 'WebFetch'] : []), turns: 2 + nf + (web ? 8 : 0), timeout: req.timeout_ms || 600000 });
+  if (!r.ok) return { ok: false, status: r.notFound ? 503 : 500, cc: true, j: { error: { type: r.notFound ? 'cc_missing' : 'cc_error', message: r.error } } };
+  let text = r.text, calls = [];
+  const m = text.match(/<tool_calls>\s*([\s\S]*?)\s*<\/tool_calls>/);
+  if (m) { try { const L = JSON.parse(m[1]); calls = (Array.isArray(L) ? L : [L]).filter((c) => c && c.name); text = text.slice(0, m.index).trim(); } catch (e) {} }
+  const blocks = []; if (text) blocks.push({ type: 'text', text });
+  calls.forEach((c, i) => blocks.push({ type: 'tool_use', id: 'cc_' + Date.now().toString(36) + '_' + i, name: c.name, input: c.input || {} }));
+  if (!blocks.length) blocks.push({ type: 'text', text: '' });
+  const u = r.usage || {};
+  return { ok: true, status: 200, cc: true, j: { content: blocks, stop_reason: calls.length ? 'tool_use' : 'end_turn', usage: { input_tokens: u.input_tokens || 0, output_tokens: u.output_tokens || 0 }, cost: r.cost } };
+}
+ipcMain.handle('cc:status', () => { const b = ccFind(); let v = ''; if (b) { try { v = execFileSync(b, ['--version'], { timeout: 15000, encoding: 'utf8', env: Object.assign({}, process.env, { PATH: ccEnvPath() }) }).trim(); } catch (e) {} } return { found: !!b, path: b || '', version: v }; });
+ipcMain.handle('cc:call', (e, req) => ccMessages(req || {}).catch((x) => ({ ok: false, status: 500, cc: true, j: { error: { message: String(x && x.message || x) } } })));
+ipcMain.handle('cc:test', async () => { const r = await ccExec('Reply with exactly: OK', 'Answer briefly.', { timeout: 90000 }); return r; });
+// ---------- Round 99: teleprompter text out: save to Downloads + the macOS share menu (AirDrop) ----------
+ipcMain.handle('tp:share', (e, o) => {
+  try {
+    const name = String(o && o.name || 'Teleprompter').replace(/[^\w .-]+/g, '').trim() || 'Teleprompter';
+    const f = path.join(HOME, 'Downloads', name + '.txt'); fs.writeFileSync(f, String(o && o.text || ''));
+    if (o && o.share && win && !win.isDestroyed()) { try { const { ShareMenu } = require('electron'); new ShareMenu({ filePaths: [f] }).popup({ window: win }); } catch (x) { shell.showItemInFolder(f); } }
+    else shell.showItemInFolder(f);
+    return { ok: true, path: f };
+  } catch (x) { return { ok: false, error: String(x && x.message || x) }; }
+});
 // Round 98: Assets — count what a linked folder holds, by kind
 const R98_EXT = { sfx: /\.(wav|mp3|aiff?|m4a|flac|ogg|caf)$/i, music: /\.(wav|mp3|aiff?|m4a|flac|ogg|caf)$/i, gfx: /\.(png|jpe?g|svg|psd|ai|gif|webp|mov|mp4|webm|aep|mogrt)$/i, lut: /\.(cube|3dl|look|lut|xmp)$/i, font: /\.(ttf|otf|woff2?|ttc)$/i };
 ipcMain.handle('ed:assetScan', (e, o) => {
@@ -1210,6 +1300,16 @@ function phoneStart() {
       if (!phoneIcon.length) return send(404, { error: 'no icon' });
       res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'max-age=86400' });
       return res.end(phoneIcon);
+    }
+    // ---- Round 99: a shoot's teleprompter scripts as plain text (for teleprompter apps that import a link) ----
+    if (req.method === 'GET' && u.pathname.startsWith('/tp/')) {
+      const p = u.pathname.split('/').filter(Boolean), tk = decodeURIComponent(p[1] || ''), viaFunnel = !!req.headers['tailscale-funnel-request'];
+      if (!((tk === phone.code && !viaFunnel) || (phone.token && tk === phone.token))) return send(401, { error: 'wrong code' });
+      const sid = String(p[2] || '').replace(/\.txt$/, ''), vid = String(p[3] || '').replace(/\.txt$/, '');
+      return run('typeof r99TeleText==="function" ? r99TeleText(' + JSON.stringify(sid) + ', ' + JSON.stringify(vid) + ') : ""').then((t) => {
+        if (!t) return send(404, { error: 'no scripts' });
+        res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(String(t));
+      });
     }
     // ---- Round 94: watch an AI edit's preview on the phone. Only files inside an "Ai editing" folder. ----
     if (req.method === 'GET' && u.pathname === '/api/video') {

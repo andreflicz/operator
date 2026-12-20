@@ -1,0 +1,7 @@
+# Round 99 — Operator 4.31.0
+
+- **AI through Claude Code** (user's Claude plan, not API credits). main.js `ccMessages`: an Anthropic Messages request → one `claude -p --output-format json --system-prompt-file … --tools Read[,WebSearch,WebFetch] --no-session-persistence --strict-mcp-config`. Pictures/PDFs → files Claude reads; tools emulated with `<tool_calls>[…]</tool_calls>` and turned back into tool_use blocks, so Op, the editor agent, Teach, Make chat and doc reading all work unchanged. Finds `claude` in the usual places or via a login shell; PATH from the login shell. Settings → Op: "Your Claude plan / API key" (`state.settings.aiVia`), status + Test it. No silent fallback to the API. Untested against a real Claude Code (no Mac here); tested with a stand-in binary.
+- **Shoot docs in any layout** (Andre's Vigan PDF): Op returns structured JSON. Videos now carry section, tell, prompts [{t, x, done}], before, links. Tick each question (key sid|p|vid|i). "Edit the doc" text keeps them (Section/Tell him/Prompts "q || x"/Before you roll/Links). Header counts Questions.
+- **Teleprompter:** Mac sheet (all scripts or one: Copy / Save to Downloads / AirDrop via ShareMenu). Phone: Share (file → AirDrop / teleprompter app) + Copy the link (`/tp/<code-or-token>/<shoot>[/<video>].txt` on the phone server).
+- **Phone Shoot:** client tabs open that client's real shoot (next one, else latest in 14 days) and show its date; no editor buttons; Reference shown; sections, tell lines, questions, before-you-roll, links; friendly dates.
+- Tests: r99-test (15).
