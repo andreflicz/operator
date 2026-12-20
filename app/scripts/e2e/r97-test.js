@@ -10,7 +10,7 @@ const FILE = path.join(OUT, 'r97.html'); instrument(process.argv[2] || 'dist/com
   await app.waitForTimeout(1800);
   const doc = fs.readFileSync(path.join(__dirname, 'r97-sample.txt'), 'utf8');
   await ev(`document.querySelectorAll('.as-ov').forEach(o=>o.classList.add('hidden')); window.operatorApp = Object.assign(window.operatorApp || {}, {edStatus: async () => ({ready:false})}); const s = r90Shoot(state.business.clients[0].id, todayStr(), true); R97.sel = s.id; ui.view='content'; ui.ctTab='shoot'; renderView(); return 1`);
-  const tabs = await ev(`return Array.from(document.querySelectorAll('#viewRoot .tabs > .tab')).map(x => x.textContent.trim());`);
+  const tabs = await ev(`return Array.from(document.querySelectorAll('#viewRoot .tabs > .tab')).map(x => x.textContent.trim());`); // (+ Assets since R98)
   check('Content shows every tab (you can leave Studio)', ['Shoot', 'Studio', 'Post', 'Algorithm'].every(t => tabs.some(x => x.indexOf(t)===0)), tabs);
   for (const [t, id] of [['Post', 'post'], ['Algorithm', 'algo'], ['Studio', 'studio'], ['Shoot', 'shoot']]) { await app.locator('#viewRoot .tabs > .tab', {hasText:t}).first().click(); await app.waitForTimeout(250); const now = await ev(`return ui.ctTab;`); check('Content: clicking '+t+' opens '+t, now===id, now); }
   const eng = await ev(`R91.ready = null; window.operatorApp.edStatus = async () => ({ready:true}); ui.ctTab='studio'; ui.r94Seg='make'; renderView(); return !!document.querySelector('[data-action="r91GetEngine"]');`); await app.waitForTimeout(300);
@@ -24,10 +24,11 @@ const FILE = path.join(OUT, 'r97.html'); instrument(process.argv[2] || 'dist/com
   await app.screenshot({path:path.join(OUT, 'r97-guide.png')});
   const sid = await ev(`return R97.sel;`), vid = await ev(`return r90Find(R97.sel).guide.videos[0].id;`);
   await app.click(`[data-action="r97Tick"][data-id="${sid}|v|${vid}|1"]`); await app.click(`[data-action="r97Rec"][data-id="${sid}|${vid}"]`);
+  await ev(`ui.r98L = 'ideas'; renderView(); return 1`); await app.waitForTimeout(150);
   await app.fill('#r97Idea', 'Do a cart race reel'); await app.click('[data-action="r97Idea"]'); await app.waitForTimeout(200);
   const t = await ev(`const s = r90Find(R97.sel), v = s.guide.videos[0]; return {shot:v.shots[1].done, rec:v.rec, r90:!!s.videos.find(x => x.id===v.r90Id).rec, idea:s.guide.ideas[0] && s.guide.ideas[0].t};`);
   check('Tick shots, mark a video recorded (it’s in the edit queue too), add a live idea', t.shot && t.rec && t.r90 && t.idea==='Do a cart race reel', t);
-  await app.click(`[data-action="r97Edit"][data-id="${sid}|${vid}"]`); await app.waitForTimeout(300);
+  await ev(`r97DoEdit(${JSON.stringify(sid)}, ${JSON.stringify(vid)}); return 1`); await app.waitForTimeout(300);
   const j = await ev(`const J = r94S().jobs[r94S().jobs.length - 1]; return {title:J.title, len:J.len, find:J.find, script:/Welcome to Nepperhan Ave/.test(J.brief) && /Edit notes: small text/.test(J.brief), st:J.status, link:r90Find(R97.sel).guide.videos[0].job===J.id};`);
   check('“Edit with Op”: the video goes to the AI editor with its script + notes as the brief, length, and this shoot’s footage', j.title==='Holiday flowers hype' && j.len===15 && /Key Food/.test(j.find) && j.script && !!j.st && j.link, j);
   const txt = await ev(`return r97Text(r90Find(R97.sel).guide);`);
@@ -49,7 +50,7 @@ const FILE = path.join(OUT, 'r97.html'); instrument(process.argv[2] || 'dist/com
   check('phone: splash first, then the tiles; purple while shooting; a username + password sign-in the iPhone can save', st.start && st.purple && st.splash && st.login, st);
   await p.screenshot({path:path.join(OUT, 'phone-r97-start.png')});
   await p.evaluate(() => window.__go('Shoot')); await p.waitForTimeout(800);
-  const pg = await p.evaluate(() => ({vids:document.querySelectorAll('#shBody .gv').length, ticks:document.querySelectorAll('#shBody [data-gk]').length, script:/Welcome to Nepperhan Ave/.test(document.getElementById('shBody').textContent)}));
+  const pg = await p.evaluate(() => ({noEdit:!document.querySelector('[data-gedit]'), vids:document.querySelectorAll('#shBody .gv').length, ticks:document.querySelectorAll('#shBody [data-gk]').length, script:/Welcome to Nepperhan Ave/.test(document.getElementById('shBody').textContent)}));
   check('phone Content → Shoot: the guide (videos, script, shots, B-roll, interview)', pg.vids===2 && pg.ticks >= 8 && pg.script, pg);
   await p.screenshot({path:path.join(OUT, 'phone-r97-guide.png'), fullPage:true});
   await p.click('#shBody [data-gk$="|b|0"]'); await p.waitForTimeout(500);

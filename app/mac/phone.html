@@ -342,6 +342,9 @@
   section{ animation:secIn .28s ease; } @keyframes secIn{ from{ opacity:0; transform:translateY(6px); } to{ opacity:1; transform:none; } }
   .top{ padding-top:max(14px, env(safe-area-inset-top)); }
   #subSegs .seg{ background:rgba(255,255,255,.05); border-radius:12px; }
+
+  /* ---- Round 98 ---- */
+  .grecb{ width:100%; margin-top:12px; } .gjob{ margin-top:10px; color:#c58fff; font-size:13px; font-weight:700; }
 </style></head>
 <body>
 
@@ -864,7 +867,7 @@
         (v.script.length ? '<details class="gsc"'+(i === 0 ? ' open' : '')+'><summary>Script</summary>'+v.script.map(function(l){ return '<p>'+esc(l)+'</p>'; }).join('')+'</details>' : '')+
         (v.shots.length ? '<div class="gh">Shots '+nd+'/'+v.shots.length+'</div>'+v.shots.map(function(x, k){ return '<div class="gli'+(x.done ? ' done' : '')+'">'+gTick(sid+'|v|'+v.id+'|'+k, x.done)+'<span>'+esc(x.t)+'</span></div>'; }).join('') : '')+
         (v.notes ? '<div class="gh">Edit notes</div><p class="gn">'+esc(v.notes)+'</p>' : '')+
-        '<div class="row n2" style="margin-top:12px"><button class="chip'+(v.rec ? ' on' : '')+'" data-grec="'+v.id+'" data-sid="'+sid+'">'+(v.rec ? '&#10003; Recorded' : 'Recorded?')+'</button><button class="chip gedit" data-gedit="'+v.id+'" data-sid="'+sid+'">'+(v.job ? '&#10024; '+esc(v.job) : '&#10024; Edit with Op')+'</button></div></div>';
+        (v.job ? '<div class="gjob">&#10024; '+esc(v.job)+'</div>' : '')+'<button class="chip grecb'+(v.rec ? ' on' : '')+'" data-grec="'+v.id+'" data-sid="'+sid+'">'+(v.rec ? '&#10003; Recorded' : 'Mark recorded')+'</button></div>';
     });
     if(G.broll.length) h += '<div class="card"><h2>B-roll '+G.broll.filter(function(b){ return b.done; }).length+'/'+G.broll.length+'</h2>'+G.broll.map(function(b, k){ return '<div class="gli'+(b.done ? ' done' : '')+'">'+gTick(sid+'|b|'+k, b.done)+'<span>'+esc(b.t)+'</span></div>'; }).join('')+'</div>';
     if(G.interview.length) h += '<div class="card"><h2>Interview</h2>'+G.interview.map(function(p, pi){ return '<div class="gh">'+esc(p.who)+'</div>'+p.qs.map(function(q, k){ return '<div class="gli'+(q.done ? ' done' : '')+'">'+gTick(sid+'|q|'+pi+'|'+k, q.done)+'<span>'+esc(q.t)+'</span></div>'; }).join(''); }).join('')+'</div>';

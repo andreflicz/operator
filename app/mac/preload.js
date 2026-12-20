@@ -72,6 +72,7 @@ contextBridge.exposeInMainWorld('operatorApp', {
   edTranscribe: (o) => ipcRenderer.invoke('ed:transcribe', o),
   edFindAudio: () => ipcRenderer.invoke('ed:findAudio'),
   edSounds: (o) => ipcRenderer.invoke('ed:sounds', o),
+  edAssetScan: (o) => ipcRenderer.invoke('ed:assetScan', o),
   edRender2: (o) => ipcRenderer.invoke('ed:render2', o),
   onEdSetup: (fn) => ipcRenderer.on('ed:setup', (e, p) => fn(p)),
   znAccounts: () => ipcRenderer.invoke('zn:accounts'),

@@ -643,6 +643,16 @@ ipcMain.handle('ed:findAudio', () => {
   // (a folder whose parent is already listed and named for sound counts with it)
   return hits.sort((a, b) => (b.named - a.named) || (b.count - a.count)).slice(0, 20);
 });
+// Round 98: Assets — count what a linked folder holds, by kind
+const R98_EXT = { sfx: /\.(wav|mp3|aiff?|m4a|flac|ogg|caf)$/i, music: /\.(wav|mp3|aiff?|m4a|flac|ogg|caf)$/i, gfx: /\.(png|jpe?g|svg|psd|ai|gif|webp|mov|mp4|webm|aep|mogrt)$/i, lut: /\.(cube|3dl|look|lut|xmp)$/i, font: /\.(ttf|otf|woff2?|ttc)$/i };
+ipcMain.handle('ed:assetScan', (e, o) => {
+  const dir = edSafe(o && o.dir), re = R98_EXT[o && o.kind] || R98_EXT.sfx; if (!dir) return { ok: false, n: 0 };
+  let n = 0, seen = 0; const sample = [];
+  const walk = (d, depth) => { if (seen++ > 20000 || depth > 5) return; let ents = []; try { ents = fs.readdirSync(d, { withFileTypes: true }); } catch (x) { return; }
+    ents.forEach((x) => { if (x.name.startsWith('.')) return; if (x.isDirectory()) walk(path.join(d, x.name), depth + 1); else if (re.test(x.name)) { n++; if (sample.length < 6) sample.push(x.name); } }); };
+  walk(dir, 0);
+  return { ok: fs.existsSync(dir), n, sample };
+});
 ipcMain.handle('ed:sounds', (e, o) => {
   const dirs = (o && o.dirs || []).map(edSafe).filter(Boolean), q = String(o && o.query || '').toLowerCase().split(/\s+/).filter(Boolean), out = [];
   const walk = (d, depth) => { if (out.length > 4000 || depth > 6) return; let ents = []; try { ents = fs.readdirSync(d, { withFileTypes: true }); } catch (e) { return; }
