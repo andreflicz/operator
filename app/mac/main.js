@@ -644,6 +644,27 @@ ipcMain.handle('ed:findAudio', () => {
   return hits.sort((a, b) => (b.named - a.named) || (b.count - a.count)).slice(0, 20);
 });
 
+
+// ---------- Round 101: Operator updates itself (a newer Operator zip in Downloads → install + reopen) ----------
+function upVer(v) { return String(v || '').split('.').map((x) => parseInt(x, 10) || 0); }
+function upNewer(a, b) { const A = upVer(a), B = upVer(b); for (let i = 0; i < 3; i++) { if ((A[i] || 0) !== (B[i] || 0)) return (A[i] || 0) > (B[i] || 0); } return false; }
+function upFind() {
+  const dir = path.join(HOME, 'Downloads'), arch = process.arch === 'arm64' ? 'arm64' : 'x64', cur = app.getVersion();
+  let best = null;
+  try { fs.readdirSync(dir).forEach((f) => { const m = f.match(/^Operator-(\d+\.\d+\.\d+)-(arm64|x64|AppleSilicon|Intel)\.zip$/); if (!m) return; const a = /arm64|AppleSilicon/.test(m[2]) ? 'arm64' : 'x64'; if (a !== arch) return; if (upNewer(m[1], cur) && (!best || upNewer(m[1], best.version))) best = { version: m[1], zip: path.join(dir, f) }; }); } catch (e) {}
+  return { current: cur, update: best };
+}
+ipcMain.handle('up:check', () => upFind());
+ipcMain.handle('up:install', (e, o) => {
+  const f = upFind(), u = f.update; if (!u) return { ok: false, error: 'No newer Operator in Downloads.' };
+  const sh = [path.join(RES, 'install-operator.sh'), path.join(HOME, 'Downloads', 'install-operator.sh')].find((x) => { try { return fs.existsSync(x); } catch (e) { return false; } });
+  if (!sh) return { ok: false, error: 'The installer isn’t here.' };
+  const log = path.join(HOME, 'Library', 'Logs', 'Operator-update.log'); try { fs.mkdirSync(path.dirname(log), { recursive: true }); } catch (e) {}
+  const fd = fs.openSync(log, 'a');
+  const p = spawn('/bin/bash', [sh, u.zip], { detached: true, stdio: ['ignore', fd, fd], env: Object.assign({}, process.env, { PATH: ccEnvPath() }) });
+  p.unref();
+  return { ok: true, version: u.version };
+});
 // ---------- Round 99: Op's AI through Claude Code, on the user's Claude plan (not API credits) ----------
 let CC_BIN = null, CC_PATH = null;
 function ccEnvPath() {

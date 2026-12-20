@@ -77,6 +77,8 @@ contextBridge.exposeInMainWorld('operatorApp', {
   ccCall: (req) => ipcRenderer.invoke('cc:call', req),
   ccTest: () => ipcRenderer.invoke('cc:test'),
   tpShare: (o) => ipcRenderer.invoke('tp:share', o),
+  upCheck: () => ipcRenderer.invoke('up:check'),
+  upInstall: () => ipcRenderer.invoke('up:install'),
   edRender2: (o) => ipcRenderer.invoke('ed:render2', o),
   onEdSetup: (fn) => ipcRenderer.on('ed:setup', (e, p) => fn(p)),
   znAccounts: () => ipcRenderer.invoke('zn:accounts'),

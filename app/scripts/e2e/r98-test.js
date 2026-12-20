@@ -55,8 +55,9 @@ const FILE = path.join(OUT, 'r98.html'); instrument(process.argv[2] || 'dist/com
   const sid = await ev('return R97.sel');
   // Make: pick the doc's video once
   await ev(`ui.ctTab='studio'; ui.r94Seg='make'; renderView(); return 1`); await app.waitForTimeout(300);
-  const opt = await ev(`const o = Array.from(document.querySelectorAll('#r98From option')).find(o => /Holiday/.test(o.textContent)); return o && o.value;`);
-  await app.selectOption('#r98From', opt); await app.waitForTimeout(300);
+  // (since R101 the dropdown is a picker sheet)
+  await app.click('.r101-from'); await app.waitForTimeout(300);
+  await app.locator('.r101-pkr', {hasText:'Holiday'}).first().click(); await app.waitForTimeout(300);
   const mkj = await ev(`const j = r94S().mk; return {t:j.title, len:j.len, brief:/Welcome to Nepperhan/.test(j.brief), find:j.find, sh:j.shootId};`);
   check('Make: “From a shoot doc…” fills the video in (client, title, length, script + notes as the brief, its footage)', mkj.t==='Holiday flowers hype' && mkj.len===15 && mkj.brief && /Key Food/.test(mkj.find) && mkj.sh===sid, mkj);
   const ob = await ev(`return !!JSON.parse(r94JobBrief(r94S().mk)).shoot_docs.length;`);
