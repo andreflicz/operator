@@ -104,10 +104,11 @@ const FILE = path.join(OUT, 'r95.html'); instrument(process.argv[2] || 'dist/com
   await app.screenshot({path:path.join(OUT, 'r95-algo.png')});
   // ---- review: talk, attach, teach, Done ----
   await ev(`ui.r94Seg='review'; ui.r94Rev='${k}'; renderView(); return 1`); await app.waitForTimeout(200);
-  const rv = await ev(`const r = document.getElementById('viewRoot'); return {att:r.querySelectorAll('.r107-chat .r95-att button').length, done:(r.querySelector('[data-action="r94Approve"]') || {}).textContent};`);
-  await app.click('.r107-chat [data-action="r95Att"][data-id="song|'+k+'"]'); await app.waitForTimeout(200);
+  const rv = await ev(`const r = document.getElementById('viewRoot'); return {att:r.querySelectorAll('.r107-chat .r95-att button').length, pc:r.querySelectorAll('.r107-chat .r108-pc').length, done:(r.querySelector('[data-action="r94Approve"]') || {}).textContent};`);
+  // (Round 108: no Song / Sound / Reference buttons in the chat, a paperclip for the shoot doc; the song can still be set)
+  if(rv.pc) await ev(`await ACTIONS.r95Att(null, null, 'song|${k}'); return 1`); else await app.click('.r107-chat [data-action="r95Att"][data-id="song|'+k+'"]'); await app.waitForTimeout(200);
   const rs = await ev(`return r94Job('${k}').song.path;`);
-  check('Review: talk to Op, attach a song / sound / document / reference, teach it; “Done” sends it to Posting', rv.att===4 && rv.done==='Done' && /Song\.wav$/.test(rs), {rv, rs});
+  check('Review: talk to Op, attach a song / sound / document / reference, teach it; “Done” sends it to Posting', (rv.pc ? rv.att===0 && rv.pc===1 && !!rs : rv.att===4 && /Song\.wav$/.test(rs)) && rv.done==='Done', {rv, rs});
   await app.screenshot({path:path.join(OUT, 'r95-review.png')});
   // ---- updates: no pin ----
   const up = await ev(`const e = {id:'u1', text:'Shipped the editor', timestamp:Date.now(), date:todayStr(), mood:'update', pinned:false}; return updateCardHtml(e);`);

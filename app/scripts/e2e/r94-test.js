@@ -49,9 +49,13 @@ const FILE = path.join(OUT, 'r94.html'); instrument(process.argv[2] || 'dist/com
   check('Editor: Make · Queue · Review · Algorithm; the video, the footage and Op; engine status in the same row; no importing', sc.seg.join()==='Make,Queue,Review,Algorithm' && sc.cards===3 && sc.eng && !sc.imp, sc);
   const kf = await ev(`return state.business.clients[0].id;`);
   await app.selectOption('#r94Cli', kf); await app.waitForTimeout(150);
+  // (Round 108: the brief is the New video chat, the doc goes on with the chat's paperclip, footage is a shoot day: the same steps by hand)
+  if(await ev(`return typeof r108Pend==='function'`)){ await evA(`const j = r94S().mk; await ACTIONS.r95Att(null, null, 'doc|'+j.id); j.brief = 'Flowers hype for the holidays'; await r94FindFor(j, 'Key Food shoot Dec 18'); renderView(); return 1`); await app.waitForTimeout(300); }
+  else {
   await app.click('[data-action="r94DocPick"]'); await app.waitForTimeout(200);
   await app.fill('#r94Brief', 'Flowers hype for the holidays'); await app.dispatchEvent('#r94Brief', 'change');
   await app.fill('#r94Find', 'Key Food shoot Dec 18'); await app.click('[data-action="r94Find"]'); await app.waitForTimeout(500);
+  }
   const mk = await ev(`const j = r94S().mk; return {niche:j.niche, doc:j.doc && j.doc.name, dir:j.dir, n:j.clips.length, q:__m.find[0]};`);
   check('…pick the client (niche follows), attach the brief as a document, find “Key Food shoot Dec 18”', mk.niche==='retail' && mk.doc==='Flowers script.docx' && /2026-12-18$/.test(mk.dir) && mk.n===2 && /-12-18$/.test(mk.q.date), mk);
   await app.screenshot({path:path.join(OUT, 'r94-make.png')});
@@ -73,7 +77,7 @@ const FILE = path.join(OUT, 'r94.html'); instrument(process.argv[2] || 'dist/com
   check('…slow-mo is real: 50% in the render and a Time Remap in the XML (no audio for it); XML is valid; cut list follows the playbook’s schema', w.r0.cuts[1].speed===0.5 && lint==='ok' && /<effectid>timeremap<\/effectid>/.test(xml) && /<value>50<\/value>/.test(xml) && (xml.match(/<clipitem id="a/g) || []).length===1 && cl.schema==='ai-editor-cutlist/1.0' && cl.cuts[1].end===4 && cl.cuts[1].start===2, {lint, c:cl.cuts});
   // ---- review ----
   await ev(`ui.r94Seg='review'; renderView(); return 1`); await app.waitForTimeout(300);
-  const rv = await ev(`const r = document.getElementById('viewRoot'); const v = r.querySelector('video.r94-vid'); return {vid:v && v.getAttribute('src'), list:r.querySelectorAll('.r107-th button').length - 2, q:/Keep it at 15 s/.test(r.textContent), op:/v1 is ready/.test(r.textContent)};`);
+  const rv = await ev(`const r = document.getElementById('viewRoot'); const v = r.querySelector('video.r94-vid'); return {vid:v && v.getAttribute('src'), list:r.querySelector('.r108-sub') ? r.querySelectorAll('.r108-sub button[data-action="r107T"]').length : r.querySelectorAll('.r107-th button').length - 2, q:/Keep it at 15 s/.test(r.textContent), op:/v1 is ready/.test(r.textContent)};`);
   check('Review: watch the preview, see Op’s questions and his note, both videos listed', /^file:\/\/\/Volumes\/T9\/Ai%20editing/.test(rv.vid || '') && rv.list===2 && rv.q && rv.op, rv);
   await app.screenshot({path:path.join(OUT, 'r94-review.png')});
   // critique → redo → v2
@@ -86,7 +90,8 @@ const FILE = path.join(OUT, 'r94.html'); instrument(process.argv[2] || 'dist/com
   // a rule from the chat
   await ev(`__chatReply = {reply:'Want this for every retail video?', actions:[{do:'rule', text:'Retail: open on the product within 1 second, no sign shot first.', scope:'retail'}]}; return 1`);
   await evA(`await r94Chat('${j1}', 'from now on open on the product for supermarkets'); renderView(); return 1;`);
-  const rc = await ev(`ui.r94Rev = '${j1}'; renderView(); return {card:!!document.querySelector('.r94-rule [data-action="r106Undo"]')};`);
+  // (Round 108: it waits on the Algorithm tab for approval; approving it puts it in)
+  const rc = await ev(`ui.r94Rev = '${j1}'; renderView(); if(typeof r108Live==='function'){ const p = r108Live().find(p => /within 1 second/.test(p.text)); if(p) ACTIONS.r108Ok(null, null, p.id); return {card:!!p}; } return {card:!!document.querySelector('.r94-rule [data-action="r106Undo"]')};`);
   const rl = await ev(`const R = r93S().rules[0]; return {text:R && R.text, scope:R && R.scope, sys:/# The Algorithm/.test(__ai.filter(q => q.system && !q.tools).pop().system)};`);
   check('…“from now on…”: it goes into the algorithm by itself, with Undo (Op had the playbook)', rc.card && /within 1 second/.test(rl.text) && rl.scope==='retail' && rl.sys, {rc, rl});
   // the algorithm

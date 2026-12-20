@@ -42,7 +42,7 @@ put = lambda a, n, x=False: (shutil.copy(a, os.path.join(R, 'app', n)), x and os
 put(os.path.join(ROOT, 'dist', 'command-center-2.html'), 'command-center-2.html')
 for f in ('helper.sh', 'bridge.pl'): put(os.path.join(MAC, 'helpers', f), f, True)
 put(os.path.join(MAC, 'install-operator.sh'), 'install-operator.sh', True)
-for f in ('activity.sh', 'op-listen'): put(os.path.join(RES, f), f, True)
+for f in ('activity.sh', 'op-listen', 'op-hand'): put(os.path.join(RES, f), f, True)
 subprocess.check_call(['codesign', '--force', '--deep', '-s', '-', app], stderr=subprocess.DEVNULL)
 z = os.path.join(out, 'Operator-%s-arm64.zip' % ver)
 if os.path.exists(z): os.remove(z)

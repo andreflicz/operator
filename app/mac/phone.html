@@ -382,6 +382,7 @@
   .cli .cjb{ margin-right:6px; } .cjx{ margin:4px 0 14px; padding:12px 0 4px; border-top:1px solid var(--line); } .cjt{ margin-bottom:10px; }
   .cjl{ margin-top:12px; display:flex; flex-direction:column; gap:8px; } .cje{ font-size:14px; line-height:1.4; white-space:pre-wrap; } .cje small{ display:block; color:var(--dim); font-size:12px; margin-bottom:2px; }
   .em.op{ position:relative; margin-left:34px; } .em.op::before{ content:''; position:absolute; left:-34px; top:2px; width:26px; height:26px; border-radius:50%; background:radial-gradient(circle at 34% 30%, #fff 0, #b9d4ff 14%, #3d63b8 48%, #0b1330 100%); box-shadow:0 0 12px rgba(120,170,255,.45); }
+.bkd{margin-top:10px}.bkh{display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px}.bkh span{color:var(--dim)}.bkt{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid rgba(255,255,255,.06)}.bkt span{display:flex;flex-direction:column}.bkt small{color:var(--dim)}.bkt.is-done b{opacity:.55}.bkt.is-late small{color:#ff8a7a}.bkt em{color:#5fd39a;font-style:normal}.edr{padding:8px 0}.edr div:first-child{display:flex;justify-content:space-between;gap:8px}.edr small{color:var(--dim)}.edr .hbar{margin-top:6px}
 </style></head>
 <body>
 
@@ -451,6 +452,7 @@
     <div class="card hide">
       <div class="row n2"><button class="chip" data-quick="water"><span>&#128167;</span>Water</button></div>
     </div>
+    <div class="card hide" id="edCard"></div>
     <div class="card" id="dashCard">
       <h2>Your day</h2>
       <div class="stats" id="stats"></div>
@@ -491,7 +493,7 @@
 
   <!-- SHOOT -->
   <section id="tShoot" class="hide">
-    <div class="seg" id="cSeg"><button data-cs="shoot" class="on">Shoot</button><button data-cs="edit">Edit</button><button data-cs="post">Post</button></div>
+    <div class="seg" id="cSeg"><button data-cs="shoot" class="on">Shoot</button><button data-cs="edit">Edit</button><button data-cs="post">Post</button><button data-cs="back">Backlog</button></div>
     <div id="cShoot"><div class="shc" id="shC"></div><div id="shBody"></div></div>
     <div id="cEdit" class="hide">
       <div class="seg" id="eSeg"><button data-es="chat" class="on">Op</button><button data-es="queue">Queue</button><button data-es="review">Review</button></div>
@@ -502,6 +504,7 @@
       <div id="eNote" class="card hide"><h2>Notes for the Algorithm</h2><textarea class="say" rows="2" id="eNoteT" placeholder="What to do, or never do, next time"></textarea><div class="row n2" style="margin-top:10px"><select class="say" id="eNoteS"></select><button class="chip" id="eNoteGo">Save note</button></div><div id="eNotes"></div></div>
     </div>
     <div id="cPost" class="hide"><div id="pForm"></div><div id="pBody"></div></div>
+    <div id="cBack" class="hide"></div>
   </section>
 
   <!-- MORE -->
@@ -659,7 +662,8 @@
     try{ player = new Audio(); player.setAttribute('playsinline', ''); player.src = SILENT; var p = player.play(); if(p && p.catch) p.catch(function(){}); }catch(e){}
     try{ if(window.speechSynthesis){ var u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } }catch(e){}
   }
-  ['touchend', 'click'].forEach(function(ev){ document.addEventListener(ev, unlock, {capture:true, passive:true}); });
+  var waitTap = null;
+  ['touchend', 'click'].forEach(function(ev){ document.addEventListener(ev, unlock, {capture:true, passive:true}); document.addEventListener(ev, function(){ if(waitTap && player){ var u = waitTap; waitTap = null; try{ player.src = u; player.play(); }catch(x){} } }, {capture:true, passive:true}); });
   function speakLocal(text){
     try{ if(!window.speechSynthesis) return; speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(text); u.rate = 1.02;
       var vs = speechSynthesis.getVoices().filter(function(v){ return /^en/i.test(v.lang); });
@@ -671,17 +675,17 @@
     try{
       if(player){ try{ player.pause(); }catch(e){} }
       fetch('/api/speak', {method:'POST', headers:{'Content-Type':'application/json', 'X-Op-Code':code}, body:JSON.stringify({text:text})})
-        .then(function(r){ if(!r.ok) throw new Error('x'); return r.blob(); })
+        .then(function(r){ if(r.status === 503) throw new Error('novoice'); if(!r.ok) throw new Error('x'); return r.blob(); })
         .then(function(b){
           var url = URL.createObjectURL(b);
           if(!player){ player = new Audio(); player.setAttribute('playsinline', ''); }
           player.src = url;
           var p = player.play();
-          if(p && p.catch) p.catch(function(){ speakLocal(text); });
+          if(p && p.catch) p.catch(function(){ waitTap = url; });
           player.onended = function(){ try{ URL.revokeObjectURL(url); }catch(e){} };
         })
-        .catch(function(){ speakLocal(text); });
-    }catch(e){ speakLocal(text); }
+        .catch(function(e){ if(e && e.message === 'novoice') speakLocal(text); });
+    }catch(e){}
   }
 
   // ---- the top of the page ----
@@ -757,7 +761,7 @@
     tab = t; moveSeg(t); if(t === 'Start') tiles();
     [].forEach.call(document.querySelectorAll('nav button'), function(x){ x.classList.toggle('on', x.getAttribute('data-tab') === (t === 'Tags' || t === 'Log' ? 'More' : t)); });
     TABS.forEach(function(z){ $('t'+z).classList.toggle('hide', !(z === t || (t === 'More' && (z === 'Tags' && more === 'tags' || z === 'Log' && more === 'log')))); });
-    if(t === 'Now'){ loadToday(); loadDash(); loadNite(); }
+    if(t === 'Now'){ loadToday(); loadDash(); loadNite(); loadEdits(); }
     if(t === 'Tasks') loadTasks();
     if(t === 'Cal') loadCal();
     if(t === 'You') loadYou();
@@ -778,10 +782,27 @@
   function showC(c){
     CS = c;
     [].forEach.call(document.querySelectorAll('#cSeg button'), function(x){ x.classList.toggle('on', x.getAttribute('data-cs') === c); });
-    $('cShoot').classList.toggle('hide', c !== 'shoot'); $('cEdit').classList.toggle('hide', c !== 'edit'); $('cPost').classList.toggle('hide', c !== 'post');
+    $('cShoot').classList.toggle('hide', c !== 'shoot'); $('cEdit').classList.toggle('hide', c !== 'edit'); $('cPost').classList.toggle('hide', c !== 'post'); $('cBack').classList.toggle('hide', c !== 'back'); if(c === 'back') loadBack();
     if(c === 'shoot') loadShoot(); if(c === 'edit') showE(ES); if(c === 'post'){ PJ = null; $('pForm').innerHTML = ''; loadPost(); }
   }
   $('cSeg').onclick = function(e){ var b = e.target.closest('[data-cs]'); if(b) showC(b.getAttribute('data-cs')); };
+
+  // ---- Round 108: the client backlog, and the AI edits on Now ----
+  function loadBack(){
+    call('backlog').then(function(L){
+      $('cBack').innerHTML = (L && L.length ? L.map(function(c){ return '<div class="card"><h2>'+esc(c.name)+'</h2>'+c.d.map(function(d){ return '<div class="bkd"><div class="bkh"><b>'+esc(d.name)+'</b><span>'+esc(d.of)+'</span></div>'+d.t.map(function(t){ return '<div class="bkt'+(t.done ? ' is-done' : t.late ? ' is-late' : '')+'"><span><b>'+esc(t.title)+'</b><small>'+esc(t.when)+'</small></span>'+(t.done ? '<em>&#10003;</em>' : '<button class="chip" data-bkdone="'+esc(t.id)+'">Done</button>')+'</div>'; }).join('')+'</div>'; }).join('')+'</div>'; }).join('') : '<div class="card"><b style="color:var(--dim)">No client deliverables.</b></div>');
+    }).catch(function(){ $('cBack').innerHTML = '<div class="card"><b style="color:var(--dim)">Update Operator on the Mac to see the backlog here.</b></div>'; });
+  }
+  $('cBack').onclick = function(e){ var b = e.target.closest('[data-bkdone]'); if(!b) return; b.disabled = true; call('backlogDone', {id:b.getAttribute('data-bkdone')}).then(loadBack).catch(loadBack); };
+  function loadEdits(){
+    call('edits').then(function(d){
+      var c = $('edCard'); if(!d || (!d.jobs.length && !d.review)){ c.classList.add('hide'); return; }
+      c.classList.remove('hide');
+      c.innerHTML = '<h2>AI edits <small style="float:right;font-weight:500;color:var(--dim)">'+esc(d.time)+'</small></h2>'+d.jobs.map(function(j){ return '<div class="edr"><div><b>'+esc(j.title)+'</b><small>'+esc(j.stage)+'</small></div><div class="hbar"><i style="width:'+j.p+'%"></i></div></div>'; }).join('')+(d.review ? '<button class="chip" id="edRev" style="margin-top:8px">'+d.review+' to review</button>' : '');
+    }).catch(function(){ $('edCard').classList.add('hide'); });
+  }
+  $('edCard').onclick = function(e){ if(e.target.id === 'edRev'){ show('Shoot'); showC('edit'); showE('review'); } };
+  setInterval(function(){ if(tab === 'Now' && !document.hidden) loadEdits(); }, 8000);
   function showE(s){
     ES = s;
     [].forEach.call(document.querySelectorAll('#eSeg button'), function(x){ x.classList.toggle('on', x.getAttribute('data-es') === s); });

@@ -29,7 +29,7 @@ const FILE = path.join(OUT, 'r105.html'); instrument(process.argv[2] || 'dist/co
   await app.click('.r105-cl .r105-t button'); check('A count opens that folder', await ev(`const o = __c.find(x => x[0]==='open'); return !!o && /\\/B-roll$/.test(o[1]);`));
   // Make: kit and music
   await ev(`ui.ctTab='studio'; ui.r94Seg='make'; renderView(); return 1`); await app.waitForTimeout(500); await app.screenshot({path:path.join(OUT, 'r105-make.png')});
-  check('The client’s folder: B-roll, Assets, Logo, Finished', await ev(`return !!document.querySelector('.r103-kit .r105-t') && Array.from(document.querySelectorAll('.r103-kit .r105-t span')).map(x => x.textContent).join()==='B-roll,Assets,Logo,Finished';`));
+  check('The client’s folder: B-roll, Assets, Logo, Finished', await ev(`if(typeof r108Pend==='function') return !document.querySelector('.r103-kit'); /* Round 108: folder link card gone from Make */ return !!document.querySelector('.r103-kit .r105-t') && Array.from(document.querySelectorAll('.r103-kit .r105-t span')).map(x => x.textContent).join()==='B-roll,Assets,Logo,Finished';`));
   check('Music starts on “Op picks”', /Op picks/.test(await app.textContent('.r105-mu')));
   await app.click('.r105-mu'); await app.waitForTimeout(400); await app.screenshot({path:path.join(OUT, 'r105-music.png')});
   check('The library lists each song once', await ev(`return document.querySelectorAll('.r105-so').length===2;`));

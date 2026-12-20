@@ -1197,6 +1197,61 @@ ipcMain.handle('ft:lost', async (e, o) => {
 });
 let edAwake = null;
 ipcMain.handle('ed:awake', (e, on) => { if (on && edAwake == null) edAwake = powerSaveBlocker.start('prevent-app-suspension'); if (!on && edAwake != null) { try { powerSaveBlocker.stop(edAwake); } catch (x) {} edAwake = null; } return edAwake != null; });
+// ---------- Round 108: Op can do anything on the Mac (a Claude Code run with the shell, files, the web, and his hands) ----------
+const OP_HAND = path.join(RES, 'op-hand'), OP_TASKS = {};
+function opTaskSys(o) {
+  const name = String(o.name || 'him').slice(0, 40), H = '"' + OP_HAND + '"';
+  return 'You are Op, working directly on ' + name + '’s Mac for him, through the Operator app. Do the whole job you’re given. Don’t ask questions you can answer yourself: look things up on the Mac. Be quick: use the shell when you can, and the screen only when an app has to be clicked.\n' +
+    'The screen and mouse: ' + H + ' shot /tmp/op-shot.png, then Read the picture (its pixels are the coordinates to click). ' + H + ' click X Y (add 2 for a double click, right for a right click), ' + H + ' move X Y, ' + H + ' drag X1 Y1 X2 Y2, ' + H + ' type "text", ' + H + ' key cmd+s (or return, esc, tab, up…), ' + H + ' scroll X Y DY. After a click or typing, take a new shot to check it worked.\n' +
+    'Open apps, files and websites with `open`; AppleScript (`osascript`) works too. External drives are under /Volumes.\n' +
+    'Never use rm or sudo. To delete something, move it to the Trash with /usr/bin/trash.\n' +
+    'Before you delete or trash anything, send a message or an email, post or schedule anything, buy or pay for anything, or change a password or an account: stop there, do nothing more, and end your answer with one line: ASK: <what you’re about to do, in plain words>. You’ll be told yes or no.\n' +
+    'When you’re done, answer in one to three short, plain sentences: what you did, and where things are. No headings, no lists unless they help.';
+}
+function opTaskLabel(b) {
+  const x = b.input || {}, c = String(x.command || '');
+  if (b.name === 'Bash') {
+    if (c.indexOf(OP_HAND) >= 0) { const m = c.split(OP_HAND + '"')[1] || ''; const k = (m.trim().split(/\s+/)[0] || ''); return { shot: 'Looking at the screen', click: 'Clicking', type: 'Typing', key: 'Pressing a key', scroll: 'Scrolling', drag: 'Dragging', move: 'Moving the mouse' }[k] || 'Using the screen'; }
+    return String(x.description || c).replace(/\s+/g, ' ').slice(0, 120);
+  }
+  if (b.name === 'Read') return 'Reading ' + path.basename(String(x.file_path || ''));
+  if (b.name === 'Write' || b.name === 'Edit') return 'Writing ' + path.basename(String(x.file_path || ''));
+  if (b.name === 'Glob' || b.name === 'Grep') return 'Looking for ' + String(x.pattern || '').slice(0, 60);
+  if (b.name === 'WebSearch') return 'Searching the web: ' + String(x.query || '').slice(0, 80);
+  if (b.name === 'WebFetch') return 'Reading ' + String(x.url || '').replace(/^https?:\/\//, '').slice(0, 60);
+  return b.name;
+}
+ipcMain.handle('op:task', (e, o) => new Promise((res) => {
+  o = o || {}; const bin = ccFind(); if (!bin) return res({ ok: false, error: 'Claude Code isn’t installed on this Mac.' });
+  const id = String(o.id || Date.now()), work = path.join(app.getPath('userData'), 'Op-work'); try { fs.mkdirSync(work, { recursive: true }); } catch (x) {}
+  const sf = path.join(work, 'op-task.txt'); fs.writeFileSync(sf, opTaskSys(o));
+  const args = ['-p', '--output-format', 'stream-json', '--verbose', '--model', ccModel(o.model || 'sonnet'), '--append-system-prompt-file', sf, '--allowedTools', 'Bash,Read,Write,Edit,Glob,Grep,WebSearch,WebFetch', '--disallowedTools', 'Bash(rm:*),Bash(sudo:*),Bash(rm -rf:*)', '--add-dir', HOME, '--add-dir', '/Volumes', '--strict-mcp-config', '--max-turns', String(o.turns || 120)];
+  if (o.resume) args.push('--resume', String(o.resume));
+  let buf = '', err = '', session = o.resume || '', last = '', done = false;
+  const send = (x) => { try { e.sender.send('op:taskStep', Object.assign({ id }, x)); } catch (y) {} };
+  const p = spawn(bin, args, { cwd: work, env: Object.assign({}, process.env, { PATH: ccEnvPath() }), stdio: ['pipe', 'pipe', 'pipe'] }); OP_TASKS[id] = p;
+  const t = setTimeout(() => { try { p.kill('SIGKILL'); } catch (x) {} }, Math.min(Number(o.timeout) || 2700000, 4 * 3600000));
+  const line = (l) => {
+    let j = null; try { j = JSON.parse(l); } catch (x) { return; }
+    if (j.session_id) session = j.session_id;
+    if (j.type === 'assistant' && j.message) (j.message.content || []).forEach((b) => { if (b.type === 'tool_use') send({ step: opTaskLabel(b) }); else if (b.type === 'text' && b.text && b.text.trim()) { last = b.text.trim(); send({ say: last.slice(0, 400) }); } });
+    if (j.type === 'result') { done = true; const txt = String(j.result || last || '').trim(), m = txt.match(/(?:^|\n)\s*ASK:\s*([^\n]+)\s*$/); res({ ok: j.subtype === 'success' || !!m, text: m ? txt.slice(0, m.index).trim() : txt, ask: m ? m[1].trim() : '', session, cost: j.total_cost_usd || 0, error: j.subtype === 'success' ? '' : String(j.subtype || 'stopped') }); }
+  };
+  p.stdout.on('data', (d) => { buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { const l = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (l) line(l); } });
+  p.stderr.on('data', (d) => { err += d; if (err.length > 8000) err = err.slice(-8000); });
+  p.on('error', (x) => { if (!done) { done = true; clearTimeout(t); delete OP_TASKS[id]; res({ ok: false, error: String(x && x.message || x) }); } });
+  p.on('close', (code) => { clearTimeout(t); delete OP_TASKS[id]; if (buf.trim()) line(buf.trim()); if (!done) { done = true; res({ ok: false, stopped: code === null, error: (err || last || 'Claude Code stopped (code ' + code + ')').trim().slice(-400), session }); } });
+  p.stdin.end(String(o.task || ''));
+}));
+ipcMain.handle('op:taskStop', (e, id) => { const p = OP_TASKS[String(id)]; if (p) { try { p.kill('SIGTERM'); } catch (x) {} return true; } return false; });
+ipcMain.handle('op:hands', async (e, o) => {
+  const { systemPreferences } = require('electron'); o = o || {};
+  let access = false, scr = 'unknown'; try { access = systemPreferences.isTrustedAccessibilityClient(!!o.prompt); } catch (x) {}
+  try { scr = systemPreferences.getMediaAccessStatus('screen'); } catch (x) {}
+  if (o.prompt && scr !== 'granted') { try { execFileSync(OP_HAND, ['shot', path.join(os.tmpdir(), 'op-perm.png')], { timeout: 15000 }); } catch (x) {} try { scr = systemPreferences.getMediaAccessStatus('screen'); } catch (x) {} }
+  if (o.open) shell.openExternal('x-apple.systempreferences:com.apple.preference.security?' + (o.open === 'screen' ? 'Privacy_ScreenCapture' : 'Privacy_Accessibility'));
+  return { access, screen: scr === 'granted', helper: fs.existsSync(OP_HAND), cc: !!ccFind() };
+});
 // Round 98: Assets — count what a linked folder holds, by kind
 const R98_EXT = { sfx: /\.(wav|mp3|aiff?|m4a|flac|ogg|caf)$/i, music: /\.(wav|mp3|aiff?|m4a|flac|ogg|caf)$/i, gfx: /\.(png|jpe?g|svg|psd|ai|gif|webp|mov|mp4|webm|aep|mogrt)$/i, lut: /\.(cube|3dl|look|lut|xmp)$/i, font: /\.(ttf|otf|woff2?|ttc)$/i };
 ipcMain.handle('ed:assetScan', (e, o) => {

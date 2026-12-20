@@ -70,7 +70,7 @@ const FILE = path.join(OUT, 'r98.html'); instrument(process.argv[2] || 'dist/com
   await app.fill('#r98TIn', 'stop putting white flashes between cuts'); await app.press('#r98TIn', 'Enter'); await app.waitForTimeout(500);
   await ev(`window.__next = {reply:'Saving this one:', rules:[{text:'No white flash transitions. Use straight cuts or a 2-frame dip to black.', scope:'general'}]}; return 1`);
   await app.fill('#r98TIn', 'every video, none at all'); await app.click('[data-action="r98TSend"]'); await app.waitForTimeout(500);
-  const tc = await ev(`const q = __ai[__ai.length - 1]; return {msgs:q.messages.map(m => m.role).join(), sys:/Teaching|teaching you/.test(q.system), bubbles:document.querySelectorAll('.r98-m').length, card:!!document.querySelector('.r98-rule.is-ok')};`);
+  const tc = await ev(`const q = __ai[__ai.length - 1]; return {msgs:q.messages.map(m => m.role).join(), sys:/Teaching|teaching you/.test(q.system), bubbles:document.querySelectorAll('.r98-m').length, card:!!document.querySelector('.r98-rule.is-ok') || (typeof r108Pend==='function' && r108Pend().length > 0)};`);
   check('Teach is a chat: it asks back, keeps the whole conversation, and saves the rule', tc.msgs==='user,assistant,user' && tc.sys && tc.bubbles===4 && tc.card, tc);
   check('…which is in the Algorithm', await ev(`return r93S().rules[0].text.indexOf('No white flash')===0 && r93S().rules[0].scope==='general' && !!document.querySelector('.r98-rule.is-ok');`));
   await app.screenshot({path:path.join(OUT, 'r98-teach.png')});
