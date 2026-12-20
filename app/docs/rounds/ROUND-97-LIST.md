@@ -17,3 +17,7 @@
 
 ## Tests
 r97-test (10). Note: r94-test and r95-test crash on the 4.28.0 base too (they open the editor under Social, moved to Content in 4.27.1) — need rewriting for Content.
+
+## 4.29.1
+- Content tabs: clicks always landed on Studio (tabs carried data-tab, the action read data-id). Fixed in r95c + click test.
+- "Set up the editor" showed even with ffmpeg installed: Content never asked the Mac. r95ToolsHtml now checks first (r97). Test added.

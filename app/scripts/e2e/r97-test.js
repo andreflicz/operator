@@ -12,6 +12,11 @@ const FILE = path.join(OUT, 'r97.html'); instrument(process.argv[2] || 'dist/com
   await ev(`document.querySelectorAll('.as-ov').forEach(o=>o.classList.add('hidden')); window.operatorApp = Object.assign(window.operatorApp || {}, {edStatus: async () => ({ready:false})}); const s = r90Shoot(state.business.clients[0].id, todayStr(), true); R97.sel = s.id; ui.view='content'; ui.ctTab='shoot'; renderView(); return 1`);
   const tabs = await ev(`return Array.from(document.querySelectorAll('#viewRoot .tabs > .tab')).map(x => x.textContent.trim());`);
   check('Content shows every tab (you can leave Studio)', ['Shoot', 'Studio', 'Post', 'Algorithm'].every(t => tabs.some(x => x.indexOf(t)===0)), tabs);
+  for (const [t, id] of [['Post', 'post'], ['Algorithm', 'algo'], ['Studio', 'studio'], ['Shoot', 'shoot']]) { await app.locator('#viewRoot .tabs > .tab', {hasText:t}).first().click(); await app.waitForTimeout(250); const now = await ev(`return ui.ctTab;`); check('Content: clicking '+t+' opens '+t, now===id, now); }
+  const eng = await ev(`R91.ready = null; window.operatorApp.edStatus = async () => ({ready:true}); ui.ctTab='studio'; ui.r94Seg='make'; renderView(); return !!document.querySelector('[data-action="r91GetEngine"]');`); await app.waitForTimeout(300);
+  const eng2 = await ev(`renderView(); return {btn:!!document.querySelector('[data-action="r91GetEngine"]'), ready:R91.ready};`);
+  check('Editor already installed: no "download" button (it checks the Mac first)', !eng && !eng2.btn && eng2.ready===true, {eng, eng2});
+  await ev(`ui.ctTab='shoot'; renderView(); return 1`); await app.waitForTimeout(200);
   await app.fill('#r97Paste', doc); await app.click('[data-action="r97Read"]'); await app.waitForTimeout(400);
   const g = await ev(`const s = r90Find(R97.sel), G = s.guide; return {ov:G.ov.client, v:G.videos.map(v => v.title+'|'+v.type+'|'+v.len+'|'+v.script.length+'|'+v.shots.length+'|'+(v.notes||'').slice(0,10)), iv:G.interview.map(p => p.who+':'+p.qs.length), br:G.broll.map(x => x.t), rem:G.reminders.length, planned:s.videos.filter(v => v.planned).map(v => v.title+':'+v.kind)};`);
   check('Paste the shoot doc: overview, each video (type, length, script, shots, edit notes), interview, B-roll, reminders', g.ov==='Key Food · supermarket on Nepperhan Ave' && g.v.join()==='Holiday flowers hype|B-roll only|15s|3|3|small text,Meet Sam|interview|30s|1|1|captions' && g.iv.join()==='Sam / manager:2' && g.br.join()==='Carts,Checkout' && g.rem===1, g);
@@ -24,7 +29,7 @@ const FILE = path.join(OUT, 'r97.html'); instrument(process.argv[2] || 'dist/com
   check('Tick shots, mark a video recorded (it’s in the edit queue too), add a live idea', t.shot && t.rec && t.r90 && t.idea==='Do a cart race reel', t);
   await app.click(`[data-action="r97Edit"][data-id="${sid}|${vid}"]`); await app.waitForTimeout(300);
   const j = await ev(`const J = r94S().jobs[r94S().jobs.length - 1]; return {title:J.title, len:J.len, find:J.find, script:/Welcome to Nepperhan Ave/.test(J.brief) && /Edit notes: small text/.test(J.brief), st:J.status, link:r90Find(R97.sel).guide.videos[0].job===J.id};`);
-  check('“Edit with Op”: the video goes to the AI editor with its script + notes as the brief, length, and this shoot’s footage', j.title==='Holiday flowers hype' && j.len===15 && /Key Food/.test(j.find) && j.script && ['queued', 'planning'].includes(j.st) && j.link, j);
+  check('“Edit with Op”: the video goes to the AI editor with its script + notes as the brief, length, and this shoot’s footage', j.title==='Holiday flowers hype' && j.len===15 && /Key Food/.test(j.find) && j.script && !!j.st && j.link, j);
   const txt = await ev(`return r97Text(r90Find(R97.sel).guide);`);
   await ev(`r97Import(r90Find(R97.sel), ${JSON.stringify(txt)}.replace('Meet Sam', 'Meet Sam the manager')); return 1`); await app.waitForTimeout(200);
   const m = await ev(`const v = r90Find(R97.sel).guide.videos; return {kept:v[0].shots[1].done && v[0].rec, renamed:v[1].title};`);

@@ -24,7 +24,7 @@ function r95cHtml(){
   const head = '<div class="view-header"><div><div class="view-title">Content</div></div><div class="row r95c-tools">'+(A && t!=='shoot' ? '<span class="r94-beta">beta</span>'+r95ToolsHtml() : '')+'</div></div>';
   return '<div class="r95c">'+head+tabs+'<div class="tab-panel r95c-p" data-key="content-'+t+'">'+body+'</div></div>';
 }
-ACTIONS.contentTab = function(el, e, id){ ui.ctTab = id; if(id==='algo') ui.r94Seg = ui.r94Seg==='algo' ? 'make' : ui.r94Seg; renderView(); };
+ACTIONS.contentTab = function(el, e, id){ id = id || el.getAttribute('data-tab') || 'shoot'; ui.ctTab = id; if(id==='algo') ui.r94Seg = ui.r94Seg==='algo' ? 'make' : ui.r94Seg; renderView(); };
 // the view: renderViewInner falls to renderToday for a view it doesn't know
 renderToday = (function(base){ return function(){ return ui.view==='content' ? r95cHtml() : base.apply(this, arguments); }; })(renderToday);
 // the sidebar: Content after Social

@@ -197,3 +197,11 @@ r72PhoneCall = (function(base){
 
 // ---- "Get the editing engine" says what it is ----
 afterRenderHooks.push(function(){ document.querySelectorAll('[data-action="r91GetEngine"]').forEach(function(b){ if(!b.disabled && /Get the editing engine/.test(b.textContent)){ b.textContent = 'Set up the editor (one-time download)'; b.title = 'Downloads ffmpeg, the free tool that cuts and renders video on this Mac (about 80 MB, once).'; } }); });
+
+// ---- fix: Content never asked the Mac whether the editor (ffmpeg) is installed, so "unknown" showed the download button ----
+r95ToolsHtml = (function(base){
+  return function(){
+    if(R91.ready==null){ r91Check(); const was = R91.getting; R91.ready = true; const h = base.apply(this, arguments); R91.ready = null; R91.getting = was; return h; }
+    return base.apply(this, arguments);
+  };
+})(r95ToolsHtml);
