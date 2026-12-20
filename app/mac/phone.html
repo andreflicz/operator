@@ -356,6 +356,28 @@
   .glink{ display:block; padding:6px 0; color:#8fd3ff; font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .gref{ margin-top:10px; padding:10px 12px; border-radius:12px; background:rgba(143,211,255,.08); font-size:14px; line-height:1.4; word-break:break-word; } .gref b{ display:block; font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:#8fd3ff; margin-bottom:3px; } .gref a{ color:#8fd3ff; }
   .gq span, .gli span{ min-width:0; overflow-wrap:anywhere; }
+
+  /* ---- Round 100: shoots, calendar, client journals, Op's chats ---- */
+  .shc .shadd{ flex:none; width:44px; font-size:22px; font-weight:400; }
+  .shnone .muted{ font-size:15px; }
+  #tCal .card{ padding:16px 12px; }
+  .cm-h{ display:flex; align-items:center; gap:4px; padding:0 4px 12px; } .cm-h b{ font-size:24px; font-weight:800; letter-spacing:-.01em; white-space:nowrap; } .cm-h b em{ font-style:normal; color:#ff6b5e; } .cm-h span{ flex:1; }
+  .cm-h button{ background:none; border:0; color:#ff6b5e; font:600 17px inherit; padding:6px 8px; } .cm-h button[data-cmt]{ font-size:15px; }
+  .cm-w, .cm-g{ display:grid; grid-template-columns:repeat(7, 1fr); text-align:center; }
+  .cm-w span{ font-size:12px; font-weight:700; color:var(--dim); padding-bottom:6px; }
+  .cm-g{ border-top:1px solid var(--line); }
+  .cd{ background:none; border:0; border-bottom:1px solid var(--line); color:var(--text); height:52px; display:flex; flex-direction:column; align-items:center; gap:3px; padding-top:6px; font:inherit; }
+  .cd span{ width:30px; height:30px; display:grid; place-items:center; border-radius:50%; font-size:17px; font-weight:500; }
+  .cd.today span{ color:#ff6b5e; font-weight:700; } .cd.sel span{ background:var(--text); color:var(--bg, #0d0f14); font-weight:700; } .cd.today.sel span{ background:#ff6b5e; color:#fff; }
+  .cd i{ display:flex; gap:3px; height:6px; } .cd i b{ width:5px; height:5px; border-radius:50%; }
+  .cd.out{ border-bottom:1px solid var(--line); }
+  .cm-l{ padding:16px 4px 4px; } .cm-l h3{ margin:0 0 10px; font-size:15px; font-weight:700; color:var(--dim); }
+  .ce{ display:flex; align-items:stretch; gap:12px; padding:10px 0; border-bottom:1px solid var(--line); } .ce:last-child{ border-bottom:0; }
+  .ce em{ flex:none; width:70px; font-style:normal; font-size:14px; font-weight:600; text-align:right; display:flex; flex-direction:column; } .ce em small{ color:var(--dim); font-weight:500; font-size:13px; }
+  .ce i{ flex:none; width:4px; border-radius:4px; } .ce b{ font-weight:600; font-size:16px; align-self:center; } .ce.none{ color:var(--dim); font-size:15px; }
+  .cli .cjb{ margin-right:6px; } .cjx{ margin:4px 0 14px; padding:12px 0 4px; border-top:1px solid var(--line); } .cjt{ margin-bottom:10px; }
+  .cjl{ margin-top:12px; display:flex; flex-direction:column; gap:8px; } .cje{ font-size:14px; line-height:1.4; white-space:pre-wrap; } .cje small{ display:block; color:var(--dim); font-size:12px; margin-bottom:2px; }
+  .em.op{ position:relative; margin-left:34px; } .em.op::before{ content:''; position:absolute; left:-34px; top:2px; width:26px; height:26px; border-radius:50%; background:radial-gradient(circle at 34% 30%, #fff 0, #b9d4ff 14%, #3d63b8 48%, #0b1330 100%); box-shadow:0 0 12px rgba(120,170,255,.45); }
 </style></head>
 <body>
 
@@ -870,7 +892,7 @@
   function niceDay(d){ try{ var p = String(d).split('-'); return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric'}); }catch(x){ return d; } }
   function guideHtml(s){
     var G = s.guide, sid = s.id, rec = G.videos.filter(function(v){ return v.rec; }).length;
-    var h = '<div class="shh"><b>'+esc(s.client)+'</b><em>'+(s.today ? 'Today' : esc(niceDay(s.date)))+' · '+rec+'/'+G.videos.length+' recorded</em></div>';
+    var h = '<div class="shh"><b>'+esc(s.client)+'</b><em>'+(s.today ? 'Today' : esc(niceDay(s.date)))+' · '+rec+'/'+G.videos.length+' recorded</em></div><!--JR-->';
     if(G.ov.length) h += '<div class="card gov">'+G.ov.map(function(o){ return '<div><span>'+esc(o.k)+'</span><b>'+esc(o.v)+'</b></div>'; }).join('')+'</div>';
     if(G.tp) h += '<div class="card gtp"><h2>Teleprompter</h2><div class="row n2"><button class="chip" data-tp="'+sid+'|">Share all scripts</button><button class="chip" data-tplink="'+sid+'|">Copy the link</button></div></div>';
     var lastSec = null;
@@ -1006,7 +1028,36 @@
     t.classList.toggle('done'); call('taskDone', {id:t.getAttribute('data-t2')}).then(loadTasks).catch(why);
   });
   $('task2Go').onclick = function(){ var v = $('task2').value.trim(); if(!v) return; call('taskAdd', {title:v}).then(function(){ $('task2').value = ''; flash('Added.'); loadTasks(); }).catch(why); };
+  var CM = {ym:null, sel:null, data:null};
+  function ymOf(d){ return d.getFullYear()+'-'+String(d.getMonth() + 1).padStart(2, '0'); }
   function loadCal(){
+    if(!CM.ym){ CM.ym = ymOf(new Date()); }
+    call('calMonth', {ym:CM.ym}).then(function(r){ CM.data = r; if(!CM.sel || CM.sel.slice(0, 7) !== CM.ym) CM.sel = r.today.slice(0, 7) === CM.ym ? r.today : CM.ym+'-01'; paintCM(); }).catch(why);
+  }
+  function paintCM(){
+    var r = CM.data; if(!r) return;
+    var y = +CM.ym.slice(0, 4), m = +CM.ym.slice(5, 7) - 1, first = new Date(y, m, 1), n = new Date(y, m + 1, 0).getDate(), lead = first.getDay();
+    var cells = '';
+    for(var i = 0; i < lead; i++) cells += '<span class="cd out"></span>';
+    for(var d = 1; d <= n; d++){
+      var ds = CM.ym+'-'+String(d).padStart(2, '0'), it = r.days[ds] || [];
+      cells += '<button class="cd'+(ds === r.today ? ' today' : '')+(ds === CM.sel ? ' sel' : '')+'" data-cd="'+ds+'"><span>'+d+'</span><i>'+it.slice(0, 3).map(function(x){ return '<b style="background:'+esc(x.color)+'"></b>'; }).join('')+'</i></button>';
+    }
+    var sd = CM.sel.split('-'), selDate = new Date(+sd[0], +sd[1] - 1, +sd[2]), L = r.days[CM.sel] || [];
+    $('cal').innerHTML = '<div class="cm-h"><b>'+first.toLocaleDateString('en-US', {month:'long'})+' <em>'+y+'</em></b><span></span><button data-cmt="1">Today</button><button data-cm="-1" aria-label="Last month">&#8249;</button><button data-cm="1" aria-label="Next month">&#8250;</button></div>'+
+      '<div class="cm-w"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div><div class="cm-g" id="cmG">'+cells+'</div>'+
+      '<div class="cm-l"><h3>'+selDate.toLocaleDateString('en-US', {weekday:'long', month:'long', day:'numeric'})+'</h3>'+
+      (L.length ? L.map(function(x){ return '<div class="ce'+(x.kind === 'due' ? ' due' : '')+'"><em>'+esc(x.time)+(x.end ? '<small>'+esc(x.end)+'</small>' : '')+'</em><i style="background:'+esc(x.color)+'"></i><b>'+esc(x.title)+'</b></div>'; }).join('') : '<div class="ce none">Nothing on.</div>')+'</div>';
+  }
+  function cmShift(k){ var y = +CM.ym.slice(0, 4), m = +CM.ym.slice(5, 7) - 1 + k; CM.ym = ymOf(new Date(y, m, 1)); CM.sel = null; loadCal(); }
+  $('cal').addEventListener('click', function(e){
+    var d = e.target.closest('[data-cd]'); if(d){ CM.sel = d.getAttribute('data-cd'); paintCM(); return; }
+    var mv = e.target.closest('[data-cm]'); if(mv){ cmShift(+mv.getAttribute('data-cm')); return; }
+    if(e.target.closest('[data-cmt]')){ CM.ym = ymOf(new Date()); CM.sel = null; loadCal(); }
+  });
+  (function(){ var x0 = null, y0 = null; $('cal').addEventListener('touchstart', function(e){ if(!e.target.closest('#cmG')) return; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, {passive:true});
+    $('cal').addEventListener('touchend', function(e){ if(x0 == null) return; var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null; if(Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) cmShift(dx < 0 ? 1 : -1); }, {passive:true}); })();
+  function loadCalOld(){
     call('cal').then(function(days){
       $('cal').innerHTML = (days || []).map(function(d){
         return '<div class="day"><h3>'+esc(d.label)+'</h3>'+(d.items.length ? d.items.map(function(x){ return '<div class="ev'+(x.kind === 'due' ? ' due' : '')+'"><em>'+esc(x.time)+'</em><span>'+(x.color ? '<i class="cdot" style="background:'+esc(x.color)+'"></i>' : '')+esc(x.title)+'</span></div>'; }).join('') : '<div class="ev"><span style="color:var(--dim)">Nothing on.</span></div>')+'</div>';
@@ -1015,11 +1066,27 @@
   }
   function loadClients(){
     call('clients').then(function(L){
-      $('clients').innerHTML = (L || []).map(function(c){
-        return '<div class="cli"><div class="w"><b>'+esc(c.name)+'</b><small class="'+(c.late ? 'late' : '')+'">'+(c.mrr ? '$'+Number(c.mrr).toLocaleString()+'/mo · ' : '')+esc(c.health || '')+(c.due ? ' · touch '+(c.late ? 'overdue' : esc(c.due.slice(5))) : '')+'</small></div><button data-touch="'+c.id+'">Touched</button></div>';
-      }).join('') || '<div class="item"><b style="color:var(--dim)">No clients yet.</b></div>';
+      $('clients').innerHTML = (L || []).map(function(c){ return cliRow(c); }).join('') || '<div class="item"><b style="color:var(--dim)">No clients yet.</b></div>';
     }).catch(why);
   }
+  function cliRow(c){ return '<div class="clw">'+cliRowOld(c).replace('<button data-touch=', function(){ return '<button class="cjb" data-cj="'+esc(c.id)+'">Journal</button><button data-touch='; })+'<div class="cjx hide" id="cj-'+esc(c.id)+'"></div></div>'; }
+  function cliRowOld(c){ return (function(){ var L = [c]; return L.map(function(c){
+        return '<div class="cli"><div class="w"><b>'+esc(c.name)+'</b><small class="'+(c.late ? 'late' : '')+'">'+(c.mrr ? '$'+Number(c.mrr).toLocaleString()+'/mo · ' : '')+esc(c.health || '')+(c.due ? ' · touch '+(c.late ? 'overdue' : esc(c.due.slice(5))) : '')+'</small></div><button data-touch="'+c.id+'">Touched</button></div>';
+      }).join(''); })(); }
+  function paintCJ(id, r){
+    var box = $('cj-'+id); if(!box) return; loadJM();
+    box.innerHTML = '<div class="jt cjt">'+(JM.types || []).map(function(t){ return '<button data-cjt="'+esc(t.id)+'" class="'+(CJ.type === t.id ? 'on' : '')+'">'+(t.emoji || '')+' '+esc(t.label)+'</button>'; }).join('')+'</div>'+
+      '<textarea class="say" rows="3" data-cjin="'+esc(id)+'" placeholder="A call, a note, how it went…"></textarea><button class="go" data-cjgo="'+esc(id)+'">Save to '+esc(r.client)+'</button>'+
+      (r.entries.length ? '<div class="cjl">'+r.entries.map(function(x){ return '<div class="cje"><small>'+esc(niceDay(x.date))+(x.type ? ' · '+esc(x.type) : '')+'</small>'+esc(x.text)+'</div>'; }).join('')+'</div>' : '');
+  }
+  var CJ = {type:''};
+  document.body.addEventListener('click', function(e){
+    var b = e.target.closest('[data-cj]');
+    if(b){ var id = b.getAttribute('data-cj'), box = $('cj-'+id); if(!box) return; if(!box.classList.contains('hide')){ box.classList.add('hide'); return; } box.classList.remove('hide'); box.innerHTML = '<div class="muted">…</div>'; call('cliJournal', {clientId:id}).then(function(r){ paintCJ(id, r); }).catch(why); return; }
+    var ty = e.target.closest('[data-cjt]'); if(ty){ var k = ty.getAttribute('data-cjt'); CJ.type = CJ.type === k ? '' : k; var row = ty.closest('.cjx'); row.querySelectorAll('[data-cjt]').forEach(function(x){ x.classList.toggle('on', x.getAttribute('data-cjt') === CJ.type); }); return; }
+    var go = e.target.closest('[data-cjgo]'); if(go){ var cid = go.getAttribute('data-cjgo'), inp = document.querySelector('[data-cjin="'+cid+'"]'), v = inp ? inp.value.trim() : ''; if(!v) return;
+      call('journalAdd', {text:v, type:CJ.type || '', clientId:cid}).then(function(){ CJ.type = ''; flash('Saved.'); return call('cliJournal', {clientId:cid}); }).then(function(r){ paintCJ(cid, r); }).catch(why); return; }
+  });
   document.body.addEventListener('click', function(e){
     var t = e.target.closest('[data-touch]'); if(!t) return;
     call('touch', {id:t.getAttribute('data-touch')}).then(function(){ flash('Logged the touch.'); loadClients(); }).catch(why);
@@ -1227,20 +1294,27 @@
   function paintShoot(h){
     if(!h || !h.clients) return;
     SH.hub = h; var s = h.shoot;
-    $('shC').innerHTML = h.clients.map(function(c){ return '<button data-shc="'+esc(c.id)+'" class="'+(s && s.clientId === c.id ? 'on' : '')+'">'+esc(c.name)+(c.when ? ' <small class="shw">'+esc(c.when)+'</small>' : '')+'</button>'; }).join('');
-    if(!s){ $('shBody').innerHTML = '<div class="card"><h2>Who are you shooting with?</h2><div class="list">'+h.clients.map(function(c){ return '<button class="item" data-shc="'+esc(c.id)+'"><span class="k">&#127916;</span><b>'+esc(c.name)+'</b></button>'; }).join('')+'</div></div>'; return; }
+    $('shC').innerHTML = (h.shoots || []).map(function(x){ return '<button data-shs="'+esc(x.id)+'" class="'+(x.on ? 'on' : '')+'">'+esc(x.client)+' <small class="shw">'+esc(x.when)+'</small></button>'; }).join('')+'<button class="shadd" data-shnew="1" aria-label="New shoot">+</button>';
+    if(!s || SH.newOpen){ SH.newOpen = false; $('shBody').innerHTML = newShootHtml(h, !s); return; }
     var plan = s.videos.filter(function(v){ return v.planned; }), extra = s.videos.filter(function(v){ return !v.planned; });
     var row = function(v){ return '<button class="shv'+(v.rec ? ' rec' : '')+'" data-shv="'+v.id+'"><i>'+(v.rec ? '&#10003;' : '')+'</i><span class="k">'+v.icon+'</span><span class="w"><b>'+esc(v.title)+'</b>'+(v.note || v.review ? '<small>'+(v.review ? '<span class="rv">Needs a look · </span>' : '')+esc(v.note)+'</small>' : '')+'</span><em>'+(v.rec ? esc(v.rec) : '')+'</em></button>'; };
     var recN = s.videos.filter(function(v){ return v.rec; }).length;
-    if(s.guide){ $('shBody').innerHTML = guideHtml(s); return; }
+    if(s.guide){ $('shBody').innerHTML = guideHtml(s).replace('<!--JR-->', jrHtml(s, row)); return; }
     $('shBody').innerHTML =
       '<div class="shh"><b>'+esc(s.client)+'</b><em>'+(s.today ? 'Today' : esc(niceDay(s.date)))+' · '+recN+' recorded</em></div>'+
       '<button class="plus" id="shPlus">+ Just recorded</button>'+
       (plan.length ? '<div class="card"><h2>Planned · tap when you get it</h2><div>'+plan.map(row).join('')+'</div></div>' : '')+
       (extra.length ? '<div class="card"><h2>Also recorded</h2><div>'+extra.map(row).join('')+'</div></div>' : '')+
-      '<button class="chip" id="shPlan" style="width:100%;margin-bottom:12px">&#128203; Plan a video for this shoot</button>'+
-      '<div class="card"><h2>The shoot doc</h2><textarea class="say" id="gdPaste" rows="4" placeholder="Paste the shoot doc (shot list, scripts…)"></textarea><button class="go" id="gdRead" data-sid="'+s.id+'">Use it</button></div>'+
-      '<div class="card"><h2>Notes</h2><textarea class="say" id="shNotes" rows="3" placeholder="The story, what to cut, what to look at…">'+esc(s.notes)+'</textarea><button class="go" id="shNotesGo">Save notes</button></div>';
+      (!plan.length && !extra.length ? '<div class="card"><div class="muted">Nothing recorded yet. Tap “Just recorded” after each one.</div></div>' : '');
+  }
+  function newShootHtml(h, none){
+    var d = new Date(), today = d.getFullYear()+'-'+String(d.getMonth() + 1).padStart(2, '0')+'-'+String(d.getDate()).padStart(2, '0');
+    return (none ? '<div class="card shnone"><h2>No shoots yet</h2><div class="muted">Add the shoot doc on the Mac, or start one here.</div></div>' : '')+
+      '<div class="card"><h2>New shoot</h2><input class="say" type="date" id="shND" value="'+today+'" style="margin-bottom:10px"><div class="list">'+h.clients.map(function(c){ return '<button class="item" data-shnc="'+esc(c.id)+'"><span class="k">&#127916;</span><b>'+esc(c.name)+'</b></button>'; }).join('')+'</div></div>';
+  }
+  function jrHtml(s, row){
+    var extra = s.videos.filter(function(v){ return !v.planned; });
+    return '<button class="plus" id="shPlus">+ Just recorded</button>'+(extra.length ? '<div class="card"><h2>Also recorded</h2><div>'+extra.map(row).join('')+'</div></div>' : '');
   }
   function shSheet(mode, v){
     SH.plan = mode === 'plan'; SH.edit = v || null;
@@ -1256,6 +1330,9 @@
   document.addEventListener('click', function(e){
     var t = e.target;
     var c = t.closest && t.closest('[data-shc]'); if(c){ shootDo('shootStart', {clientId:c.getAttribute('data-shc')}); return; }
+    var ss = t.closest && t.closest('[data-shs]'); if(ss){ call('shootOpen', {shootId:ss.getAttribute('data-shs')}).then(paintShoot).catch(why); return; }
+    if(t.closest && t.closest('[data-shnew]')){ if(SH.hub){ SH.newOpen = true; paintShoot(SH.hub); } return; }
+    var nc = t.closest && t.closest('[data-shnc]'); if(nc){ call('shootNew', {clientId:nc.getAttribute('data-shnc'), date:($('shND') || {}).value}).then(paintShoot).catch(why); return; }
     var k = t.closest && t.closest('[data-shk]'); if(k){ SH.kind = k.getAttribute('data-shk'); paintKinds(); return; }
     var v = t.closest && t.closest('[data-shv]'); if(v && SH.hub && SH.hub.shoot){
       var s = SH.hub.shoot, id = v.getAttribute('data-shv'), x = s.videos.filter(function(z){ return z.id === id; })[0]; if(!x) return;

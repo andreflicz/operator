@@ -13310,3 +13310,14 @@ span.r92-ck{ cursor:default; border-style:dotted; }
 .r99-links{ display:flex; flex-direction:column; gap:4px; } .r99-links a{ color:#8fd3ff; font-size:13px; text-decoration:none; }
 .r99-tp{ display:flex; flex-direction:column; padding:0 2px 10px; }
 .r99-tr{ display:flex; align-items:center; gap:8px; padding:10px 0; border-bottom:1px solid rgba(var(--ink),.06); } .r99-tr > div{ flex:1; min-width:0; } .r99-tr b{ display:block; font-size:14px; } .r99-tr span{ font-size:12px; color:var(--text-dim); }
+
+/* ===== ROUND 100 ===== */
+/* every chat with Op looks like Op: his orb next to what he says, the same bubbles everywhere */
+.r94-m.is-op, .r98-m.is-op{ position:relative; padding-left:36px; }
+.r94-m.is-op::before, .r98-m.is-op::before{ content:''; position:absolute; left:0; top:2px; width:26px; height:26px; border-radius:50%; background:radial-gradient(circle at 34% 30%, #fff 0, #b9d4ff 14%, #3d63b8 48%, #0b1330 100%); box-shadow:0 0 12px rgba(120,170,255,.45); }
+.r94-m p, .r98-b{ font-size:14px; line-height:1.5; padding:10px 14px; border-radius:16px; }
+.r94-m.is-me p, .r98-m.is-me .r98-b{ background:var(--accent); color:#1a1206; border-bottom-right-radius:5px; }
+.r94-m.is-op p, .r98-m.is-op .r98-b{ background:rgba(var(--ink),.07); color:var(--text); border-bottom-left-radius:5px; }
+.r94-in, .r98-in{ display:flex; gap:10px; align-items:flex-end; }
+.r94-in textarea, .r98-in textarea{ flex:1; border-radius:18px; padding:11px 16px; resize:none; }
+.r94-in .btn, .r98-in .btn{ border-radius:99px; padding:9px 18px; }

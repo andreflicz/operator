@@ -60,12 +60,12 @@ const FILE = path.join(OUT, 'r99.html'); instrument(process.argv[2] || 'dist/com
   await p.addInitScript(() => { window.__noStart = true; try{ localStorage.setItem('opCode', '123456'); }catch(e){} });
   await p.goto('http://op.local/'); await p.waitForTimeout(1900);
   await p.evaluate(() => window.__go('Shoot')); await p.waitForTimeout(800);
-  const chips = await p.evaluate(() => Array.from(document.querySelectorAll('#shC button')).map(b => b.textContent.trim()));
-  await p.click('#shC [data-shc]:nth-child(2)'); await p.waitForTimeout(600);
+  const chips = await p.evaluate(() => Array.from(document.querySelectorAll('#shC [data-shs]')).map(b => b.textContent.trim()));
   const kf = await ev(`const L = r90Shoots().filter(s => s.clientId===state.business.clients[1].id); return {n:L.length, d:L[0].date===addDays(todayStr(), 5)};`);
+  await p.click('#shC [data-shs]:nth-child(1)'); await p.waitForTimeout(700);
   const head = await p.evaluate(() => document.querySelector('.shh em') && document.querySelector('.shh em').textContent);
-  check('phone: each client tab shows its shoot’s real date and opens that shoot (no new “Today” shoot)', /Batusha Corp/.test(chips[0]) && !/Today/.test(chips.join()) && kf.n===1 && kf.d && !/Today/.test(head || ''), {chips, kf, head});
-  await p.click('#shC [data-shc]:nth-child(1)'); await p.waitForTimeout(700);
+  // (since R100 a shoot only gets a tab once it has something in it: Key Food's empty one doesn't)
+  check('phone: shoot tabs show the real date and open that shoot (no new “Today” shoot)', /Batusha Corp/.test(chips[0]) && !/Today/.test(chips.join()) && !/Key Food/.test(chips.join()) && kf.n===1 && kf.d && !/Today/.test(head || ''), {chips, kf, head});
   const pg = await p.evaluate(() => ({sec:document.querySelectorAll('.gsec').length, q:document.querySelectorAll('.gq').length, tell:!!document.querySelector('.gtell'), tp:!!document.querySelector('.gtp [data-tp]'), edit:document.querySelectorAll('[data-gedit]').length, before:!!document.querySelector('.gbefore'), ref:!!document.querySelector('.gref a')}));
   check('phone Shoot: sections, reference link, the line to tell him, questions to tick, before-you-roll, teleprompter; no edit buttons', pg.sec===3 && pg.q===4 && pg.tell && pg.tp && pg.edit===0 && pg.before && pg.ref, pg);
   await p.click('.gq:nth-of-type(1) [data-gk], .gq [data-gk] >> nth=1'); await p.waitForTimeout(500);
