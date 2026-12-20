@@ -934,6 +934,146 @@ ipcMain.handle('tp:share', (e, o) => {
     return { ok: true, path: f };
   } catch (x) { return { ok: false, error: String(x && x.message || x) }; }
 });
+// ---------- Round 105: a folder per client (B-roll, Assets, Graphics), every font on the Mac, free stock ----------
+const CL_SUB = ['B-roll', 'Assets', 'Graphics'], CL_IMG = /\.(png|jpe?g|webp)$/i, CL_PIC = /\.(png|jpe?g|webp|heic|tiff?|arw|cr3|dng|nef)$/i;
+function clWalk(dirs, re, skip, max) {
+  const out = [], seen = new Set(); const walk = (d, root, n) => { if (n > 6 || out.length >= max || seen.has(d)) return; seen.add(d); let L = []; try { L = fs.readdirSync(d, { withFileTypes: true }); } catch (x) { return; }
+    L.forEach((x) => { if (x.name.startsWith('.')) return; const f = path.join(d, x.name); if (x.isDirectory()) { if (!skip || !skip.test(x.name)) walk(f, root, n + 1); } else if (re.test(x.name) && out.length < max) out.push({ path: f, name: x.name, folder: path.relative(path.dirname(root), d) }); }); };
+  dirs.map(edSafe).filter(Boolean).forEach((d) => walk(d, d, 0)); return out;
+}
+function clInfo(dir) {
+  if (!fs.existsSync(dir)) return { ok: false, away: true, dir }; const n = CL_SUB.map((s) => clWalk([path.join(dir, s)], /\.[a-z0-9]{2,5}$/i, null, 2000)), logo = n[1].filter((f) => CL_IMG.test(f.name) && /logo/i.test(f.name)).sort((a, b) => /png$/i.test(b.name) - /png$/i.test(a.name))[0];
+  return { ok: true, dir, broll: n[0].filter((f) => ED_VIDS.test(f.name) || CL_PIC.test(f.name)).length, assets: n[1].length, graphics: n[2].length, logo: logo ? logo.path : '' };
+}
+// makes what's missing; an existing folder with the client's name is used as it is, and nothing in it is touched
+ipcMain.handle('cl:make', (e, o) => {
+  const root = o.root ? edSafe(o.root) : path.join(HOME, 'Movies', 'Operator clients'); if (!root) return { ok: false, why: 'cloud' };
+  if (o.root && !fs.existsSync(root)) return { ok: false, why: 'away' };
+  try {
+    fs.mkdirSync(root, { recursive: true }); const have = fs.readdirSync(root, { withFileTypes: true }).filter((x) => x.isDirectory()).map((x) => x.name), out = [];
+    (o.clients || []).slice(0, 200).forEach((c) => {
+      const nm = edClean(c.name, 70).replace(/^[. ]+/, '').trim(); if (!nm) return; const dir = path.join(root, have.find((h) => h.trim().toLowerCase() === nm.toLowerCase()) || nm);
+      CL_SUB.forEach((s) => fs.mkdirSync(path.join(dir, s), { recursive: true }));
+      const lg = c.logo && edSafe(c.logo); if (lg && CL_IMG.test(lg) && fs.existsSync(lg) && !lg.startsWith(dir + path.sep)) { const to = path.join(dir, 'Assets', /logo/i.test(path.basename(lg)) ? path.basename(lg) : 'Logo' + path.extname(lg)); if (!fs.existsSync(to)) fs.copyFileSync(lg, to, fs.constants.COPYFILE_EXCL); }
+      out.push(Object.assign({ id: c.id }, clInfo(dir)));
+    });
+    return { ok: true, root, clients: out };
+  } catch (x) { return { ok: false, why: String(x.message) }; }
+});
+ipcMain.handle('cl:info', (e, dirs) => (dirs || []).slice(0, 200).map((d) => { d = edSafe(d); return d ? clInfo(d) : { ok: false }; }));
+// older shoot folders that carry the client's name
+ipcMain.handle('cl:shoots', (e, o) => {
+  const root = edSafe(o && o.root), W = (o.words || []).filter((w) => w.length > 3); if (!root || !W.length) return []; let L = []; try { L = fs.readdirSync(root, { withFileTypes: true }); } catch (x) { return []; }
+  return L.filter((x) => x.isDirectory() && !x.name.startsWith('.') && W.some((w) => x.name.toLowerCase().includes(w))).map((x) => path.join(root, x.name)).slice(0, 12);
+});
+// the clips or pictures in some folders: what Op already knows about first, then the newest. Finished edits aren't B-roll.
+ipcMain.handle('cl:files', (e, o) => {
+  const pics = o.kind === 'pics', L = clWalk(o.dirs || [], pics ? CL_IMG : o.kind === 'photos' ? CL_PIC : ED_VIDS, pics ? null : /^(Ai editing|AI edits?|Operator edits|Graphics|Assets|.* - AI edits?)$/i, 6000), q = String(o.query || '').toLowerCase().split(/\s+/).filter(Boolean), folders = {};
+  L.forEach((f) => { folders[f.folder] = (folders[f.folder] || 0) + 1; try { f.at = fs.statSync(f.path).mtimeMs; const n = !pics && edMemGet('note|' + edClipKey(f.path)); if (n) f.note = n.text; } catch (x) { f.at = 0; } });
+  const hit = q.length ? L.map((f) => { const t = (f.folder + '/' + f.name + ' ' + (f.note || '')).toLowerCase(); return Object.assign(f, { s: q.filter((w) => t.includes(w)).length }); }).filter((f) => f.s) : L;
+  return { total: L.length, folders, files: hit.sort((a, b) => (b.s || 0) - (a.s || 0) || !!b.note - !!a.note || b.at - a.at).slice(0, Number(o.limit) || 150).map((f) => ({ file: f.path, folder: f.folder, note: f.note })) };
+});
+ipcMain.handle('cl:note', (e, o) => { const f = edSafe(o && o.file); try { return !!f && edMemPut('note|' + edClipKey(f), { text: String(o.text || '').slice(0, 300) }); } catch (x) { return false; } });
+// a picture becomes an 8 second clip, so it cuts, moves and lands in Premiere like any other shot
+async function clStill(f, dir) {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'op-st-')), jpg = path.join(tmp, 'a.jpg');
+  try {
+    fs.mkdirSync(dir, { recursive: true }); const s = await edRunBin('/usr/bin/sips', ['-s', 'format', 'jpeg', '-s', 'formatOptions', '92', '-Z', '3840', f, '--out', jpg], 60000); if (!fs.existsSync(jpg)) return { ok: false, error: 'couldn’t read that picture ' + s.err.slice(-100) };
+    const out = path.join(dir, path.basename(f, path.extname(f)).slice(0, 70) + ' (still).mp4');
+    const r = await edRun(['-nostdin', '-hide_banner', '-loglevel', 'error', '-y', '-loop', '1', '-framerate', '30', '-t', '8', '-i', jpg, '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2:out_color_matrix=bt709:out_range=tv,format=yuv420p', '-c:v', 'h264_videotoolbox', '-b:v', '20M', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', out], 180000);
+    return r.code === 0 ? { ok: true, path: out, dur: 8 } : { ok: false, error: r.err.split('\n').filter(Boolean).slice(-1)[0] || 'failed' };
+  } finally { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (x) {} }
+}
+ipcMain.handle('cl:still', (e, o) => { const f = edSafe(o && o.file), d = edSafe(o && o.dir); return f && d && CL_PIC.test(f) && fs.existsSync(f) ? clStill(f, d) : { ok: false, error: 'not a picture' }; });
+// graphics Op made: a transparent PNG and its editable SVG, in the client's Graphics folder
+ipcMain.handle('cl:gfxSave', (e, o) => {
+  const dir = edSafe(o && o.dir); if (!dir || path.basename(dir) !== 'Graphics') return { ok: false, error: 'no Graphics folder' };
+  try { fs.mkdirSync(dir, { recursive: true }); const b = edClean(o.name, 60).replace(/^\.+/, '') || 'Graphic'; let n = b, k = 1; while (fs.existsSync(path.join(dir, n + '.png'))) n = b + ' ' + (++k); const f = path.join(dir, n + '.png'); fs.writeFileSync(f, Buffer.from(o.png)); fs.writeFileSync(path.join(dir, n + '.svg'), String(o.svg || '')); return { ok: true, path: f }; } catch (x) { return { ok: false, error: String(x.message) }; }
+});
+// a version's own Graphics folder: the pieces that edit used
+ipcMain.handle('cl:gfxFor', (e, o) => { const d = edSafe(o && o.dir); if (!d || !d.includes('/Ai editing/')) return ''; const g = path.join(d, 'Graphics'); try { fs.mkdirSync(g, { recursive: true }); (o.files || []).map(edSafe).filter((f) => f && CL_IMG.test(f)).forEach((f) => { try { fs.copyFileSync(f, path.join(g, path.basename(f))); } catch (x) {} }); return g; } catch (x) { return ''; } });
+
+// every font installed on this Mac (slow to ask, so kept until a font is added), plus font files in linked folders
+let fnP = null;
+function fnAll() {
+  const sig = [path.join(HOME, 'Library', 'Fonts'), '/Library/Fonts'].map((d) => { try { return fs.statSync(d).mtimeMs + ':' + fs.readdirSync(d).length; } catch (x) { return '0'; } }).join('|'), keep = path.join(DATA_DIR, 'Editor', 'fonts.json');
+  if (fnP && fnP.sig === sig) return fnP.p; let old = null; try { old = JSON.parse(fs.readFileSync(keep, 'utf8')); } catch (x) {}
+  const p = old && old.sig === sig ? Promise.resolve(old.list) : edRunBin('/usr/sbin/system_profiler', ['SPFontsDataType', '-json'], 90000).then((r) => {
+    const list = []; (JSON.parse(r.out).SPFontsDataType || []).forEach((f) => (f.typefaces || []).forEach((t) => { const ps = String(t._name || ''); if (!ps || ps.startsWith('.') || t.enabled === 'no' || f.enabled === 'no') return; const full = String(t.fullname || ps); list.push({ ps, name: full, family: String(t.family || full), demo: /demo|personal use|trial/i.test(ps + full + f._name) || undefined }); }));
+    const seen = new Set(), L = list.filter((x) => !seen.has(x.ps) && seen.add(x.ps)); if (L.length) { fs.mkdirSync(path.dirname(keep), { recursive: true }); fs.writeFileSync(keep, JSON.stringify({ sig, list: L })); } else fnP = null; return L;
+  }).catch(() => { fnP = null; return []; });
+  fnP = { sig, p }; return p;
+}
+ipcMain.handle('fn:list', async (e, dirs) => (await fnAll()).concat(clWalk(dirs || [], /\.(ttf|otf)$/i, null, 800).map((f) => { const n = f.name.replace(/\.\w+$/, ''); return { ps: n, name: n, family: n, file: f.path, demo: /demo|personal.?use|trial/i.test(n) || undefined }; })));
+ipcMain.handle('fn:read', (e, f) => { f = edSafe(f); try { return f && /\.(ttf|otf)$/i.test(f) && fs.statSync(f).size < 2e7 ? new Uint8Array(fs.readFileSync(f)) : null; } catch (x) { return null; } });
+
+// free stock: Pexels (with his free key), Openverse and Wikimedia Commons. Only licences that allow ads and edits.
+const stHit = new Map(); let stN = 0;
+const ST_KEY = path.join(DATA_DIR, 'pexels.key');
+function stKey() { try { return fs.readFileSync(ST_KEY, 'utf8').trim(); } catch (x) { return ''; } }
+async function stFetch(url, headers, ms) {
+  const dns = require('dns').promises, net = require('net');
+  for (let k = 0; k < 6; k++) {
+    const u = new URL(url); if (u.protocol !== 'https:' || u.port || net.isIP(u.hostname.replace(/[[\]]/g, '')) || !u.hostname.includes('.')) throw new Error('not a public web address');
+    const ips = await dns.lookup(u.hostname, { all: true }); if (!ips.length || ips.some((a) => /^(0\.|10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|::1?$|f[cd]|fe80|::ffff:)/i.test(a.address))) throw new Error('not a public web address');
+    const r = await fetch(u.href, { redirect: 'manual', headers: Object.assign({ 'User-Agent': 'Operator (video editor)' }, u.hostname === 'api.pexels.com' ? headers : {}), signal: AbortSignal.timeout(ms || 25000) });
+    if (r.status >= 300 && r.status < 400 && r.headers.get('location')) { url = new URL(r.headers.get('location'), u).href; continue; }
+    if (!r.ok) throw new Error('the site said ' + r.status); return r;
+  }
+  throw new Error('too many redirects');
+}
+const stTxt = (s) => String(s || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim().slice(0, 120);
+async function stPexels(q, video) {
+  const key = stKey(); if (!key) return []; const j = await (await stFetch('https://api.pexels.com/' + (video ? 'videos' : 'v1') + '/search?orientation=portrait&per_page=6&query=' + encodeURIComponent(q), { Authorization: key })).json();
+  return video ? (j.videos || []).map((v) => { const F = (v.video_files || []).filter((f) => f.file_type === 'video/mp4' && f.width), big = F.filter((f) => Math.min(f.width, f.height) >= 1080).sort((a, b) => a.width * a.height - b.width * b.height)[0] || F.sort((a, b) => b.width * b.height - a.width * a.height)[0]; return big && { url: big.link, thumb: v.image, title: stTxt((v.url || '').split('/').filter(Boolean).pop().replace(/-\d+$/, '').replace(/-/g, ' ')), w: big.width, h: big.height, dur: v.duration, licence: 'Pexels (free, no credit needed)', by: stTxt(v.user && v.user.name), page: v.url, ext: 'mp4' }; }).filter(Boolean)
+    : (j.photos || []).map((p) => ({ url: p.src.original, thumb: p.src.medium, title: stTxt(p.alt) || 'Photo', w: p.width, h: p.height, licence: 'Pexels (free, no credit needed)', by: stTxt(p.photographer), page: p.url, ext: 'jpg' }));
+}
+async function stOpenverse(q) {
+  const j = await (await stFetch('https://api.openverse.org/v1/images/?license=cc0,pdm,by&size=large&page_size=8&mature=false&q=' + encodeURIComponent(q))).json();
+  return (j.results || []).filter((p) => /^(jpe?g|png|webp)$/i.test(p.filetype || 'jpg')).map((p) => ({ url: p.url, thumb: p.thumbnail, title: stTxt(p.title), w: p.width, h: p.height, licence: p.license === 'by' ? 'CC BY ' + (p.license_version || '') : p.license === 'cc0' ? 'CC0' : 'Public domain', credit: p.license === 'by' ? stTxt(p.title) + ' by ' + (stTxt(p.creator) || 'unknown') + ', CC BY ' + (p.license_version || '') : '', by: stTxt(p.creator), page: p.foreign_landing_url, ext: (p.filetype || 'jpg').toLowerCase() }));
+}
+async function stCommons(q) {
+  const u = 'https://commons.wikimedia.org/w/api.php?' + new URLSearchParams({ action: 'query', format: 'json', generator: 'search', gsrnamespace: '6', gsrlimit: '10', gsrsearch: 'filetype:video ' + q, prop: 'videoinfo', viprop: 'url|size|mime|extmetadata|derivatives', viurlwidth: '480', viextmetadatafilter: 'LicenseShortName|Artist' });
+  let j; for (let k = 0; k < 3; k++) { j = await (await stFetch(u)).json(); if (!j.error) break; await new Promise((r) => setTimeout(r, 1500 * (k + 1))); } if (j.error) throw new Error('Wikimedia is busy');
+  return Object.values((j.query && j.query.pages) || {}).map((p) => { const v = (p.videoinfo || [])[0]; if (!v) return null; const M = v.extmetadata || {}, lic = stTxt(M.LicenseShortName && M.LicenseShortName.value), by = stTxt(M.Artist && M.Artist.value), T = stTxt(String(p.title).replace(/^File:|\.\w+$/g, '')); if (!/^(cc0|public domain|pd|cc by \d)/i.test(lic) || Math.min(v.width, v.height) < 700) return null;
+    const D = (v.derivatives || []).filter((d) => Math.min(d.width || 0, d.height || 0) >= 1000 && d.src).sort((a, b) => a.width - b.width)[0], url = v.size > 2.5e8 && D ? D.src : v.url; return { url, thumb: v.thumburl, title: T, w: v.width, h: v.height, dur: v.duration, licence: lic, credit: /^cc by/i.test(lic) ? T + ' by ' + (by || 'unknown') + ', ' + lic : '', by, page: v.descriptionurl, ext: (/\.(\w{3,4})(?:\?|$)/.exec(url) || [])[1] || 'webm' }; }).filter(Boolean);
+}
+ipcMain.handle('st:key', async (e, k) => { if (k === undefined) return { pexels: !!stKey() }; k = String(k).trim(); if (!k) { try { fs.rmSync(ST_KEY, { force: true }); } catch (x) {} return { ok: true, pexels: false }; } if (!/^[\w-]{20,100}$/.test(k)) return { ok: false, error: 'That doesn’t look like a Pexels key.' }; try { await stFetch('https://api.pexels.com/v1/search?per_page=1&query=house', { Authorization: k }); } catch (x) { return { ok: false, error: /401|403/.test(x.message) ? 'Pexels didn’t accept that key.' : 'Couldn’t reach Pexels.' }; } fs.writeFileSync(ST_KEY, k, { mode: 0o600 }); return { ok: true, pexels: true }; });
+// the site's own preview, or (when that's down) the picture itself made small
+async function stThumb(h) {
+  for (const u of [h.thumb, h.video ? '' : h.url]) {
+    if (!u) continue; let tmp = '';
+    try {
+      const r = await stFetch(u, null, 12000); if (Number(r.headers.get('content-length')) > 2.5e7) continue; const b = Buffer.from(await r.arrayBuffer()); if (b.length > 2.5e7) continue;
+      tmp = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'op-th-')), 'a'); fs.writeFileSync(tmp, b); const q = await edRun(['-nostdin', '-hide_banner', '-loglevel', 'error', '-y', '-i', tmp, '-frames:v', '1', '-vf', 'scale=420:420:force_original_aspect_ratio=decrease', '-q:v', '5', tmp + '.jpg'], 20000);
+      if (q.code === 0) return { type: 'image/jpeg', data: fs.readFileSync(tmp + '.jpg').toString('base64') };
+    } catch (x) {} finally { if (tmp) try { fs.rmSync(path.dirname(tmp), { recursive: true, force: true }); } catch (x) {} }
+  }
+  return null;
+}
+ipcMain.handle('st:search', async (e, o) => {
+  const q = String(o && o.query || '').trim().slice(0, 100), video = !(o && o.kind === 'photo'); if (!q) return { ok: false, error: 'no words' };
+  const R = await Promise.allSettled(video ? [stPexels(q, true), stCommons(q)] : [stPexels(q, false), stOpenverse(q)]), L = [].concat(...R.map((r) => (r.status === 'fulfilled' ? r.value : []))).slice(0, 8), why = R.filter((r) => r.status === 'rejected').map((r) => String(r.reason && r.reason.message)).join('; ');
+  const out = await Promise.all(L.map(async (h) => { const id = 's' + (++stN); stHit.set(id, Object.assign({ video }, h)); const img = await stThumb(h); return { id, title: h.title, w: h.w, h: h.h, dur: h.dur, licence: h.licence, img }; }));
+  return { ok: true, results: out, error: why || undefined, pexels: !!stKey() };
+});
+// downloads only something the search above found; big files, web formats and pictures come out as normal clips
+ipcMain.handle('st:get', async (e, o) => {
+  const h = stHit.get(o && o.id), dir = edSafe(o && o.dir); if (!h || !dir || !edReady()) return { ok: false, error: h ? 'no folder' : 'search first, then use an id from the results' };
+  const to = path.join(dir, 'Downloaded'), nm = edClean(h.title, 50).replace(/^\.+/, '').replace(/[^\w .-]+/g, '').trim() || 'Stock', mp4 = /^(mp4|mov|m4v)$/i.test(h.ext); let part = '';
+  try {
+    fs.mkdirSync(to, { recursive: true }); const st = fs.statfsSync(to); if (st.bavail * st.bsize < 1.5e9) return { ok: false, error: 'the drive is almost full' };
+    let base = nm, k = 1; while (fs.readdirSync(to).some((f) => f.startsWith(base + '.') || f.startsWith(base + ' (still)'))) base = nm + ' ' + (++k);
+    part = path.join(to, '.' + base + '.part'); const r = await stFetch(h.url, null, 300000); let n = 0; const { Readable, Transform } = require('stream');
+    await require('stream/promises').pipeline(Readable.fromWeb(r.body), new Transform({ transform(c, _, cb) { n += c.length; cb(n > 4e8 ? new Error('that file is too big') : null, c); } }), fs.createWriteStream(part));
+    const p = await edProbe(part); if (!p.w || !p.h || (h.video && !p.dur)) throw new Error('that download isn’t a usable ' + (h.video ? 'video' : 'picture'));
+    let file = path.join(to, base + '.' + (h.video ? 'mp4' : h.ext.replace('jpeg', 'jpg'))), clip;
+    if (h.video && !mp4) { const c = await edRun(['-nostdin', '-hide_banner', '-loglevel', 'error', '-y', '-i', part, '-t', '90', '-an', '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p', '-c:v', 'h264_videotoolbox', '-b:v', '16M', file], 600000); if (c.code !== 0) throw new Error('couldn’t convert it'); fs.rmSync(part, { force: true }); } else fs.renameSync(part, file); part = '';
+    if (!h.video) { const s = await clStill(file, to); if (!s.ok) throw new Error(s.error); clip = s.path; }
+    fs.appendFileSync(path.join(to, 'Where these came from.txt'), [path.basename(file), h.licence, h.by && 'by ' + h.by, h.page].filter(Boolean).join(' | ') + '\n');
+    return { ok: true, file: clip || file, picture: h.video ? undefined : file, dur: h.video ? p.dur : 8, w: p.w, h: p.h, licence: h.licence, credit: h.credit || '', page: h.page };
+  } catch (x) { if (part) try { fs.rmSync(part, { force: true }); } catch (y) {} return { ok: false, error: String(x.message || x).slice(0, 160) }; }
+});
 // Round 98: Assets — count what a linked folder holds, by kind
 const R98_EXT = { sfx: /\.(wav|mp3|aiff?|m4a|flac|ogg|caf)$/i, music: /\.(wav|mp3|aiff?|m4a|flac|ogg|caf)$/i, gfx: /\.(png|jpe?g|svg|psd|ai|gif|webp|mov|mp4|webm|aep|mogrt)$/i, lut: /\.(cube|3dl|look|lut|xmp)$/i, font: /\.(ttf|otf|woff2?|ttc)$/i };
 ipcMain.handle('ed:assetScan', (e, o) => {
