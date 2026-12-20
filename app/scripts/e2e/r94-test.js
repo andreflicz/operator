@@ -14,7 +14,7 @@ const FILE = path.join(OUT, 'r94.html'); instrument(process.argv[2] || 'dist/com
   const ev = (code) => app.evaluate((c) => window.__op.ev(c), `(function(){ ${code} })()`);
   const evA = (code) => ev(`return (async()=>{ ${code} })()`);
   await app.waitForTimeout(2000);
-  await ev(`document.querySelectorAll('.as-ov').forEach(o=>o.classList.add('hidden'));
+  await ev(`document.querySelectorAll('.as-ov').forEach(o=>o.classList.add('hidden')); if(typeof r107S==='function') r107S().mode = 'once';
     const px = '/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=';
     window.__m = {find:[], write:[], posts:[], out:[], renders:[], live:0, maxLive:0};
     window.operatorApp = Object.assign(window.operatorApp || {}, {
@@ -73,7 +73,7 @@ const FILE = path.join(OUT, 'r94.html'); instrument(process.argv[2] || 'dist/com
   check('…slow-mo is real: 50% in the render and a Time Remap in the XML (no audio for it); XML is valid; cut list follows the playbook’s schema', w.r0.cuts[1].speed===0.5 && lint==='ok' && /<effectid>timeremap<\/effectid>/.test(xml) && /<value>50<\/value>/.test(xml) && (xml.match(/<clipitem id="a/g) || []).length===1 && cl.schema==='ai-editor-cutlist/1.0' && cl.cuts[1].end===4 && cl.cuts[1].start===2, {lint, c:cl.cuts});
   // ---- review ----
   await ev(`ui.r94Seg='review'; renderView(); return 1`); await app.waitForTimeout(300);
-  const rv = await ev(`const r = document.getElementById('viewRoot'); const v = r.querySelector('video.r94-vid'); return {vid:v && v.getAttribute('src'), list:r.querySelectorAll('.r94-rl button').length, q:/Keep it at 15 s/.test(r.textContent), op:/v1 is ready/.test(r.textContent)};`);
+  const rv = await ev(`const r = document.getElementById('viewRoot'); const v = r.querySelector('video.r94-vid'); return {vid:v && v.getAttribute('src'), list:r.querySelectorAll('.r107-th button').length - 2, q:/Keep it at 15 s/.test(r.textContent), op:/v1 is ready/.test(r.textContent)};`);
   check('Review: watch the preview, see Op’s questions and his note, both videos listed', /^file:\/\/\/Volumes\/T9\/Ai%20editing/.test(rv.vid || '') && rv.list===2 && rv.q && rv.op, rv);
   await app.screenshot({path:path.join(OUT, 'r94-review.png')});
   // critique → redo → v2

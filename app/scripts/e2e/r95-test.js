@@ -14,7 +14,7 @@ const FILE = path.join(OUT, 'r95.html'); instrument(process.argv[2] || 'dist/com
   const ev = (code) => app.evaluate((c) => window.__op.ev(c), `(function(){ ${code} })()`);
   const evA = (code) => ev(`return (async()=>{ ${code} })()`);
   await app.waitForTimeout(2000);
-  await ev(`document.querySelectorAll('.as-ov').forEach(o=>o.classList.add('hidden'));
+  await ev(`document.querySelectorAll('.as-ov').forEach(o=>o.classList.add('hidden')); if(typeof r107S==='function') r107S().mode = 'once';
     const px = '/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=';
     window.__m = {calls:[], r2:[], write:[]};
     const D = '/Volumes/Kingston/Clients/Key Food/2026-12-18';
@@ -46,7 +46,7 @@ const FILE = path.join(OUT, 'r95.html'); instrument(process.argv[2] || 'dist/com
   // ---- the tab row ----
   await ev(`ui.view='convos'; ui.socTab='editor'; ui.r94Seg='make'; renderView(); return 1`); await app.waitForTimeout(300);
   // (R97/R98 moved the tabs up to Content, so the old tab row is gone)
-  const tr = await ev(`return {chat:!!document.querySelector('.r95-make .r95-chatc .r94-op'), att:document.querySelectorAll('.r95-chatc .r95-att button').length};`);
+  const tr = await ev(`return {chat:!!document.querySelector('.r107-chat .r94-in'), att:document.querySelectorAll('.r107-chat .r95-att button').length};`);
   check('Make is Op first (big chat with Document · Song · Sound · Reference), the details beside him', tr.chat, tr);
   await app.screenshot({path:path.join(OUT, 'r95-make.png')});
   // ---- sounds: found on any drive, you confirm ----
@@ -104,8 +104,8 @@ const FILE = path.join(OUT, 'r95.html'); instrument(process.argv[2] || 'dist/com
   await app.screenshot({path:path.join(OUT, 'r95-algo.png')});
   // ---- review: talk, attach, teach, Done ----
   await ev(`ui.r94Seg='review'; ui.r94Rev='${k}'; renderView(); return 1`); await app.waitForTimeout(200);
-  const rv = await ev(`const r = document.getElementById('viewRoot'); return {att:r.querySelectorAll('.r94-rev .r95-att button').length, done:(r.querySelector('[data-action="r94Approve"]') || {}).textContent};`);
-  await app.click('.r94-rev [data-action="r95Att"][data-id="song|'+k+'"]'); await app.waitForTimeout(200);
+  const rv = await ev(`const r = document.getElementById('viewRoot'); return {att:r.querySelectorAll('.r107-chat .r95-att button').length, done:(r.querySelector('[data-action="r94Approve"]') || {}).textContent};`);
+  await app.click('.r107-chat [data-action="r95Att"][data-id="song|'+k+'"]'); await app.waitForTimeout(200);
   const rs = await ev(`return r94Job('${k}').song.path;`);
   check('Review: talk to Op, attach a song / sound / document / reference, teach it; “Done” sends it to Posting', rv.att===4 && rv.done==='Done' && /Song\.wav$/.test(rs), {rv, rs});
   await app.screenshot({path:path.join(OUT, 'r95-review.png')});

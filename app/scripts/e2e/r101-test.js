@@ -50,8 +50,8 @@ const FILE = path.join(OUT, 'r101.html'); instrument(process.argv[2] || 'dist/co
   // Op's box: his look, the last edit's preview + XML
   await ev(`const j = r94NewJob({title:'Cart race', clientId:state.business.clients[0].id, status:'review', versions:[{v:1, video:'/tmp/a b.mp4', xml:'/tmp/a.xml', plan:{duration:20, cuts:[], notes:{}}}]}); r94S().jobs.push(j); r94S().r101Last = j.id; renderView(); return 1`); await app.waitForTimeout(300);
   const opb = await ev(`const c = document.querySelector('.r101-opc'); return {op:!!c, vid:!!(c && c.querySelector('video.r101-vid')), xml:!!(c && c.querySelector('[data-action="r94Reveal"]')), src:(c && c.querySelector('video') || {}).getAttribute && c.querySelector('video').getAttribute('src')};`);
-  check('Op’s box looks like Op and shows the last edit: preview + “XML for Premiere”', opb.op && opb.vid && opb.xml && /file:\/\/\/tmp\/a%20b\.mp4/.test(opb.src), opb);
-  await ev(`r94S().jobs[r94S().jobs.length - 1].status = 'planning'; r94S().jobs[r94S().jobs.length - 1].stage = 'Watching the footage'; renderView(); return 1`); await app.waitForTimeout(200);
+  check('Op’s box looks like Op; the last edit is in Review, not in the chat (round 107)', opb.op && !opb.vid, opb);
+  await ev(`r94S().jobs[r94S().jobs.length - 1].status = 'planning'; r94S().jobs[r94S().jobs.length - 1].stage = 'Watching the footage'; ui.r94Seg = 'queue'; renderView(); return 1`); await app.waitForTimeout(200);
   check('Op’s light while he works (editing, reading a doc, thinking) instead of dots', await ev(`return !!document.querySelector('.r101-opc .r101-ld .r101-ld-o') && /Watching the footage/.test(document.querySelector('.r101-opc .r101-ld').textContent);`));
   await ev(`R97.busy = 'Reading the doc…'; ui.ctTab='shoot'; R97.sel = r90Shoot(state.business.clients[1].id, addDays(todayStr(), 4), true).id; renderView(); return 1`); await app.waitForTimeout(200);
   check('…“Reading the doc” shows Op’s light', await ev(`return !!document.querySelector('.r97-imp .r101-ld');`));
