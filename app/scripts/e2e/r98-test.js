@@ -41,8 +41,8 @@ const FILE = path.join(OUT, 'r98.html'); instrument(process.argv[2] || 'dist/com
   const doc = fs.readFileSync(path.join(__dirname, 'r97-sample.txt'), 'utf8');
   await ev(`const s = r90Shoot(state.business.clients[1].id, addDays(todayStr(), 1), true); R97.sel = s.id; ui.ctTab='shoot'; renderView(); return 1`); await app.waitForTimeout(200);
   await app.fill('#r97Paste', doc); await app.click('[data-action="r97Read"]'); await app.waitForTimeout(400);
-  const lay = await ev(`return {list:document.querySelectorAll('.r98-vr').length, det:!!document.querySelector('.r98-vd h3'), edit:document.querySelectorAll('[data-action="r97Edit"]').length, stats:document.querySelectorAll('.r98-st').length, tabs:Array.from(document.querySelectorAll('.r98-lt button')).map(b => b.textContent.trim().split(' ')[0])};`);
-  check('Shoot: video list on the left, the one you’re on on the right, counts up top, lists in one card; no “Edit with Op” buttons', lay.list===2 && lay.det && lay.edit===0 && lay.stats===3 && lay.tabs.join()==='B-roll,Interview,Ideas,Reminders', lay);
+  const lay = await ev(`return {list:document.querySelectorAll('.r98-vr').length, det:!!document.querySelector('.r98-vd h3'), edit:document.querySelectorAll('[data-action="r97Edit"]').length, stats:document.querySelectorAll('.r98-st').length, tabs:Array.from(document.querySelectorAll('.r106-tabs [data-action="r98L"]')).map(b => b.textContent.trim().split(' ')[0])};`);
+  check('Shoot: video list on the left, the one you’re on on the right, counts up top, lists in their own tabs; no “Edit with Op” buttons', lay.list===2 && lay.det && lay.edit===0 && lay.stats===3 && lay.tabs.join()==='B-roll,Interview,Ideas,Reminders', lay);
   await app.click('.r98-vr >> nth=1'); await app.waitForTimeout(200);
   check('…tap a video to see its script, shots and notes', await ev(`return document.querySelector('.r98-vd h3').textContent==='Meet Sam';`));
   await app.screenshot({path:path.join(OUT, 'r98-shoot.png')});
@@ -70,10 +70,9 @@ const FILE = path.join(OUT, 'r98.html'); instrument(process.argv[2] || 'dist/com
   await app.fill('#r98TIn', 'stop putting white flashes between cuts'); await app.press('#r98TIn', 'Enter'); await app.waitForTimeout(500);
   await ev(`window.__next = {reply:'Saving this one:', rules:[{text:'No white flash transitions. Use straight cuts or a 2-frame dip to black.', scope:'general'}]}; return 1`);
   await app.fill('#r98TIn', 'every video, none at all'); await app.click('[data-action="r98TSend"]'); await app.waitForTimeout(500);
-  const tc = await ev(`const q = __ai[__ai.length - 1]; return {msgs:q.messages.map(m => m.role).join(), sys:/Teaching|teaching you/.test(q.system), bubbles:document.querySelectorAll('.r98-m').length, card:!!document.querySelector('[data-action="r98RSave"]')};`);
-  check('Teach is a chat: it asks back, keeps the whole conversation, and proposes a rule card', tc.msgs==='user,assistant,user' && tc.sys && tc.bubbles===4 && tc.card, tc);
-  await app.click('[data-action="r98RSave"]'); await app.waitForTimeout(200);
-  check('…Save rule puts it in the Algorithm', await ev(`return r93S().rules[0].text.indexOf('No white flash')===0 && r93S().rules[0].scope==='general' && !!document.querySelector('.r98-rule.is-ok');`));
+  const tc = await ev(`const q = __ai[__ai.length - 1]; return {msgs:q.messages.map(m => m.role).join(), sys:/Teaching|teaching you/.test(q.system), bubbles:document.querySelectorAll('.r98-m').length, card:!!document.querySelector('.r98-rule.is-ok')};`);
+  check('Teach is a chat: it asks back, keeps the whole conversation, and saves the rule', tc.msgs==='user,assistant,user' && tc.sys && tc.bubbles===4 && tc.card, tc);
+  check('…which is in the Algorithm', await ev(`return r93S().rules[0].text.indexOf('No white flash')===0 && r93S().rules[0].scope==='general' && !!document.querySelector('.r98-rule.is-ok');`));
   await app.screenshot({path:path.join(OUT, 'r98-teach.png')});
   // Assets
   await app.locator('#viewRoot .tabs > .tab', {hasText:'Assets'}).first().click(); await app.waitForTimeout(300);

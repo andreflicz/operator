@@ -31,8 +31,8 @@ const FILE = path.join(OUT, 'r99.html'); instrument(process.argv[2] || 'dist/com
   await ev(`return r97Import(r90Find(R97.sel), '', 'JVBERi0xLjQK').then(() => { renderView(); return 1; })`); await app.waitForTimeout(400);
   const req = await ev(`const q = __cc[__cc.length - 1]; return {pdf:q.messages[0].content.some(c => c.type==='document'), ask:/Tables become prompts/.test(q.messages[0].content[0].text)};`);
   const g = await ev(`const G = r90Find(R97.sel).guide; return {n:G.videos.length, secs:[...new Set(G.videos.map(v => v.section))], p:G.videos[0].prompts.length, tell:G.videos[0].tell, script:G.videos[3].script.length, before:!!G.videos[3].before, iv:G.interview[0].qs.length, br:G.broll.length, rem:G.reminders.length, kinds:r90Find(R97.sel).videos.map(v => v.kind).join()};`);
-  check('Your Vigan doc (a PDF, any layout) is read: games with their questions, scripts with their lines, ads in parts, interview, B-roll, reminders', req.pdf && req.ask && g.n===6 && g.secs.join('|')==='Fun content|Customer question scripts|Ads' && g.p===2 && /Quick/.test(g.tell) && g.script===2 && g.before && g.iv===2 && g.br===2 && g.rem===2, {req, g});
-  const ui1 = await ev(`return {secs:Array.from(document.querySelectorAll('.r99-sec')).map(x => x.textContent), q:document.querySelectorAll('.r99-p').length, tell:!!document.querySelector('.r99-tell'), tp:!!document.querySelector('[data-action="r99Tp"]')};`);
+  check('Your Vigan doc (a PDF, any layout) is read: games with their questions, scripts with their lines, ads as one video, interview, B-roll, reminders', req.pdf && req.ask && g.n===5 && g.secs.join('|')==='Fun content|Customer question scripts|Ads' && g.p===2 && /Quick/.test(g.tell) && g.script===2 && g.before && g.iv===2 && g.br===2 && g.rem===2, {req, g});
+  const ui1 = await ev(`return {secs:Array.from(document.querySelectorAll('.r106-tabs [data-action="r106Sec"]')).map(x => x.firstChild.textContent.trim()), q:document.querySelectorAll('.r99-p').length, tell:!!document.querySelector('.r99-tell'), tp:!!document.querySelector('[data-action="r99Tp"]')};`);
   check('Shoot: videos grouped by section; the line to tell him, each question with what to expect, ticked off', ui1.secs.join('|')==='Fun content|Customer question scripts|Ads' && ui1.q===2 && ui1.tell && ui1.tp, ui1);
   await app.click('.r99-p .r97-ck'); await app.waitForTimeout(200);
   check('…tick a question', await ev(`return r90Find(R97.sel).guide.videos[0].prompts[0].done===true && !!document.querySelector('.r99-p.is-done');`));
@@ -43,10 +43,10 @@ const FILE = path.join(OUT, 'r99.html'); instrument(process.argv[2] || 'dist/com
   check('“Edit the doc” as text keeps the questions (and ticks), sections, tell lines, before-you-roll, links', rt.p===2 && rt.done && /survives kids/.test(rt.x) && rt.sec==='Ads' && /Quick/.test(rt.tell) && rt.before && rt.links===1, rt);
   // 3) teleprompter
   const tt = await ev(`const s = r90Find(R97.sel); return r99TeleText(s.id, '');`);
-  check('Teleprompter text: every script in order, title then its lines (no numbers)', /^WHAT \$15K GETS YOU IN A BATHROOM\n\nFifteen thousand/.test(tt) && /AD: HOOKS/.test(tt) && /AD: CTAS/.test(tt) && !/This or that/i.test(tt), tt.slice(0, 120));
+  check('Teleprompter text: every script in order, title then its lines (no numbers)', /^WHAT \$15K GETS YOU IN A BATHROOM\n\nFifteen thousand/.test(tt) && /AD: HOOKS/.test(tt) && /AD: CTA/.test(tt) && !/This or that/i.test(tt), tt.slice(0, 120));
   await app.click('[data-action="r99Tp"]'); await app.waitForTimeout(300);
   await app.click('.r99-tr >> nth=0 >> [data-action="r99TpDrop"]'); await app.waitForTimeout(200);
-  check('Mac: Teleprompter sheet: all scripts or one, Copy / Save / AirDrop', await ev(`return __tp.length===1 && __tp[0].share===true && /Batusha Corp teleprompter/.test(__tp[0].name) && /AD: HOOKS/.test(__tp[0].text) && document.querySelectorAll('.r99-tr').length===4;`));
+  check('Mac: Teleprompter sheet: all scripts or one, Copy / Save / AirDrop', await ev(`return __tp.length===1 && __tp[0].share===true && /Batusha Corp teleprompter/.test(__tp[0].name) && /AD: HOOKS/.test(__tp[0].text) && document.querySelectorAll('.r99-tr').length===3;`));
   await app.screenshot({path:path.join(OUT, 'r99-tp.png')});
   // 4) phone
   await ev(`addSheetClose('r99Tp'); r90Shoot(state.business.clients[1].id, addDays(todayStr(), 5), true); r90Save(); return 1`);
@@ -66,7 +66,8 @@ const FILE = path.join(OUT, 'r99.html'); instrument(process.argv[2] || 'dist/com
   const head = await p.evaluate(() => document.querySelector('.shh em') && document.querySelector('.shh em').textContent);
   // (since R100 a shoot only gets a tab once it has something in it: Key Food's empty one doesn't)
   check('phone: shoot tabs show the real date and open that shoot (no new “Today” shoot)', /Batusha Corp/.test(chips[0]) && !/Today/.test(chips.join()) && !/Key Food/.test(chips.join()) && kf.n===1 && kf.d && !/Today/.test(head || ''), {chips, kf, head});
-  const pg = await p.evaluate(() => ({sec:document.querySelectorAll('.gsec').length, q:document.querySelectorAll('.gq').length, tell:!!document.querySelector('.gtell'), tp:!!document.querySelector('.gtp [data-tp]'), edit:document.querySelectorAll('[data-gedit]').length, before:!!document.querySelector('.gbefore'), ref:!!document.querySelector('.gref a')}));
+  const G0 = await p.evaluate(() => { const o = {before:false, ref:false, q:0}, L = Array.from(document.querySelectorAll('[data-gsec]')).map(b => b.getAttribute('data-gsec')).filter(k => !/^(B-roll|Interview|Ideas)$/.test(k)); L.forEach(k => { document.querySelector('[data-gsec="'+k+'"]').click(); o.before = o.before || !!document.querySelector('.gbefore'); o.ref = o.ref || !!document.querySelector('.gref a'); o.q += document.querySelectorAll('.gq').length; }); document.querySelector('[data-gsec="'+L[0]+'"]').click(); o.sec = L.length; return o; });
+  const pg = await p.evaluate((G0) => ({sec:G0.sec, q:G0.q, tell:!!document.querySelector('.gtell'), tp:!!document.querySelector('.gtp [data-tp]'), edit:document.querySelectorAll('[data-gedit]').length, before:G0.before, ref:G0.ref}), G0);
   check('phone Shoot: sections, reference link, the line to tell him, questions to tick, before-you-roll, teleprompter; no edit buttons', pg.sec===3 && pg.q===4 && pg.tell && pg.tp && pg.edit===0 && pg.before && pg.ref, pg);
   await p.click('.gq:nth-of-type(1) [data-gk], .gq [data-gk] >> nth=1'); await p.waitForTimeout(500);
   check('phone: tick a question (lands on the Mac)', await ev(`return r90Find(R97.sel).guide.videos[0].prompts[1].done===true;`));

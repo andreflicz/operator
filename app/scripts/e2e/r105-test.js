@@ -25,11 +25,11 @@ const FILE = path.join(OUT, 'r105.html'); instrument(process.argv[2] || 'dist/co
   await app.click('[data-action="r105Root"]'); await app.waitForTimeout(500);
   const f = await ev(`const K = r103Kit(state.business.clients[0].id); return {n:__c.find(x => x[0]==='make')[1].clients.length, want:r94Clients().length, dir:K.dir, logo:K.logo, tiles:document.querySelectorAll('.r105-cl .r105-t').length};`); await app.screenshot({path:path.join(OUT, 'r105-assets.png')});
   check('One pick makes a folder for every client, and the logo in Assets is found', f.n===f.want && f.tiles===f.want && f.dir==='/Volumes/X/Clients/Test Co' && /logo\.png$/.test(f.logo), f);
-  check('Assets shows every font on the Mac, and free stock', await ev(`const t = document.querySelector('.r98-ag').innerText; return /Every font on this Mac\\s*4/.test(t) && /Pexels/.test(t);`));
+  check('Assets shows every font on the Mac, and free stock', await ev(`const t = document.querySelector('.r98-ag').innerText; return /Every font on this Mac\\s*4/.test(t) && /Pexels/i.test(t);`));
   await app.click('.r105-cl .r105-t button'); check('A count opens that folder', await ev(`const o = __c.find(x => x[0]==='open'); return !!o && /\\/B-roll$/.test(o[1]);`));
   // Make: kit and music
   await ev(`ui.ctTab='studio'; ui.r94Seg='make'; renderView(); return 1`); await app.waitForTimeout(500); await app.screenshot({path:path.join(OUT, 'r105-make.png')});
-  check('The kit shows the client’s folder and offers older shoots with their name', await ev(`return !!document.querySelector('.r103-kit .r105-t') && /Test old shoot/.test(document.querySelector('.r103-kit').innerText);`));
+  check('The client’s folder: B-roll, Assets, Logo, Finished', await ev(`return !!document.querySelector('.r103-kit .r105-t') && Array.from(document.querySelectorAll('.r103-kit .r105-t span')).map(x => x.textContent).join()==='B-roll,Assets,Logo,Finished';`));
   check('Music starts on “Op picks”', /Op picks/.test(await app.textContent('.r105-mu')));
   await app.click('.r105-mu'); await app.waitForTimeout(400); await app.screenshot({path:path.join(OUT, 'r105-music.png')});
   check('The library lists each song once', await ev(`return document.querySelectorAll('.r105-so').length===2;`));

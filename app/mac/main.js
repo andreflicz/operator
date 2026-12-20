@@ -935,15 +935,16 @@ ipcMain.handle('tp:share', (e, o) => {
   } catch (x) { return { ok: false, error: String(x && x.message || x) }; }
 });
 // ---------- Round 105: a folder per client (B-roll, Assets, Graphics), every font on the Mac, free stock ----------
-const CL_SUB = ['B-roll', 'Assets', 'Graphics'], CL_IMG = /\.(png|jpe?g|webp)$/i, CL_PIC = /\.(png|jpe?g|webp|heic|tiff?|arw|cr3|dng|nef)$/i;
+const CL_SUB = ['B-roll', 'Assets', 'Graphics', 'Finished'], CL_IMG = /\.(png|jpe?g|webp)$/i, CL_PIC = /\.(png|jpe?g|webp|heic|tiff?|arw|cr3|dng|nef)$/i;
 function clWalk(dirs, re, skip, max) {
   const out = [], seen = new Set(); const walk = (d, root, n) => { if (n > 6 || out.length >= max || seen.has(d)) return; seen.add(d); let L = []; try { L = fs.readdirSync(d, { withFileTypes: true }); } catch (x) { return; }
     L.forEach((x) => { if (x.name.startsWith('.')) return; const f = path.join(d, x.name); if (x.isDirectory()) { if (!skip || !skip.test(x.name)) walk(f, root, n + 1); } else if (re.test(x.name) && out.length < max) out.push({ path: f, name: x.name, folder: path.relative(path.dirname(root), d) }); }); };
   dirs.map(edSafe).filter(Boolean).forEach((d) => walk(d, d, 0)); return out;
 }
+const clNewest = (L, k) => L.map((f) => { try { return [f.path, fs.statSync(f.path).mtimeMs]; } catch (x) { return null; } }).filter(Boolean).sort((a, b) => b[1] - a[1]).slice(0, k).map((x) => x[0]);
 function clInfo(dir) {
   if (!fs.existsSync(dir)) return { ok: false, away: true, dir }; const n = CL_SUB.map((s) => clWalk([path.join(dir, s)], /\.[a-z0-9]{2,5}$/i, null, 2000)), logo = n[1].filter((f) => CL_IMG.test(f.name) && /logo/i.test(f.name)).sort((a, b) => /png$/i.test(b.name) - /png$/i.test(a.name))[0];
-  return { ok: true, dir, broll: n[0].filter((f) => ED_VIDS.test(f.name) || CL_PIC.test(f.name)).length, assets: n[1].length, graphics: n[2].length, logo: logo ? logo.path : '' };
+  return { ok: true, dir, broll: n[0].filter((f) => ED_VIDS.test(f.name) || CL_PIC.test(f.name)).length, assets: n[1].length, graphics: n[2].length, finished: n[3].filter((f) => ED_VIDS.test(f.name)).length, last: clNewest(n[3].filter((f) => ED_VIDS.test(f.name)), 3), need: CL_SUB.some((s) => !fs.existsSync(path.join(dir, s))), logo: logo ? logo.path : '' };
 }
 // makes what's missing; an existing folder with the client's name is used as it is, and nothing in it is touched
 ipcMain.handle('cl:make', (e, o) => {
@@ -968,7 +969,7 @@ ipcMain.handle('cl:shoots', (e, o) => {
 });
 // the clips or pictures in some folders: what Op already knows about first, then the newest. Finished edits aren't B-roll.
 ipcMain.handle('cl:files', (e, o) => {
-  const pics = o.kind === 'pics', L = clWalk(o.dirs || [], pics ? CL_IMG : o.kind === 'photos' ? CL_PIC : ED_VIDS, pics ? null : /^(Ai editing|AI edits?|Operator edits|Graphics|Assets|.* - AI edits?)$/i, 6000), q = String(o.query || '').toLowerCase().split(/\s+/).filter(Boolean), folders = {};
+  const pics = o.kind === 'pics', L = clWalk(o.dirs || [], pics ? CL_IMG : o.kind === 'photos' ? CL_PIC : ED_VIDS, pics ? null : /^(Ai editing|AI edits?|Operator edits|Graphics|Assets|Finished|.* - AI edits?)$/i, 6000), q = String(o.query || '').toLowerCase().split(/\s+/).filter(Boolean), folders = {};
   L.forEach((f) => { folders[f.folder] = (folders[f.folder] || 0) + 1; try { f.at = fs.statSync(f.path).mtimeMs; const n = !pics && edMemGet('note|' + edClipKey(f.path)); if (n) f.note = n.text; } catch (x) { f.at = 0; } });
   const hit = q.length ? L.map((f) => { const t = (f.folder + '/' + f.name + ' ' + (f.note || '')).toLowerCase(); return Object.assign(f, { s: q.filter((w) => t.includes(w)).length }); }).filter((f) => f.s) : L;
   return { total: L.length, folders, files: hit.sort((a, b) => (b.s || 0) - (a.s || 0) || !!b.note - !!a.note || b.at - a.at).slice(0, Number(o.limit) || 150).map((f) => ({ file: f.path, folder: f.folder, note: f.note })) };
@@ -1073,6 +1074,64 @@ ipcMain.handle('st:get', async (e, o) => {
     fs.appendFileSync(path.join(to, 'Where these came from.txt'), [path.basename(file), h.licence, h.by && 'by ' + h.by, h.page].filter(Boolean).join(' | ') + '\n');
     return { ok: true, file: clip || file, picture: h.video ? undefined : file, dur: h.video ? p.dur : 8, w: p.w, h: p.h, licence: h.licence, credit: h.credit || '', page: h.page };
   } catch (x) { if (part) try { fs.rmSync(part, { force: true }); } catch (y) {} return { ok: false, error: String(x.message || x).slice(0, 160) }; }
+});
+// ---------- Round 106: finished videos, finding things to link, storage, and a posting test ----------
+// an approved edit is copied into the client's Finished folder (never over something that's there)
+ipcMain.handle('cl:finish', (e, o) => {
+  const dir = edSafe(o && o.dir), f = edSafe(o && o.file); if (!dir || !f || !f.includes('/Ai editing/') || !fs.existsSync(f)) return { ok: false, error: 'the video isn’t there' };
+  if (!fs.existsSync(dir)) return { ok: false, error: 'the client folder isn’t there' };
+  try {
+    const to = path.join(dir, 'Finished'), ext = path.extname(f), b = edClean(o.name, 70).replace(/^[. ]+/, '').trim() || 'Edit'; fs.mkdirSync(to, { recursive: true });
+    let n = b, k = 1; while (fs.existsSync(path.join(to, n + ext))) { if (fs.statSync(path.join(to, n + ext)).size === fs.statSync(f).size) return { ok: true, path: path.join(to, n + ext), had: true }; n = b + ' ' + (++k); }
+    const t = path.join(to, '.' + n + '.part'); try { fs.copyFileSync(f, t, fs.constants.COPYFILE_FICLONE); fs.renameSync(t, path.join(to, n + ext)); } catch (x) { try { fs.rmSync(t, { force: true }); } catch (y) {} throw x; }
+    return { ok: true, path: path.join(to, n + ext) };
+  } catch (x) { return { ok: false, error: String(x.message) }; }
+});
+// find a folder or file by its name (Spotlight; drives it doesn't cover are looked through a few folders deep), or check a path
+ipcMain.handle('cl:find', async (e, o) => {
+  const one = (p) => { try { const s = fs.statSync(p); return { path: p, dir: s.isDirectory(), size: s.size }; } catch (x) { return null; } }, bad = (p) => !edSafe(p) || /\/(Library|Ai editing|node_modules)(\/|$)|\.app(\/|$)/.test(p);
+  let q = String(o && o.query || '').trim().replace(/^['"]|['"]$/g, '').slice(0, 300); if (!q) return []; if (q.startsWith('~/')) q = path.join(HOME, q.slice(2));
+  if (q.startsWith('/')) { const p = edSafe(q), r = p && !bad(p) && one(p); return r ? [r] : []; }
+  const r = await edRunBin('/usr/bin/mdfind', ['-name', q], 15000), lo = q.toLowerCase(); let L = String(r.out || '').split('\n').filter((p) => p && path.basename(p).toLowerCase().includes(lo));
+  try { for (const v of fs.readdirSync('/Volumes')) { const root = path.join('/Volumes', v); if (fs.lstatSync(root).isSymbolicLink()) continue; let n = 0; const walk = (d, k) => { let E = []; try { E = fs.readdirSync(d, { withFileTypes: true }); } catch (x) { return; } for (const x of E) { if (n++ > 6000) return; if (x.name.startsWith('.')) continue; const f = path.join(d, x.name); if (x.name.toLowerCase().includes(lo)) L.push(f); if (x.isDirectory() && k < 3) walk(f, k + 1); } }; walk(root, 0); } } catch (x) {}
+  const sc = (x) => { const b = path.basename(x.path).toLowerCase(), s = b.replace(/\.\w+$/, ''); return (b === lo || s === lo ? 0 : b.startsWith(lo) ? 2 : 4) + (x.dir ? 0 : 1); };
+  return [...new Set(L)].filter((p) => !bad(p)).slice(0, 400).map(one).filter(Boolean).sort((a, b) => sc(a) - sc(b) || a.path.length - b.path.length).slice(0, 8).map((x) => Object.assign(x, { exact: sc(x) < 2 }));
+});
+// free clips he downloaded himself in Chrome: told by the names those sites give their files
+const ST_DL = /^(pexels-|mixkit-|\d{4,}-(uhd|hd|sd)_|\d{3,}-\d{6,}_(tiny|small|medium|large)).*\.(mp4|mov)$/i;
+ipcMain.handle('st:mine', () => { const d = path.join(HOME, 'Downloads'); try { return clNewest(fs.readdirSync(d).filter((n) => ST_DL.test(n)).map((n) => ({ path: path.join(d, n) })), 40); } catch (x) { return []; } });
+// what the AI edits take up: every "Ai editing" folder, the older versions inside, and what Op remembers about the clips
+const duOf = async (d) => { if (!fs.existsSync(d)) return 0; const r = await edRunBin('/usr/bin/du', ['-sk', d], 120000); return (parseInt(r.out, 10) || 0) * 1024; };
+function aiRoots() { const L = [path.join(HOME, 'Movies')]; try { fs.readdirSync('/Volumes').forEach((v) => { const p = path.join('/Volumes', v); if (!fs.lstatSync(p).isSymbolicLink()) L.push(p); }); } catch (x) {} return L.map((r) => path.join(r, 'Ai editing')).filter((r) => { try { return fs.lstatSync(r).isDirectory(); } catch (x) { return false; } }); }
+function aiOld(keep) {
+  const K = (keep || []).map((k) => path.resolve(String(k))), out = [], sub = (d) => { try { return fs.readdirSync(d, { withFileTypes: true }).filter((x) => x.isDirectory() && !x.name.startsWith('.')).map((x) => path.join(d, x.name)); } catch (x) { return []; } };
+  aiRoots().forEach((r) => sub(r).forEach((c) => sub(c).forEach((dt) => sub(dt).forEach((t) => { const V = sub(t).filter((v) => /^v\d+$/.test(path.basename(v))).sort((a, b) => Number(path.basename(b).slice(1)) - Number(path.basename(a).slice(1))); V.slice(1).forEach((v) => { if (!K.some((k) => k === v || k.startsWith(v + path.sep))) out.push(v); }); }))));
+  return out;
+}
+ipcMain.handle('ed:storage', async (e, o) => { const old = aiOld(o && o.keep), R = aiRoots(), [a, b, c] = await Promise.all([Promise.all(R.map(duOf)), Promise.all(old.map(duOf)), duOf(ED_MEM)]), sum = (L) => L.reduce((x, y) => x + y, 0); return { ok: true, edits: sum(a), old: sum(b), oldN: old.length, cache: c }; });
+ipcMain.handle('ed:storageClear', async (e, o) => {
+  let n = 0, left = 0;
+  if (o && o.what === 'cache') { let L = []; try { L = fs.readdirSync(ED_MEM).filter((f) => f.endsWith('.json')); } catch (x) {} L.forEach((f) => { const p = path.join(ED_MEM, f); try { if (fs.statSync(p).size < 2000) { const v = JSON.parse(fs.readFileSync(p, 'utf8')); if (v && typeof v.text === 'string' && Object.keys(v).length === 1) return; } } catch (x) {} try { fs.rmSync(p, { force: true }); n++; } catch (x) { left++; } }); return { ok: true, n, left }; }
+  if (o && o.what === 'old') { for (const d of aiOld(o.keep)) { try { await shell.trashItem(d); n++; } catch (x) { left++; } } return { ok: true, n, left }; }
+  return { ok: false };
+});
+// checks posting end to end without posting: a 2 second clip goes up as a draft (drafts never publish), then it's deleted
+ipcMain.handle('zn:test', async (e, o) => {
+  const S = [], step = (t, ok, err) => { S.push({ t, ok: !!ok, err: ok ? '' : String(err || '') }); return !!ok; }, msg = (r) => (r.j && (r.j.error || r.j.message)) || r.status; let f = '', id = '';
+  try {
+    f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'op-zt-')), 'Operator test.mp4');
+    const m = await edRun(['-nostdin', '-hide_banner', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=black:s=1080x1920:r=30', '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo', '-t', '2', '-c:v', 'h264_videotoolbox', '-b:v', '1M', '-pix_fmt', 'yuv420p', '-c:a', 'aac', f], 60000);
+    if (!step('Make a test clip', m.code === 0, m.err)) return { ok: false, steps: S };
+    const p = await znReq('POST', '/v1/media/presign', { filename: 'operator-test.mp4', contentType: 'video/mp4', size: fs.statSync(f).size }), up = p.j && p.j.uploadUrl ? await znPut(p.j.uploadUrl, f, 'video/mp4') : null;
+    if (!step('Upload it', up && up.ok, up ? up.status : msg(p))) return { ok: false, steps: S };
+    const r = await znReq('POST', '/v1/posts', { content: 'Operator test (draft)', isDraft: true, mediaItems: [{ url: p.j.publicUrl, type: 'video' }], platforms: (o && o.platforms || []).map((x) => ({ platform: x.platform, accountId: x.accountId })) }), post = r.j && (r.j.post || r.j.data); id = post && (post._id || post.id);
+    if (!step('Save it as a draft', r.status >= 200 && r.status < 300 && id, msg(r))) return { ok: false, steps: S };
+    step('It stayed a draft', post.status === 'draft', post.status);
+  } catch (x) { step('Posting', false, x.message); } finally {
+    if (id) { const d = await znReq('DELETE', '/v1/posts/' + encodeURIComponent(id)); step('Delete the draft', d.status >= 200 && d.status < 300, msg(d)); }
+    if (f) try { fs.rmSync(path.dirname(f), { recursive: true, force: true }); } catch (x) {}
+  }
+  return { ok: S.every((s) => s.ok), steps: S };
 });
 // Round 98: Assets — count what a linked folder holds, by kind
 const R98_EXT = { sfx: /\.(wav|mp3|aiff?|m4a|flac|ogg|caf)$/i, music: /\.(wav|mp3|aiff?|m4a|flac|ogg|caf)$/i, gfx: /\.(png|jpe?g|svg|psd|ai|gif|webp|mov|mp4|webm|aep|mogrt)$/i, lut: /\.(cube|3dl|look|lut|xmp)$/i, font: /\.(ttf|otf|woff2?|ttc)$/i };

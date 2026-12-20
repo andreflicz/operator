@@ -24,7 +24,7 @@ const FILE = path.join(OUT, 'r97.html'); instrument(process.argv[2] || 'dist/com
   await app.screenshot({path:path.join(OUT, 'r97-guide.png')});
   const sid = await ev(`return R97.sel;`), vid = await ev(`return r90Find(R97.sel).guide.videos[0].id;`);
   await app.click(`[data-action="r97Tick"][data-id="${sid}|v|${vid}|1"]`); await app.click(`[data-action="r97Rec"][data-id="${sid}|${vid}"]`);
-  await ev(`ui.r98L = 'ideas'; renderView(); return 1`); await app.waitForTimeout(150);
+  await app.click('[data-action="r98L"][data-id="ideas"]'); await app.waitForTimeout(150);
   await app.fill('#r97Idea', 'Do a cart race reel'); await app.click('[data-action="r97Idea"]'); await app.waitForTimeout(200);
   const t = await ev(`const s = r90Find(R97.sel), v = s.guide.videos[0]; return {shot:v.shots[1].done, rec:v.rec, r90:!!s.videos.find(x => x.id===v.r90Id).rec, idea:s.guide.ideas[0] && s.guide.ideas[0].t};`);
   check('Tick shots, mark a video recorded (it’s in the edit queue too), add a live idea', t.shot && t.rec && t.r90 && t.idea==='Do a cart race reel', t);
@@ -51,10 +51,10 @@ const FILE = path.join(OUT, 'r97.html'); instrument(process.argv[2] || 'dist/com
   await p.screenshot({path:path.join(OUT, 'phone-r97-start.png')});
   await p.evaluate(() => window.__go('Shoot')); await p.waitForTimeout(800);
   const pg = await p.evaluate(() => ({noEdit:!document.querySelector('[data-gedit]'), vids:document.querySelectorAll('#shBody .gv').length, ticks:document.querySelectorAll('#shBody [data-gk]').length, script:/Welcome to Nepperhan Ave/.test(document.getElementById('shBody').textContent)}));
-  check('phone Content → Shoot: the guide (videos, script, shots, B-roll, interview)', pg.vids===2 && pg.ticks >= 8 && pg.script, pg);
+  check('phone Content → Shoot: the guide (videos, script, shots, B-roll, interview)', pg.vids===2 && pg.ticks===4 && pg.script, pg);
   await p.screenshot({path:path.join(OUT, 'phone-r97-guide.png'), fullPage:true});
-  await p.click('#shBody [data-gk$="|b|0"]'); await p.waitForTimeout(500);
-  await p.fill('#gdIdea', 'Checkout line timelapse'); await p.click('#gdIdeaGo'); await p.waitForTimeout(500);
+  await p.evaluate(() => document.querySelector('[data-gsec="B-roll"]').click()); await p.evaluate(() => window.scrollTo(0, 99999)); await p.waitForTimeout(150); await p.click('#shBody [data-gk$="|b|0"]'); await p.waitForTimeout(500);
+  await p.evaluate(() => document.querySelector('[data-gsec="Ideas"]').click()); await p.evaluate(() => window.scrollTo(0, 99999)); await p.waitForTimeout(150); await p.fill('#gdIdea', 'Checkout line timelapse'); await p.click('#gdIdeaGo'); await p.waitForTimeout(500);
   const pt = await ev(`const G = r90Find(R97.sel).guide; return {b:G.broll[0].done, idea:G.ideas.map(x => x.t).join('|')};`);
   check('phone: tick B-roll, add a live idea (lands on the Mac)', pt.b && /Checkout line timelapse/.test(pt.idea), pt);
   const ba = await ev(`state.focus.activeSession = {startedAt:Date.now() - 3600000, onBreak:true, breakEndsAt:Date.now() + 5*60000}; return 1`);

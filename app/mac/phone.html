@@ -227,7 +227,7 @@
   .shv .k{ flex:none; font-size:19px; } .shv em{ flex:none; font-style:normal; font-size:12px; color:var(--dim); }
   .shv .rv{ color:var(--gold); }
   .plus{ width:100%; height:66px; border-radius:18px; font-size:19px; font-weight:750; background:linear-gradient(100deg, #7ef0c0, #4fd1ff); color:#06130d; margin-bottom:12px; }
-  .kinds{ display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin-bottom:12px; }
+  .kinds{ display:grid; grid-template-columns:repeat(2, 1fr); gap:8px; margin-bottom:12px; }
   .kinds button{ height:66px; border-radius:14px; background:rgba(255,255,255,.055); border:1px solid var(--line); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; font-size:11.5px; font-weight:600; color:var(--dim); }
   .kinds button span{ font-size:21px; } .kinds button.on{ border-color:#7ef0c0; color:var(--text); background:rgba(126,240,192,.1); }
   .fld{ width:100%; height:50px; padding:0 14px; border-radius:13px; background:rgba(255,255,255,.05); border:1px solid var(--line); margin-bottom:10px; }
@@ -357,6 +357,10 @@
   .gref{ margin-top:10px; padding:10px 12px; border-radius:12px; background:rgba(143,211,255,.08); font-size:14px; line-height:1.4; word-break:break-word; } .gref b{ display:block; font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:#8fd3ff; margin-bottom:3px; } .gref a{ color:#8fd3ff; }
   .gq span, .gli span{ min-width:0; overflow-wrap:anywhere; }
 
+  /* ---- Round 106: the shoot in sections, one box for what you just recorded ---- */
+  .gsecs{ display:flex; gap:8px; overflow-x:auto; margin:4px 0 14px; max-width:100%; scrollbar-width:none; } .gsecs::-webkit-scrollbar{ display:none; }
+  .gsecs button{ flex:none; border:0; border-radius:999px; padding:11px 15px; font-family:inherit; font-size:14.5px; font-weight:600; line-height:1; color:inherit; background:rgba(255,255,255,.08); } .gsecs button.on{ background:#fff; color:#111; } .gsecs small{ opacity:.6; margin-left:3px; }
+  textarea.fld{ resize:none; height:auto; min-height:92px; padding:13px 14px; font-size:16px; font-family:inherit; line-height:1.4; }
   /* ---- Round 100: shoots, calendar, client journals, Op's chats ---- */
   .shc .shadd{ flex:none; width:44px; font-size:22px; font-weight:400; }
   .shnone .muted{ font-size:15px; }
@@ -596,9 +600,7 @@
 <div class="sheet hide" id="shSheet"><div class="in">
   <h2 id="shST">What did you just record?</h2>
   <div class="kinds" id="shK"></div>
-  <input class="fld" id="shTitle" placeholder="What is it? (optional)">
-  <input class="fld" id="shNote" placeholder="Note for the edit (optional)">
-  <button class="tgl" id="shRv"><span>Needs a look before editing</span><b></b></button>
+  <textarea class="fld" id="shText" rows="3" placeholder="What is it? Anything to know for the edit?"></textarea>
   <button class="go" id="shGo">Save</button>
 </div></div>
 <div class="sheet hide" id="wkSheet"><div class="in">
@@ -899,16 +901,18 @@
     var h = '<div class="shh"><b>'+esc(s.client)+'</b><em>'+(s.today ? 'Today' : esc(niceDay(s.date)))+' · '+rec+'/'+G.videos.length+' recorded</em></div><!--JR-->';
     if(G.ov.length) h += '<div class="card gov">'+G.ov.map(function(o){ return '<div><span>'+esc(o.k)+'</span><b>'+esc(o.v)+'</b></div>'; }).join('')+'</div>';
     if(G.tp) h += '<div class="card gtp"><h2>Teleprompter</h2><div class="row n2"><button class="chip" data-tp="'+sid+'|">Share all scripts</button><button class="chip" data-tplink="'+sid+'|">Copy the link</button></div></div>';
-    var lastSec = null;
-    G.videos.forEach(function(v, i){
+    var secs = []; G.videos.forEach(function(v){ var k = v.section || 'Videos', x = secs.filter(function(z){ return z.k === k; })[0]; if(!x) secs.push(x = {k:k, n:0, d:0}); x.n++; if(v.rec) x.d++; });
+    if(G.broll.length) secs.push({k:'B-roll', b:1, n:G.broll.length, d:G.broll.filter(function(b){ return b.done; }).length}); if(G.interview.length) secs.push({k:'Interview', b:1}); secs.push({k:'Ideas', b:1});
+    var cur = SH.sec[sid]; if(!secs.some(function(x){ return x.k === cur; })) cur = (secs.filter(function(x){ return !x.b && x.d < x.n; })[0] || secs[0]).k;
+    h += '<div class="gsecs">'+secs.map(function(x){ return '<button data-gsec="'+esc(x.k)+'" data-sid="'+sid+'" class="'+(x.k === cur ? 'on' : '')+'">'+esc(x.k)+(x.n ? ' <small>'+x.d+'/'+x.n+'</small>' : '')+'</button>'; }).join('')+'</div>';
+    G.videos.forEach(function(v, i){ if((v.section || 'Videos') !== cur) return;
       var nd = v.shots.filter(function(x){ return x.done; }).length;
-      if(v.section && v.section !== lastSec){ h += '<div class="gsec">'+esc(v.section)+'</div>'; } lastSec = v.section;
       h += '<div class="card gv'+(v.rec ? ' rec' : '')+'"><div class="gvh"><em>'+(i + 1)+'</em><div><b>'+esc(v.title)+'</b><small>'+[v.type, v.len, v.on].filter(Boolean).map(esc).join(' · ')+'</small></div></div>'+
         (v.goal ? '<p class="ggoal">'+esc(v.goal)+'</p>' : '')+
         (v.ref ? '<div class="gref"><b>Reference</b>'+(/https?:\/\//.test(v.ref) ? esc(v.ref).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>') : esc(v.ref))+'</div>' : '')+
         (v.tell ? '<p class="gtell">&#128172; '+esc(v.tell)+'</p>' : '')+
         (v.prompts && v.prompts.length ? '<div class="gh">Questions '+v.prompts.filter(function(p){ return p.done; }).length+'/'+v.prompts.length+'</div>'+v.prompts.map(function(p, k){ return '<div class="gli gq'+(p.done ? ' done' : '')+'">'+gTick(sid+'|p|'+v.id+'|'+k, p.done)+'<span><b>'+esc(p.t)+'</b>'+(p.x ? '<em>'+esc(p.x)+'</em>' : '')+'</span></div>'; }).join('') : '')+
-        (v.script.length ? '<details class="gsc"'+(i === 0 ? ' open' : '')+'><summary>Script</summary>'+v.script.map(function(l){ return '<p>'+esc(l)+'</p>'; }).join('')+'</details>' : '')+
+        (v.stages && v.stages.length ? v.stages.map(function(g, q){ return '<div class="gh">'+esc(g.n)+' '+g.items.filter(function(x){ return x.done; }).length+'/'+g.items.length+'</div>'+g.items.map(function(x, k){ return '<div class="gli'+(x.done ? ' done' : '')+'">'+gTick(sid+'|a|'+v.id+'|'+q+'|'+k, x.done)+'<span>'+esc(x.t)+'</span></div>'; }).join(''); }).join('') : v.script.length ? '<details class="gsc"'+(i === 0 ? ' open' : '')+'><summary>Script</summary>'+v.script.map(function(l){ return '<p>'+esc(l)+'</p>'; }).join('')+'</details>' : '')+
         (v.shots.length ? '<div class="gh">Shots '+nd+'/'+v.shots.length+'</div>'+v.shots.map(function(x, k){ return '<div class="gli'+(x.done ? ' done' : '')+'">'+gTick(sid+'|v|'+v.id+'|'+k, x.done)+'<span>'+esc(x.t)+'</span></div>'; }).join('') : '')+
         (v.notes ? '<div class="gh">Edit notes</div><p class="gn">'+esc(v.notes)+'</p>' : '')+
         (v.before ? '<div class="gbefore"><b>Before you roll</b>'+esc(v.before)+'</div>' : '')+
@@ -916,13 +920,14 @@
         (v.tp ? '<div class="row n2" style="margin-top:10px"><button class="chip" data-tp="'+sid+'|'+v.id+'">Teleprompter: share</button><button class="chip" data-tplink="'+sid+'|'+v.id+'">Copy the link</button></div>' : '')+
         (v.job ? '<div class="gjob">&#10024; '+esc(v.job)+'</div>' : '')+'<button class="chip grecb'+(v.rec ? ' on' : '')+'" data-grec="'+v.id+'" data-sid="'+sid+'">'+(v.rec ? '&#10003; Recorded' : 'Mark recorded')+'</button></div>';
     });
-    if(G.broll.length) h += '<div class="card"><h2>B-roll '+G.broll.filter(function(b){ return b.done; }).length+'/'+G.broll.length+'</h2>'+G.broll.map(function(b, k){ return '<div class="gli'+(b.done ? ' done' : '')+'">'+gTick(sid+'|b|'+k, b.done)+'<span>'+esc(b.t)+'</span></div>'; }).join('')+'</div>';
-    if(G.interview.length) h += '<div class="card"><h2>Interview</h2>'+G.interview.map(function(p, pi){ return '<div class="gh">'+esc(p.who)+'</div>'+p.qs.map(function(q, k){ return '<div class="gli'+(q.done ? ' done' : '')+'">'+gTick(sid+'|q|'+pi+'|'+k, q.done)+'<span>'+esc(q.t)+'</span></div>'; }).join(''); }).join('')+'</div>';
-    h += '<div class="card"><h2>Live ideas</h2>'+G.ideas.map(function(x){ return '<div class="gidea">'+esc(x.t)+'<small>'+esc(x.at)+'</small></div>'; }).join('')+'<textarea class="say" id="gdIdea" rows="2" placeholder="A video idea, a note for the edit…"></textarea><button class="go" id="gdIdeaGo" data-sid="'+sid+'">Add</button></div>';
+    if(cur === 'B-roll') h += '<div class="card"><h2>B-roll '+G.broll.filter(function(b){ return b.done; }).length+'/'+G.broll.length+'</h2>'+G.broll.map(function(b, k){ return '<div class="gli'+(b.done ? ' done' : '')+'">'+gTick(sid+'|b|'+k, b.done)+'<span>'+esc(b.t)+'</span></div>'; }).join('')+'</div>';
+    if(cur === 'Interview') h += '<div class="card"><h2>Interview</h2>'+G.interview.map(function(p, pi){ return '<div class="gh">'+esc(p.who)+'</div>'+p.qs.map(function(q, k){ return '<div class="gli'+(q.done ? ' done' : '')+'">'+gTick(sid+'|q|'+pi+'|'+k, q.done)+'<span>'+esc(q.t)+'</span></div>'; }).join(''); }).join('')+'</div>';
+    if(cur === 'Ideas') h += '<div class="card"><h2>Live ideas</h2>'+G.ideas.map(function(x){ return '<div class="gidea">'+esc(x.t)+'<small>'+esc(x.at)+'</small></div>'; }).join('')+'<textarea class="say" id="gdIdea" rows="2" placeholder="A video idea, a note for the edit…"></textarea><button class="go" id="gdIdeaGo" data-sid="'+sid+'">Add</button></div>';
     if(G.reminders.length) h += '<div class="card grem"><h2>Reminders</h2>'+G.reminders.map(function(r){ return '<p>'+esc(r)+'</p>'; }).join('')+'</div>';
     return h;
   }
   $('shBody').addEventListener('click', function(e){
+    var gs = e.target.closest('[data-gsec]'); if(gs){ SH.sec[gs.getAttribute('data-sid')] = gs.getAttribute('data-gsec'); paintShoot(SH.hub); return; }
     var tp = e.target.closest('[data-tp]'); if(tp){ var q = tp.getAttribute('data-tp').split('|'); call('tpText', {shootId:q[0], vid:q[1]}).then(function(r){ if(!r || !r.text){ flash('No script in that one.'); return; }
       var f = null; try{ f = new File([r.text], (r.name || 'Teleprompter')+'.txt', {type:'text/plain'}); }catch(x){}
       if(f && navigator.canShare && navigator.canShare({files:[f]})) navigator.share({files:[f], title:r.name}).catch(function(){});
@@ -1292,7 +1297,7 @@
 
   // ---- Round 90: the shoot log ----
   // Pick who you're shooting with; tick the planned videos as you get them; "+ Just recorded" for anything else.
-  var SH = {hub:null, kind:'eod', review:false, plan:false, edit:null};
+  var SH = {hub:null, sec:{}, kind:'walk', review:false, plan:false, edit:null};
   function loadShoot(id){ return call('shootHub', id ? {shootId:id} : {}).then(paintShoot).catch(why); }
   function shootDo(name, args){ return call(name, args).then(paintShoot).catch(why); }
   function paintShoot(h){
@@ -1322,11 +1327,11 @@
   }
   function shSheet(mode, v){
     SH.plan = mode === 'plan'; SH.edit = v || null;
-    SH.kind = v ? v.kind : 'eod'; SH.review = v ? !!v.review : false;
+    SH.kind = v ? v.kind : 'walk';
     $('shST').textContent = v ? 'This video' : SH.plan ? 'Plan a video' : 'What did you just record?';
-    $('shTitle').value = v ? v.title : ''; $('shNote').value = v ? v.note : '';
+    $('shText').value = v ? (v.title === v.kindLabel ? '' : v.title)+(v.note ? (v.title === v.kindLabel ? '' : '\n')+v.note : '') : '';
     $('shGo').textContent = v ? 'Save' : SH.plan ? 'Add to the plan' : 'Log it';
-    paintKinds(); $('shRv').classList.toggle('on', SH.review);
+    paintKinds();
     $('shK').style.display = v ? 'none' : '';
     $('shSheet').classList.remove('hide');
   }
@@ -1345,14 +1350,14 @@
     }
     if(t.id === 'shPlus') shSheet('rec');
     if(t.id === 'shPlan') shSheet('plan');
-    if(t.closest && t.closest('#shRv')){ SH.review = !SH.review; $('shRv').classList.toggle('on', SH.review); }
     if(t.id === 'shSheet') $('shSheet').classList.add('hide');
     if(t.id === 'shNotesGo' && SH.hub && SH.hub.shoot){ call('shootNotes', {shootId:SH.hub.shoot.id, text:$('shNotes').value}).then(function(h){ paintShoot(h); flash('Notes saved.'); }).catch(why); }
     if(t.id === 'shGo' && SH.hub && SH.hub.shoot){
       var sid = SH.hub.shoot.id;
       $('shSheet').classList.add('hide');
-      if(SH.edit) shootDo('shootEdit', {shootId:sid, id:SH.edit.id, title:$('shTitle').value, note:$('shNote').value, review:SH.review});
-      else call('shootAdd', {shootId:sid, kind:SH.kind, title:$('shTitle').value, note:$('shNote').value, review:SH.review, plan:SH.plan}).then(function(h){ paintShoot(h); flash(SH.plan ? 'Planned.' : 'Logged.'); }).catch(why);
+      var tx = $('shText').value.trim(), nl = tx.indexOf('\n'), tt = (nl < 0 ? tx : tx.slice(0, nl)).trim(), nt = nl < 0 ? '' : tx.slice(nl + 1).trim(); if(tt.length > 120){ nt = tx; tt = tt.slice(0, 117)+'…'; } if(SH.edit && !tt) tt = SH.edit.kindLabel;
+      if(SH.edit) shootDo('shootEdit', {shootId:sid, id:SH.edit.id, title:tt, note:nt});
+      else call('shootAdd', {shootId:sid, kind:SH.kind, title:tt, note:nt, plan:SH.plan}).then(function(h){ paintShoot(h); flash(SH.plan ? 'Planned.' : 'Logged.'); }).catch(why);
     }
   });
 

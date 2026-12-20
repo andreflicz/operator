@@ -93,7 +93,7 @@ const R99_READ = 'Turn this shoot document into JSON for a shoot-day app. Keep e
   '   "prompts":[{"q":"what to say / ask / the moment","x":"what to expect, the follow-up, or the other side"}],"script":["each line to read, in order (teleprompter)"],"shots":["shots to get"],"notes":"edit notes (on-screen text, how to cut it)","before":"before you roll notes","links":["urls"]}],\n'+
   ' "interview":[{"who":"who it’s for (e.g. Homeowner, completed house)","qs":["question"]}],\n'+
   ' "broll":["b-roll shot"]}\n'+
-  'Rules: one video per format, script, ad or idea. Tables become prompts (left column → q, right column(s) → x). Numbered "Lines" are the script. For ads, make one item per part (Hooks, Offers, Body, CTAs) with each line in the script, and its on-screen text in notes. Ride-along or homeowner questions go in interview. Leave out what the doc doesn’t say.';
+  'Rules: one video per format, script, ad or idea. Tables become prompts (left column → q, right column(s) → x). Numbered "Lines" are the script. An ad is ONE item even when it has many variations: type "ad", and every script line starts with its stage in brackets, in this order: [Hooks], [Offer], [Body], [CTA] (one line per variation), with on-screen text in notes. Only separate ads (different offer or product) are separate items. Ride-along or homeowner questions go in interview. Leave out what the doc doesn’t say.';
 async function r99ReadDoc(text, pdf){
   try{
     const ids = await aiModels(); const model = arr(ids).indexOf('claude-sonnet-5-5') >= 0 ? 'claude-sonnet-5-5' : await aiPickModel();

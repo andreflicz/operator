@@ -86,10 +86,9 @@ const FILE = path.join(OUT, 'r94.html'); instrument(process.argv[2] || 'dist/com
   // a rule from the chat
   await ev(`__chatReply = {reply:'Want this for every retail video?', actions:[{do:'rule', text:'Retail: open on the product within 1 second, no sign shot first.', scope:'retail'}]}; return 1`);
   await evA(`await r94Chat('${j1}', 'from now on open on the product for supermarkets'); renderView(); return 1;`);
-  const rc = await ev(`ui.r94Rev = '${j1}'; renderView(); return {card:!!document.querySelector('.r94-rule [data-action="r94RuleOk"]')};`);
-  await app.click('.r94-rule [data-action="r94RuleOk"]'); await app.waitForTimeout(200);
+  const rc = await ev(`ui.r94Rev = '${j1}'; renderView(); return {card:!!document.querySelector('.r94-rule [data-action="r106Undo"]')};`);
   const rl = await ev(`const R = r93S().rules[0]; return {text:R && R.text, scope:R && R.scope, sys:/# The Algorithm/.test(__ai.filter(q => q.system && !q.tools).pop().system)};`);
-  check('…“from now on…”: Op proposes the rule, you confirm, it’s in the algorithm (Op had the playbook)', rc.card && /within 1 second/.test(rl.text) && rl.scope==='retail' && rl.sys, {rc, rl});
+  check('…“from now on…”: it goes into the algorithm by itself, with Undo (Op had the playbook)', rc.card && /within 1 second/.test(rl.text) && rl.scope==='retail' && rl.sys, {rc, rl});
   // the algorithm
   await ev(`ui.r94Seg='algo'; ui.r95Alg='lessons'; renderView(); return 1`); await app.waitForTimeout(200);
   const al0 = await ev(`const r = document.getElementById('viewRoot'); return {rule:/within 1 second/.test(r.querySelector('.r94-algo').textContent), teach:!!r.querySelector('.r93-teach')};`);

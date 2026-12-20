@@ -37,13 +37,13 @@ const FILE = path.join(OUT, 'r90.html'); instrument(process.argv[2] || 'dist/com
   await p.click('#shBody [data-shc]'); await p.waitForTimeout(500);
   check('…tap a client: today’s shoot opens with “+ Just recorded”', await p.isVisible('#shPlus'));
   // plan one, then tick it
-  await p.click('#shPlan'); await p.waitForTimeout(200); await p.click('#shK [data-shk="testi"]'); await p.fill('#shTitle', 'Owner testimonial'); await p.click('#shGo'); await p.waitForTimeout(500);
+  await p.click('#shPlan'); await p.waitForTimeout(200); await p.click('#shK [data-shk="moment"]'); await p.fill('#shText', 'Owner testimonial'); await p.click('#shGo'); await p.waitForTimeout(500);
   const planned = await p.textContent('#shBody');
   await p.click('#shBody .shv'); await p.waitForTimeout(500);
   const ticked = await p.isVisible('#shBody .shv.rec');
   check('…plan a video and tick it off when you get it', /Planned/.test(planned) && /Owner testimonial/.test(planned) && ticked, {planned:planned.slice(0, 120), ticked});
   // + just recorded
-  await p.click('#shPlus'); await p.waitForTimeout(200); await p.click('#shK [data-shk="qa"]'); await p.fill('#shTitle', 'Asked him about pricing'); await p.fill('#shNote', 'Cut the first 10s'); await p.click('#shRv'); await p.click('#shGo'); await p.waitForTimeout(500);
+  await p.click('#shPlus'); await p.waitForTimeout(200); await p.click('#shK [data-shk="qa"]'); await p.fill('#shText', 'Asked him about pricing\nCut the first 10s'); await p.click('#shGo'); await p.waitForTimeout(500);
   const extra = await p.textContent('#shBody');
   check('…+ Just recorded logs it with a note and “needs a look”', /Also recorded/.test(extra) && /Asked him about pricing/.test(extra) && /Needs a look/.test(extra), extra.slice(0, 200));
   await p.fill('#shNotes', 'Story: before/after of the kitchen.'); await p.click('#shNotesGo'); await p.waitForTimeout(400);
