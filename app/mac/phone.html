@@ -495,6 +495,7 @@
         <div class="ein"><textarea class="say" id="eText" rows="2" placeholder="e.g. Key Food shoot Dec 18, flowers hype, 15 seconds"></textarea><button class="go" id="eGo">Send</button></div></div>
       <div id="eQueue" class="hide"></div>
       <div id="eReview" class="hide"></div>
+      <div id="eNote" class="card hide"><h2>Notes for the Algorithm</h2><textarea class="say" rows="2" id="eNoteT" placeholder="What to do, or never do, next time"></textarea><div class="row n2" style="margin-top:10px"><select class="say" id="eNoteS"></select><button class="chip" id="eNoteGo">Save note</button></div><div id="eNotes"></div></div>
     </div>
     <div id="cPost" class="hide"><div id="pForm"></div><div id="pBody"></div></div>
   </section>
@@ -782,7 +783,7 @@
   function showE(s){
     ES = s;
     [].forEach.call(document.querySelectorAll('#eSeg button'), function(x){ x.classList.toggle('on', x.getAttribute('data-es') === s); });
-    $('eChat').classList.toggle('hide', s !== 'chat'); $('eQueue').classList.toggle('hide', s !== 'queue'); $('eReview').classList.toggle('hide', s !== 'review');
+    $('eChat').classList.toggle('hide', s !== 'chat'); $('eQueue').classList.toggle('hide', s !== 'queue'); $('eReview').classList.toggle('hide', s !== 'review'); $('eNote').classList.toggle('hide', s !== 'review');
     loadEd(true);
   }
   $('eSeg').onclick = function(e){ var b = e.target.closest('[data-es]'); if(b) showE(b.getAttribute('data-es')); };
@@ -796,7 +797,7 @@
   function paintEd(full){
     if(!ED) return; var d = ED.draft;
     if(!ED.mac){ $('eMsgs').innerHTML = '<div class="card">Open Operator on the Mac.</div>'; return; }
-    $('eJob').innerHTML = '<b>'+esc(d.client)+'</b> · '+esc(d.niche)+' · '+d.len+' sec'+(d.footage ? '<br>&#128193; '+esc(d.footage) : '')+(ED.engine ? '' : '<br>The editing engine isn’t set up on the Mac yet.');
+    $('eJob').innerHTML = '<b>'+esc(d.client)+'</b> · '+esc(d.niche)+' · '+(d.len ? d.len+' sec' : 'any length')+(d.footage ? '<br>&#128193; '+esc(d.footage) : '')+(ED.engine ? '' : '<br>The editing engine isn’t set up on the Mac yet.');
     $('eMsgs').innerHTML = d.chat.length || d.busy ? msgsHtml(d) : '<div class="em op">Tell me what to edit. Like: “Key Food shoot from Dec 18, flowers hype, 15 seconds.” I find the footage on the drive and put it in the queue.</div>';
     var q = ED.jobs.filter(function(j){ return ['queued', 'planning', 'rendering', 'failed', 'waiting'].indexOf(j.status) >= 0; });
     if(!$('eQueue').contains(document.activeElement)) $('eQueue').innerHTML = '<div class="card">'+(q.length ? q.map(function(j){ return '<div class="ejobc"><b>'+esc(j.title || 'Edit')+'</b><span>'+esc(j.client)+' · '+esc(j.stage)+'</span><div class="bar"><i style="width:'+Math.round(j.prog*100)+'%"></i></div>'+(j.status === 'queued' ? '<button class="chip" style="margin-top:10px;width:100%" data-ec="'+j.id+'">Take it out</button>' : '')+(j.status === 'waiting' ? '<div class="emsgs" data-rm="'+j.id+'" style="margin-top:10px">'+msgsHtml({id:j.id, chat:j.chat.slice(-2), busy:j.busy})+'</div><textarea class="say" rows="2" data-rt="'+j.id+'" placeholder="Answer Op"></textarea><button class="chip" style="margin-top:8px;width:100%" data-rs="'+j.id+'">Send</button>' : '')+'</div>'; }).join('') : '<div class="muted">Nothing in the queue.</div>')+'</div>';
@@ -811,9 +812,12 @@
           '<textarea class="say" rows="2" data-rt="'+j.id+'" placeholder="What’s off? Op makes a new version"></textarea><div class="row n2" style="margin-top:10px"><button class="chip" data-rs="'+j.id+'">Send</button><button class="chip" data-ra="'+j.id+'" style="background:var(--green);color:#06130d">Done</button></div></div>';
       }).join('') : '<div class="card"><div class="muted">Nothing to review yet. Finished edits show up here.</div></div>';
     }
+    if(ED.scopes && !$('eNoteS').options.length) $('eNoteS').innerHTML = ED.scopes.map(function(x){ return '<option value="'+esc(x[0])+'">'+esc(x[1])+'</option>'; }).join('');
+    $('eNotes').innerHTML = (ED.notes || []).map(function(n){ return '<div class="em op" style="margin-top:8px">'+esc(n.text)+'<br><small>'+esc(n.scope)+'</small></div>'; }).join('');
     var sg = document.querySelector('#eSeg [data-es="review"]'); if(sg){ var n = ED.jobs.filter(function(j){ return j.status === 'review'; }).length; sg.textContent = 'Review'+(n ? ' ('+n+')' : ''); }
     var sq = document.querySelector('#eSeg [data-es="queue"]'); if(sq){ sq.textContent = 'Queue'+(q.length ? ' ('+q.length+')' : ''); }
   }
+  $('eNoteGo').onclick = function(){ var v = $('eNoteT').value.trim(); if(!v) return; call('edNote', {text:v, scope:$('eNoteS').value}).then(function(d){ $('eNoteT').value = ''; ED = d; paintEd(); flash('In the Algorithm.'); }).catch(why); };
   $('eGo').onclick = function(){
     var v = $('eText').value.trim(); if(!v) return; $('eText').value = '';
     ED.draft.chat.push({who:'me', text:v, i:-1}); ED.draft.busy = true; paintEd();

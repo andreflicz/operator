@@ -368,15 +368,15 @@ function r94CapPng(text, style){
   return c.toDataURL('image/png').split(',')[1];
 }
 function r94Xml(plan, clips, meta, name){
-  const SEQ = 30, W = 1080, H = 1920, v = [], a = [], files = {}, marks = [];
+  const SEQ = r103Fps(), W = 1080, H = 1920, v = [], a = [], files = {}, marks = [];
   plan.cuts.forEach(function(c, i){
     const cl = clips[c.clip]; if(!cl) return; const m = meta[cl.path] || {};
-    const R = r93Rate(m.fps), sIn = Math.round(c.in*R.tb), sOut = Math.round(c.out*R.tb), st = Math.round(c.start*SEQ), en = Math.max(st + 1, Math.round(c.end*SEQ));
+    const R = r93Rate(m.fps), rr = R.ntsc ? R.tb*1000/1001 : R.tb, sIn = Math.round(c.in*rr), sOut = Math.round(c.out*rr), st = Math.round(c.start*SEQ), en = Math.max(st + 1, Math.round(c.end*SEQ));
     const seen = !!files[cl.path], fid = files[cl.path] || (files[cl.path] = 'file-'+(Object.keys(files).length + 1));
     const rate = '<rate><timebase>'+R.tb+'</timebase><ntsc>'+(R.ntsc ? 'TRUE' : 'FALSE')+'</ntsc></rate>';
     const dur = Math.round((m.dur || cl.dur || c.out)*R.tb), sound = m.audio!==false && c.speed===1;
     const file = !seen ? '<file id="'+fid+'"><name>'+r93X(cl.name.split('/').pop())+'</name><pathurl>'+r93X(r93Url(cl.path))+'</pathurl>'+rate+'<duration>'+dur+'</duration><media><video><samplecharacteristics>'+rate+'<width>'+(m.w || 1920)+'</width><height>'+(m.h || 1080)+'</height></samplecharacteristics></video>'+(m.audio!==false ? '<audio><samplecharacteristics><depth>16</depth><samplerate>48000</samplerate></samplecharacteristics><channelcount>2</channelcount></audio>' : '')+'</media></file>' : '<file id="'+fid+'"/>';
-    const sc = m.w && m.h ? Math.round(Math.max(W/m.w, H/m.h)*1000)/10 : 100;
+    const sc = m.w && m.h ? Math.round(Math.max(W/m.w, H/m.h)*(c.zoom || 1)*1000)/10 : 100;
     const remap = c.speed!==1 ? '<filter><effect><name>Time Remap</name><effectid>timeremap</effectid><effectcategory>motion</effectcategory><effecttype>motion</effecttype><mediatype>video</mediatype>'+
       '<parameter authoringApp="PremierePro"><parameterid>variablespeed</parameterid><name>variablespeed</name><valuemin>0</valuemin><valuemax>1</valuemax><value>0</value></parameter>'+
       '<parameter authoringApp="PremierePro"><parameterid>speed</parameterid><name>speed</name><valuemin>-100000</valuemin><valuemax>100000</valuemax><value>'+Math.round(c.speed*100)+'</value></parameter>'+
@@ -388,7 +388,7 @@ function r94Xml(plan, clips, meta, name){
     if(sound) a.push('<clipitem id="a'+(i + 1)+'"><name>'+r93X(cl.name.split('/').pop())+'</name><enabled>TRUE</enabled><duration>'+dur+'</duration>'+rate+'<start>'+st+'</start><end>'+en+'</end><in>'+sIn+'</in><out>'+sOut+'</out><file id="'+fid+'"/><sourcetrack><mediatype>audio</mediatype><trackindex>1</trackindex></sourcetrack></clipitem>');
     if(c.on_screen_text) marks.push('<marker><name>'+r93X(c.on_screen_text)+'</name><comment>'+r93X(c.why || '')+'</comment><in>'+st+'</in><out>'+en+'</out></marker>');
   });
-  const end = Math.round(plan.duration*SEQ), srate = '<rate><timebase>'+SEQ+'</timebase><ntsc>FALSE</ntsc></rate>';
+  const end = Math.round(plan.duration*SEQ), srate = '<rate><timebase>'+Math.round(SEQ)+'</timebase><ntsc>TRUE</ntsc></rate>';
   return '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE xmeml>\n<xmeml version="4"><sequence id="sequence-1"><name>'+r93X(name || plan.title || 'Edit')+'</name><duration>'+end+'</duration>'+srate+
     '<timecode>'+srate+'<string>00:00:00:00</string><frame>0</frame><displayformat>NDF</displayformat></timecode>'+
     '<media><video><format><samplecharacteristics>'+srate+'<width>'+W+'</width><height>'+H+'</height><anamorphic>FALSE</anamorphic><pixelaspectratio>square</pixelaspectratio><fielddominance>none</fielddominance></samplecharacteristics></format><track>'+v.join('')+'</track></video>'+

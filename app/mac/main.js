@@ -477,6 +477,170 @@ ipcMain.handle('ed:writeEdit', (e, o) => {
 // look (contact sheets, frames, sharpness/shake per second, file info), listen (transcripts with word times, beats),
 // files (browse, find a shoot, find sounds in the library the app found), render (cuts + slow-mo + captions + the
 // song + sound effects) — all reading the raw footage only and writing into "<drive>/Ai editing/".
+// ---------- Round 102: a Studio session keeps its own clips, and what Op learned about a clip is kept on disk ----------
+// keyed by file name + size + time, so moving or copying a clip into another folder keeps its analysis
+const ED_MEM = path.join(DATA_DIR, 'Editor', 'analysis');
+function edMemFile(k) { return path.join(ED_MEM, require('crypto').createHash('sha1').update(k).digest('hex') + '.json'); }
+function edMemGet(k) { try { return JSON.parse(fs.readFileSync(edMemFile(k), 'utf8')); } catch (x) { return null; } }
+function edMemPut(k, v) { try { fs.mkdirSync(ED_MEM, { recursive: true }); const f = edMemFile(k), t = f + '.' + process.pid + '.tmp'; fs.writeFileSync(t, JSON.stringify(v)); fs.renameSync(t, f); return true; } catch (x) { return false; } }
+function edClipKey(f) { const st = fs.statSync(f); return path.basename(f) + '|' + st.size + '|' + Math.round(st.mtimeMs / 2000); }
+function edMemo(ch, fn) {
+  ipcMain.handle(ch, async (e, o) => {
+    const file = edSafe(typeof o === 'string' ? o : o && o.file); let k = null;
+    try { if (file && !/\/(Ai editing|Operator edits)\//.test(file)) k = ch + '|' + edClipKey(file) + '|' + JSON.stringify(typeof o === 'string' ? {} : Object.assign({}, o, { file: undefined, hints: undefined })); } catch (x) {}
+    const hit = k && edMemGet(k); if (hit) { if (hit.file) hit.file = file; return hit; }
+    const r = await fn(e, o); if (k && r && r.ok) edMemPut(k, r); return r;
+  });
+}
+ipcMain.handle('ed:clipLog', (e, o) => {
+  const f = edSafe(o && o.file); if (!f) return null;
+  try { const k = 'log1|' + edClipKey(f); if (o.log) return edMemPut(k, { log: o.log, at: Date.now() }); return edMemGet(k); } catch (x) { return null; }
+});
+ipcMain.handle('ed:pickClips', async () => {
+  const r = await dialog.showOpenDialog(win, { title: 'Pick the clips for this video', buttonLabel: 'Use these', properties: ['openFile', 'openDirectory', 'multiSelections'], filters: [{ name: 'Video', extensions: ['mp4', 'mov', 'm4v', 'mts', 'm2ts', 'avi', 'mkv', 'mxf', 'hevc', '3gp'] }] });
+  if (r.canceled || !r.filePaths.length) return null;
+  const files = [], seen = new Set(), add = (x) => { if (!seen.has(x.path)) { seen.add(x.path); files.push(x); } };
+  r.filePaths.forEach((p) => { try { const st = fs.statSync(p); if (st.isDirectory()) edList(p).forEach(add); else if (ED_VIDS.test(p)) add({ name: path.basename(p), path: p, size: st.size, mtime: st.mtimeMs }); } catch (x) {} });
+  return files.length ? { dir: path.dirname(files[0].path), files } : { dir: '', files: [] };
+});
+// "c2001" → the clip with that file name. Copies of the same clip count once (the one in the smallest folder wins).
+ipcMain.handle('ed:findClips', async (e, names) => {
+  const want = new Set((names || []).map((n) => String(n).toLowerCase())), roots = [], hits = []; let seen = 0;
+  try { fs.readdirSync('/Volumes').forEach((v) => { if (v !== 'Macintosh HD' && !v.startsWith('.')) roots.push([path.join('/Volumes', v), 0]); }); } catch (x) {}
+  ['Movies', 'Desktop', 'Documents'].forEach((d) => roots.push([path.join(HOME, d), 0]));
+  while (roots.length && seen++ < 20000) {
+    const [d, depth] = roots.shift(); let ents = []; try { ents = await fs.promises.readdir(d, { withFileTypes: true }); } catch (x) { continue; }
+    const vids = ents.filter((x) => x.isFile() && !x.name.startsWith('.') && ED_VIDS.test(x.name));
+    vids.forEach((x) => { const base = x.name.replace(/\.[^.]+$/, '').toLowerCase(); if (!want.has(base)) return; const f = path.join(d, x.name); try { const st = fs.statSync(f); hits.push({ name: x.name, path: f, size: st.size, mtime: st.mtimeMs, base, near: vids.length }); } catch (z) {} });
+    if (depth < 5) ents.forEach((x) => { if (x.isDirectory() && !x.name.startsWith('.') && !/^(System|Library|Applications|node_modules|Ai editing|Operator edits)$/.test(x.name)) roots.push([path.join(d, x.name), depth + 1]); });
+  }
+  const one = {}; hits.sort((a, b) => a.near - b.near).forEach((h) => { const k = h.base + '|' + h.size; if (!one[k]) one[k] = h; });
+  return Object.values(one).sort((a, b) => b.mtime - a.mtime);
+});
+// Op's ears: macOS's own on-device speech recognition (macOS 26+), nothing to install. Older Macs keep using whisper.
+const ED_EAR = path.join(RES, 'op-listen');
+function edEar() { try { if (parseInt(os.release(), 10) < 25 || process.arch !== 'arm64') return null; fs.accessSync(ED_EAR, fs.constants.X_OK); return ED_EAR; } catch (x) { return null; } }
+async function edListen(f, o) {
+  const start = Math.max(0, Number(o.start) || 0), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'op-ear-')), wav = path.join(tmp, 'a.wav'), hints = path.join(tmp, 'hints.txt');
+  try {
+    const a = ['-hide_banner', '-loglevel', 'error', '-y']; if (start) a.push('-ss', String(start)); if (o.dur) a.push('-t', String(o.dur));
+    const r1 = await edRun(a.concat(['-i', f, '-vn', '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', wav]), 300000);
+    if (r1.code !== 0) return { ok: false, error: 'no audio track' };
+    fs.writeFileSync(hints, (Array.isArray(o.hints) ? o.hints : []).map((x) => String(x).replace(/\s+/g, ' ').slice(0, 80)).slice(0, 100).join('\n'));
+    const r = await edRunBin(ED_EAR, [wav, hints], 900000); let j = null; try { j = JSON.parse(r.out); } catch (x) {}
+    if (!j || !j.ok) return { ok: false, error: 'speech: ' + String((j && j.error) || r.err || 'no answer').slice(0, 200) };
+    const at = (t) => Math.round((start + t) * 1000) / 1000;
+    return { ok: true, words: j.words.map((w) => ({ w: w.w, s: at(w.s), e: at(w.e) })) };
+  } finally { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (x) {} }
+}
+// ---------- Round 103: the real editing engine (grade, zooms, B-roll, animated graphics, levelled voice) ----------
+ipcMain.handle('ed:luts', (e, dirs) => {
+  const out = []; const walk = (d, n) => { if (n > 4 || out.length > 200) return; let L = []; try { L = fs.readdirSync(d, { withFileTypes: true }); } catch (x) { return; } L.forEach((x) => { if (x.name.startsWith('.')) return; const f = path.join(d, x.name); if (x.isDirectory()) walk(f, n + 1); else if (/\.cube$/i.test(x.name)) out.push({ name: x.name.replace(/\.cube$/i, ''), path: f }); }); };
+  (dirs || []).map(edSafe).filter(Boolean).forEach((d) => walk(d, 0)); return out;
+});
+ipcMain.handle('ed:seed', () => { try { return JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'Editor', 'seed.json'), 'utf8')); } catch (x) { return null; } });
+ipcMain.handle('ed:readImg', (e, f) => { f = edSafe(f); if (!f || !/\.(png|jpe?g|webp)$/i.test(f)) return null; try { if (fs.statSync(f).size > 2e7) return null; return 'data:image/' + (/png$/i.test(f) ? 'png' : /webp$/i.test(f) ? 'webp' : 'jpeg') + ';base64,' + fs.readFileSync(f).toString('base64'); } catch (x) { return null; } });
+ipcMain.handle('ed:pickImg', async () => { const r = await dialog.showOpenDialog(win, { title: 'Pick the logo', properties: ['openFile'], filters: [{ name: 'Image', extensions: ['png', 'jpg', 'jpeg', 'webp'] }] }); return r.canceled ? null : r.filePaths[0] || null; });
+// graphics arrive as transparent frames drawn by the page; a frame that didn't change is a link to the last one
+let edGfx = null;
+const edGfxF = (i) => path.join(edGfx, 'f' + String(i).padStart(5, '0') + '.png');
+ipcMain.handle('ed:gfxStart', () => { if (edGfx) try { fs.rmSync(edGfx, { recursive: true, force: true }); } catch (x) {} edGfx = fs.mkdtempSync(path.join(os.tmpdir(), 'op-gfx-')); return true; });
+ipcMain.handle('ed:gfxFrame', (e, i, data) => { i = Math.floor(Number(i)); if (!edGfx || !(i >= 0 && i < 20000)) return false; if (data) fs.writeFileSync(edGfxF(i), Buffer.from(data)); else fs.linkSync(edGfxF(i - 1), edGfxF(i)); return true; });
+ipcMain.handle('ed:gfxMov', async (e, o) => {
+  const dir = edSafe(o && o.outDir); if (!edGfx || !dir || !dir.includes('/Ai editing/')) return { ok: false };
+  const out = path.join(dir, String(o.name).replace(/[^\w .-]+/g, '').slice(0, 90) + ' graphics (transparent).mov');
+  const r = await edRun(['-hide_banner', '-loglevel', 'error', '-y', '-framerate', o.rate === 30 ? '30000/1001' : '24000/1001', '-i', path.join(edGfx, 'f%05d.png'), '-c:v', 'prores_ks', '-profile:v', '4444', '-pix_fmt', 'yuva444p10le', '-vendor', 'apl0', out], 900000);
+  return r.code === 0 ? { ok: true, path: out } : { ok: false, error: r.err.slice(-200) };
+});
+const edLogCache = {};
+async function edIsLog(f) { if (edLogCache[f] === undefined) { const r = await edRun(['-hide_banner', '-i', f], 30000); const v = (r.err.split('\n').find((l) => /Video:/.test(l)) || ''); edLogCache[f] = /p10/.test(v) && !/arib-std-b67|smpte2084/.test(v); } return edLogCache[f]; }
+ipcMain.handle('ed:render3', async (e, o) => {
+  const num = (v, a, b, d) => { v = Number(v); return Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : d; };
+  const RS = o.rate === 30 ? '30000/1001' : '24000/1001', R = (o.rate === 30 ? 30000 : 24000) / 1001, outDir = edSafe(o.outDir);
+  if (!edReady() || !outDir || !outDir.includes('/Ai editing/')) return { ok: false, error: 'no output folder' };
+  const V = (o.vis || []).filter((s) => edSafe(s.file) && s.n > 0).slice(0, 300), A = (o.aud || []).filter((s) => edSafe(s.file) && s.n > 0).slice(0, 300); if (!V.length) return { ok: false, error: 'no cuts' };
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'op-r3-')), bad = (w, r) => ({ ok: false, error: w + ': ' + r.err.split('\n').filter(Boolean).slice(-2).join(' ') });
+  const step = (d, of) => { try { win && win.webContents.send('ed:progress', { done: d, of }); } catch (x) {} };
+  try {
+    let lut = ''; if (o.lut && edSafe(o.lut) && fs.existsSync(o.lut)) { lut = path.join(tmp, 'look.cube'); fs.copyFileSync(o.lut, lut); }
+    const ENC = ['-c:v', 'h264_videotoolbox', '-profile:v', 'high', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709'];
+    const list = []; let T = 0;
+    for (let i = 0; i < V.length; i++) {
+      const s = V[i], n = Math.round(s.n), z = num(s.zoom, 1, 1.6, 1), cx = num(s.x, 0, 1, 0.5), cy = num(s.y, 0, 1, 0.42), push = num(s.push, 0, 0.12, 0.03), sp = num(s.speed, 0.25, 2, 1), part = path.join(tmp, 'v' + i + '.mp4');
+      const Z = '(' + z + '*(1+' + push + '*on/' + n + ')' + (s.punch ? '*(1+0.12*pow(1-min(on/7\\,1)\\,3))' : '') + ')', hx = '(W/2/' + Z + ')', hy = '(H/2/' + Z + ')';
+      const X = 'min(max(W*' + cx + '-' + hx + '\\,0)\\,W-2*' + hx + ')', Y = 'min(max(H*' + cy + '-' + hy + '\\,0)\\,H-2*' + hy + ')';
+      const look = (await edIsLog(s.file)) ? (lut ? 'lut3d=' + lut + ',' : '') + 'eq=gamma=' + num(s.gamma, 0.8, 1.6, 1.17) + ':contrast=1.07:saturation=1.16,colorbalance=rm=.035:gm=-.02:rh=.02:gh=-.015,' : 'eq=contrast=1.05:saturation=1.08,';
+      const vf = (sp !== 1 ? 'setpts=PTS/' + sp + ',' : '') + 'fps=' + RS + ',tpad=stop_mode=clone:stop_duration=1,scale=1620:2880:force_original_aspect_ratio=increase:flags=area,crop=1620:2880,setsar=1,' + (o.lut === 'none' ? '' : look) +
+        'perspective=x0=' + X + ':y0=' + Y + ':x1=' + X + '+2*' + hx + ':y1=' + Y + ':x2=' + X + ':y2=' + Y + '+2*' + hy + ':x3=' + X + '+2*' + hx + ':y3=' + Y + '+2*' + hy + ':interpolation=linear:sense=source:eval=frame,scale=1080:1920:flags=area:out_color_matrix=bt709:out_range=tv,format=yuv420p';
+      const r = await edRun(['-nostdin', '-hide_banner', '-loglevel', 'error', '-y', '-hwaccel', 'videotoolbox', '-ss', String(Math.max(0, s.t)), '-i', s.file, '-frames:v', String(n), '-an', '-vf', vf].concat(ENC, ['-b:v', '40M', '-video_track_timescale', '24000', part]), 600000);
+      if (r.code !== 0) return bad('shot ' + (i + 1), r); list.push("file '" + part + "'"); T += n; step(i + 1, V.length + 2);
+    }
+    const lf = path.join(tmp, 'l.txt'); fs.writeFileSync(lf, list.join('\n'));
+    // the voice: each piece with a tiny fade so cuts don't click, cleaned, then levelled as one
+    const D = T / R, args = ['-nostdin', '-hide_banner', '-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', lf]; let k = 1; const fc = [], gfx = o.gfx && edGfx;
+    if (gfx) { args.push('-framerate', RS, '-i', path.join(edGfx, 'f%05d.png')); k++; fc.push('[0:v][1:v]overlay=0:0:shortest=0:format=auto,format=yuv420p[v]'); } else fc.push('[0:v]null[v]');
+    const labs = [];
+    for (let i = 0; i < A.length; i++) {
+      const s = A[i], d = s.n / R, sp = num(s.speed, 0.25, 2, 1), wav = path.join(tmp, 'a' + i + '.wav');
+      const r = s.mute || sp !== 1 ? { code: 1, err: '' } : await edRun(['-nostdin', '-hide_banner', '-loglevel', 'error', '-y', '-ss', String(Math.max(0, s.t)), '-t', d.toFixed(5), '-i', s.file, '-vn', '-ac', '1', '-ar', '48000', '-af', 'highpass=f=85,volume=' + num(s.gain, -20, 14, 0) + 'dB,afade=t=in:d=0.012,afade=t=out:st=' + Math.max(0, d - 0.012).toFixed(4) + ':d=0.012', wav], 120000);
+      if (r.code === 0) { args.push('-i', wav); fc.push('[' + (k++) + ':a]apad=whole_dur=' + d.toFixed(5) + ',atrim=duration=' + d.toFixed(5) + ',asetpts=PTS-STARTPTS[p' + i + ']'); } else fc.push('anullsrc=r=48000:cl=mono,atrim=duration=' + d.toFixed(5) + '[p' + i + ']');
+      labs.push('[p' + i + ']');
+    }
+    fc.push(labs.join('') + 'concat=n=' + labs.length + ':v=0:a=1,' + (o.voice ? 'afftdn=nr=8:nf=-45,acompressor=threshold=-22dB:ratio=2.5:attack=12:release=180,loudnorm=I=-15.5:TP=-1.5:LRA=7,' : 'volume=-12dB,') + 'aresample=48000,aformat=channel_layouts=stereo[vo]');
+    const mix = []; const mu = o.music && edSafe(o.music.file) ? o.music : null;
+    if (mu) { args.push('-i', mu.file); const m = k++; fc.push('[' + m + ':a]atrim=start=' + num(mu.in, 0, 3600, 0) + ':duration=' + D.toFixed(3) + ',asetpts=PTS-STARTPTS,aresample=48000,aformat=channel_layouts=stereo,loudnorm=I=-14:TP=-1.5,aresample=48000,volume=' + num(mu.gain_db, -40, 3, o.voice ? -22 : 0) + 'dB,afade=t=out:st=' + Math.max(0, D - 0.5).toFixed(2) + ':d=0.5[mu]'); if (o.voice) { fc.push('[vo]asplit[vo1][sc]', '[mu][sc]sidechaincompress=threshold=0.03:ratio=3:attack=30:release=400[md]'); mix.push('[vo1]', '[md]'); } else mix.push('[vo]', '[mu]'); } else mix.push('[vo]');
+    (o.sfx || []).filter((s) => s && edSafe(s.file) && s.at >= 0 && s.at < D).slice(0, 60).forEach((s, i) => { args.push('-i', s.file); const ms = Math.round(s.at * 1000); fc.push('[' + (k++) + ':a]aresample=48000,aformat=channel_layouts=stereo,atrim=duration=3,volume=' + num(s.gain_db, -40, 3, -14) + 'dB,adelay=' + ms + '|' + ms + '[s' + i + ']'); mix.push('[s' + i + ']'); });
+    fc.push(mix.join('') + 'amix=inputs=' + mix.length + ':normalize=0:duration=first,alimiter=limit=0.93:level=disabled[a]');
+    const safe = String(o.name || 'Edit').replace(/[^\w .-]+/g, '').trim().slice(0, 80) || 'Edit', out = path.join(outDir, safe + '.mp4');
+    const r = await edRun(args.concat(['-filter_complex', fc.join(';'), '-map', '[v]', '-map', '[a]', '-frames:v', String(T), '-t', D.toFixed(4)], ENC, ['-b:v', '18M', '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', out]), 900000);
+    if (r.code !== 0) return bad('putting it together', r); step(1, 1);
+    return { ok: true, path: out, dur: (await edProbe(out)).dur, frames: T };
+  } finally { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (x) {} }
+});
+// ---------- Round 104: footage off the cards into the shoot's folder ----------
+const DUMP_RE = /\.(mp4|mov|mxf|mts|m2ts|avi|braw|r3d|insv|wav|mp3|m4a|jpe?g|heic|arw|cr3|dng|nef|raf)$/i;
+let dumpBusy = false, dumpStop = false;
+function dumpDest(p) { const f = path.resolve(String(p || '')); return f.startsWith(path.join(HOME, 'Library', 'CloudStorage') + path.sep) && !/\/\./.test(f) ? f : edSafe(f); }
+ipcMain.handle('dump:vols', () => { try { return fs.readdirSync('/Volumes').filter((n) => !n.startsWith('.')).map((n) => ({ name: n, path: '/Volumes/' + n })).filter((v) => { try { return fs.realpathSync(v.path) !== '/' && fs.statSync(v.path).isDirectory(); } catch (e) { return false; } }).map((v) => Object.assign(v, { card: ['DCIM', 'PRIVATE', 'M4ROOT', 'CLIP', 'BPAV'].some((d) => fs.existsSync(path.join(v.path, d))) })); } catch (e) { return []; } });
+ipcMain.handle('dump:pickDest', async () => { const r = await dialog.showOpenDialog(win, { title: 'Where footage goes (a drive, or a folder that syncs to the cloud)', buttonLabel: 'Put footage here', properties: ['openDirectory', 'createDirectory'] }); return r.canceled ? null : dumpDest(r.filePaths[0]); });
+ipcMain.handle('dump:scan', async (e, o) => {
+  const out = [], seen = new Set();
+  const walk = async (d, n) => { if (n > 8 || out.length >= 5000) return; let L = []; try { L = await fs.promises.readdir(d, { withFileTypes: true }); } catch (x) { return; }
+    for (const x of L) { if (x.name.startsWith('.') || x.name === 'Ai editing') continue; const f = path.join(d, x.name); if (x.isDirectory()) { await walk(f, n + 1); continue; } if (!x.isFile() || !DUMP_RE.test(x.name) || seen.has(f)) continue;
+      try { const s = await fs.promises.stat(f); if (s.mtimeMs >= o.from && s.mtimeMs < o.to) { seen.add(f); out.push({ path: f, name: x.name, size: s.size, at: s.mtimeMs }); } } catch (q) {} } };
+  for (const d of (o.dirs || []).map(edSafe).filter(Boolean)) await walk(d, 0);
+  return { files: out.sort((a, b) => a.at - b.at) };
+});
+async function dumpSame(a, b, size) { const P = async (f) => { const h = await fs.promises.open(f, 'r'), n = Math.min(size, 4194304), x = Buffer.alloc(n), y = Buffer.alloc(n); try { await h.read(x, 0, n, 0); await h.read(y, 0, n, size - n); } finally { await h.close(); } return [x, y]; }; const [p, q] = [await P(a), await P(b)]; return p[0].equals(q[0]) && p[1].equals(q[1]); }
+ipcMain.handle('dump:stop', () => { dumpStop = true; return true; });
+ipcMain.handle('dump:start', async (e, o) => {
+  if (dumpBusy) return { ok: false, error: 'Already uploading.' }; const dest = dumpDest(o.dest); if (!dest || !fs.existsSync(dest)) return { ok: false, error: 'The footage folder isn’t there. Is the drive plugged in?' };
+  const clean = (s) => String(s || '').split('/').map((x) => x.replace(/[:\\\u0000-\u001f]/g, ' ').replace(/^\.+/, '').trim()).filter(Boolean).join('/'), dir = path.join(dest, clean(o.folder));
+  dumpBusy = true; dumpStop = false; let i = 0, bytes = 0, copied = 0, skipped = 0, last = 0, part = '';
+  try {
+    const F = []; for (const f of (o.files || []).slice(0, 5000)) { const p = edSafe(f.path); if (!p || !DUMP_RE.test(p)) continue; const s = fs.statSync(p); F.push({ p, size: s.size, at: s.atime, mt: s.mtime, sub: clean(f.sub) }); }
+    const total = F.reduce((a, f) => a + f.size, 0), st = fs.statfsSync(dest); if (st.bavail * st.bsize < total + 1e9) return { ok: false, error: 'Not enough room there: this needs ' + Math.ceil(total / 1e9) + ' GB.' };
+    const say = (name, force) => { if (!force && Date.now() - last < 300) return; last = Date.now(); try { win && win.webContents.send('dump:progress', { i, n: F.length, bytes, total, name }); } catch (x) {} };
+    for (const f of F) {
+      i++; const d = path.join(dir, f.sub), ext = path.extname(f.p), nm = path.basename(f.p, ext); fs.mkdirSync(d, { recursive: true }); let to = path.join(d, nm + ext), k = 1, there = false;
+      while (fs.existsSync(to)) { if (fs.statSync(to).size === f.size && await dumpSame(f.p, to, f.size)) { there = true; break; } to = path.join(d, nm + ' (' + (++k) + ')' + ext); }
+      say(path.basename(f.p), true); if (there) { skipped++; bytes += f.size; continue; }
+      part = to + '.part'; const rd = fs.createReadStream(f.p, { highWaterMark: 4194304 }); rd.on('data', (b) => { bytes += b.length; say(path.basename(f.p)); if (dumpStop) rd.destroy(new Error('Stopped. What was already copied is fine.')); });
+      await require('stream/promises').pipeline(rd, fs.createWriteStream(part));
+      if (fs.statSync(part).size !== f.size || !(await dumpSame(f.p, part, f.size))) throw new Error(path.basename(f.p) + ' didn’t copy right. Try again.');
+      fs.utimesSync(part, f.at, f.mt); fs.renameSync(part, to); part = ''; copied++;
+    }
+    return { ok: true, dir, copied, skipped };
+  } catch (x) { if (part) try { fs.rmSync(part, { force: true }); } catch (y) {} return { ok: false, error: String(x.message || x), dir: copied ? dir : '' }; } finally { dumpBusy = false; }
+});
+// Op opens an app, a file or a site he was asked to (never something that would run as a program)
+ipcMain.handle('op:open', async (e, o) => {
+  o = o || {};
+  if (o.url) { if (/^[a-z][a-z0-9+.-]*:(?!\d)/i.test(o.url) && !/^https?:/i.test(o.url)) return { ok: false, error: 'only websites' }; let u; try { u = new URL(/^https?:/i.test(o.url) ? o.url : 'https://' + o.url); } catch (x) { return { ok: false, error: 'not a web address' }; } if (!/^https?:$/.test(u.protocol)) return { ok: false, error: 'only websites' }; await shell.openExternal(u.href); return { ok: true }; }
+  if (o.path) { const f = edSafe(String(o.path).replace(/^~(?=\/)/, HOME)); if (!f || !fs.existsSync(f)) return { ok: false, error: 'can’t find that file' }; if (!fs.statSync(f).isDirectory() && (!/\.(mp4|mov|mxf|wav|mp3|m4a|jpe?g|png|heic|gif|webp|pdf|docx?|xlsx?|pptx?|txt|md|csv|srt|xml|prproj|aep|psd|cube)$/i.test(f)) || /\.(app|pkg|command|workflow)\/?$/i.test(f)) { shell.showItemInFolder(f); return { ok: true }; } const r = await shell.openPath(f); return r ? { ok: false, error: r } : { ok: true }; }
+  if (o.app) { const n = String(o.app).replace(/\.app$/i, ''); if (!/^[\w .&+()-]{1,60}$/.test(n) || n.startsWith('-')) return { ok: false, error: 'no app like that' }; return await new Promise((res) => { const p = spawn('/usr/bin/open', ['-a', n], { stdio: 'ignore' }); p.on('error', () => res({ ok: false, error: 'couldn’t open it' })); p.on('close', (c) => res(c === 0 ? { ok: true } : { ok: false, error: 'no app called ' + n })); }); }
+  return { ok: false, error: 'nothing to open' };
+});
 const ED_AUD = /\.(wav|mp3|aif|aiff|m4a|aac|flac|ogg)$/i;
 function edSafe(p) {
   const f = path.resolve(String(p || ''));
@@ -504,7 +668,7 @@ ipcMain.handle('ed:ls', (e, o) => {
   } catch (x) { return { ok: false, error: String(x.message) }; }
 });
 // metadata the footage carries: when it was shot, which camera (camera clocks can be off — the playbook says so)
-ipcMain.handle('ed:info', async (e, f) => {
+edMemo('ed:info', async (e, f) => {
   f = edSafe(f); if (!f || !edReady()) return { ok: false };
   const p = await edProbe(f), r = await edRun(['-hide_banner', '-i', f], 30000);
   const ct = /creation_time\s*:\s*(\S+)/.exec(r.err), mk = /(?:make|com\.apple\.quicktime\.make|manufacturer)\s*:\s*(.+)/i.exec(r.err), md = /(?:model|com\.apple\.quicktime\.model|device_model)\s*:\s*(.+)/i.exec(r.err), enc = /encoder\s*:\s*(.+)/i.exec(r.err);
@@ -512,19 +676,33 @@ ipcMain.handle('ed:info', async (e, f) => {
   return Object.assign({ ok: true, file: f, size, created: ct ? ct[1] : null, camera: [mk && mk[1].trim(), md && md[1].trim()].filter(Boolean).join(' ') || (enc ? enc[1].trim() : '') }, p);
 });
 // a contact sheet: n frames of a clip (or part of it) tiled into one picture
-ipcMain.handle('ed:sheet', async (e, o) => {
+edMemo('ed:sheet', async (e, o) => {
   const f = edSafe(o && o.file); if (!f || !edReady()) return { ok: false };
   const info = await edProbe(f), start = Math.max(0, Number(o.start) || 0), dur = Math.max(0.5, Math.min((Number(o.dur) || info.dur || 10), (info.dur || 1e6) - start));
   const n = Math.max(4, Math.min(36, Number(o.n) || Math.min(24, Math.ceil(dur)))), cols = n <= 8 ? 4 : 6, rows = Math.ceil(n / cols), w = Math.max(120, Math.min(320, Number(o.w) || (n <= 8 ? 300 : 200)));
   const out = path.join(os.tmpdir(), 'op-sheet-' + Date.now() + '.jpg');
-  const r = await edRun(['-hide_banner', '-loglevel', 'error', '-y', '-ss', String(start), '-t', String(dur), '-i', f, '-vf', 'fps=' + (n / dur).toFixed(4) + ',scale=' + w + ':-2,tile=' + cols + 'x' + rows + ':padding=4:color=black', '-frames:v', '1', '-q:v', '6', out], 120000);
+  // long clips: jump straight to each frame instead of decoding the whole clip; falls back to the full decode below
+  let fast = false;
+  if (dur / n > 2) {
+    let tmp = null;
+    try {
+      tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'op-sheet-')); let next = 0, bad = false;
+      const work = async () => { while (!bad && next < n) { const k = next++, png = path.join(tmp, 'f' + String(k).padStart(3, '0') + '.png');
+        const q = await edRun(['-hide_banner', '-loglevel', 'error', '-y', '-ss', String(start + (k + 0.5) * dur / n), '-i', f, '-an', '-frames:v', '1', '-vf', 'scale=' + w + ':-2', png], 30000);
+        if (q.code !== 0 || !fs.existsSync(png)) bad = true; } };
+      await Promise.all([work(), work(), work()]);
+      if (!bad) { const q = await edRun(['-hide_banner', '-loglevel', 'error', '-y', '-i', path.join(tmp, 'f%03d.png'), '-vf', 'tile=' + cols + 'x' + rows + ':padding=4:color=black', '-frames:v', '1', '-q:v', '6', out], 30000); fast = q.code === 0 && fs.existsSync(out); }
+    } catch (x) { fast = false; }
+    if (tmp) try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (x) {}
+  }
+  const r = fast ? { code: 0, err: '' } : await edRun(['-hide_banner', '-loglevel', 'error', '-y', '-ss', String(start), '-t', String(dur), '-i', f, '-vf', 'fps=' + (n / dur).toFixed(4) + ',scale=' + w + ':-2,tile=' + cols + 'x' + rows + ':padding=4:color=black', '-frames:v', '1', '-q:v', '6', out], 120000);
   if (r.code !== 0 || !fs.existsSync(out)) return { ok: false, error: r.err.split('\n').filter(Boolean).slice(-1)[0] || 'sheet failed' };
   const img = fs.readFileSync(out).toString('base64'); try { fs.unlinkSync(out); } catch (x) {}
   const times = []; for (let k = 0; k < n; k++) times.push(Math.round((start + (k + 0.5) * dur / n) * 100) / 100);
   return { ok: true, img, times, cols, dur: info.dur };
 });
 // sharpness + shake per second (blurdetect: higher = blurrier; motion: how much the picture changes frame to frame)
-ipcMain.handle('ed:scores', async (e, o) => {
+edMemo('ed:scores', async (e, o) => {
   const f = edSafe(o && o.file); if (!f || !edReady()) return { ok: false };
   const args = ['-hide_banner', '-loglevel', 'error'];
   if (o.start) args.push('-ss', String(o.start)); if (o.dur) args.push('-t', String(o.dur));
@@ -540,7 +718,7 @@ ipcMain.handle('ed:scores', async (e, o) => {
   return { ok: rows.length > 0, rows, note: 'blur: higher = softer/out of focus. motion: higher = more camera/subject movement (shake or a swing between shots).' };
 });
 // beats: tempo, beat times and the biggest lift (the drop) — from the waveform, no extra installs
-ipcMain.handle('ed:beats', async (e, o) => {
+edMemo('ed:beats', async (e, o) => {
   const f = edSafe(o && o.file); if (!f || !edReady()) return { ok: false };
   const SR = 11025, start = Math.max(0, Number(o.start) || 0), dur = Math.min(240, Number(o.dur) || 120);
   const r = await edRunBin(ED_BIN, ['-hide_banner', '-loglevel', 'error', '-ss', String(start), '-t', String(dur), '-i', f, '-ac', '1', '-ar', String(SR), '-f', 'f32le', 'pipe:1'], 120000, true);
@@ -597,8 +775,9 @@ function edDl(url, dest) {
     get(url, 0);
   });
 }
-ipcMain.handle('ed:tools', () => ({ engine: edReady(), whisper: !!edWhisperBin(), model: !!edWhisperModel(), brew: ['/opt/homebrew/bin/brew', '/usr/local/bin/brew'].some((f) => fs.existsSync(f)) }));
+ipcMain.handle('ed:tools', () => ({ engine: edReady(), whisper: !!(edEar() || edWhisperBin()), model: !!(edEar() || edWhisperModel()), brew: ['/opt/homebrew/bin/brew', '/usr/local/bin/brew'].some((f) => fs.existsSync(f)) }));
 ipcMain.handle('ed:whisperSetup', async () => {
+  if (edEar()) { try { win && win.webContents.send('ed:setup', { step: 'Getting speech ready…' }); } catch (e) {} const r = await edRunBin(ED_EAR, ['--setup'], 900000); try { const j = JSON.parse(r.out); return j.ok ? { ok: true } : { ok: false, error: j.error }; } catch (x) { return { ok: false, error: 'Speech recognition didn’t answer.' }; } }
   if (!edWhisperBin()) {
     const brew = ['/opt/homebrew/bin/brew', '/usr/local/bin/brew'].find((f) => fs.existsSync(f));
     if (!brew) return { ok: false, error: 'Transcripts need whisper.cpp. Install Homebrew (brew.sh), then press this again.' };
@@ -613,8 +792,9 @@ ipcMain.handle('ed:whisperSetup', async () => {
   }
   return { ok: true };
 });
-ipcMain.handle('ed:transcribe', async (e, o) => {
+edMemo('ed:transcribe', async (e, o) => {
   const f = edSafe(o && o.file); if (!f || !edReady()) return { ok: false };
+  if (edEar()) return edListen(f, o);
   const bin = edWhisperBin(), model = edWhisperModel(); if (!bin || !model) return { ok: false, error: 'no whisper', setup: true };
   const start = Math.max(0, Number(o.start) || 0), tmp = path.join(os.tmpdir(), 'op-tr-' + Date.now()), wav = tmp + '.wav';
   const a = ['-hide_banner', '-loglevel', 'error', '-y']; if (start) a.push('-ss', String(start)); if (o.dur) a.push('-t', String(o.dur));

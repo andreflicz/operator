@@ -200,7 +200,7 @@ r94Chat = async function(id, text){
       if(a.do==='set'){
         if(a.client!=null){ const k = String(a.client).toLowerCase(); if(/^me$|myself|personal/.test(k)) j.clientId = ''; else { const c = arr(state.business.clients).find(function(c){ const n = String(c.business || c.name || '').toLowerCase(); return n && (n===k || n.indexOf(k) >= 0 || k.indexOf(n) >= 0); }); if(c){ j.clientId = c.id; j.niche = r93ClientNiche(c); } } }
         if(a.niche && R93_NICHES.some(function(n){ return n[0]===a.niche; })) j.niche = a.niche;
-        if(Number(a.len) > 4) j.len = Math.min(180, Math.round(Number(a.len)));
+        if(a.len!=null && a.len!=='' && Number(a.len)===0) j.len = 0; else if(Number(a.len) > 4) j.len = Math.min(180, Math.round(Number(a.len)));
         if(a.title) j.title = String(a.title).slice(0, 80);
         if(a.brief) j.brief = String(a.brief).slice(0, 8000);
       }
@@ -208,7 +208,7 @@ r94Chat = async function(id, text){
       if(a.do==='song' && a.query){ const f = await r95FindSound(a.query); if(f){ j.song = {path:f.path, name:f.name}; notes.push('🎵 Using “'+f.name+'”.'); } else notes.push('I couldn’t find a song called “'+a.query+'” in your sound folders.'); }
       if(a.do==='sounds' && a.query){ const L = await r95FindSounds(a.query, 8); if(L.length){ j.sfx = arr(j.sfx).concat(L.slice(0, 4).map(function(f){ return {path:f.path, name:f.name}; })); notes.push('🔊 '+L.slice(0, 4).map(function(f){ return f.name; }).join(', ')); } else notes.push('No sounds matching “'+a.query+'” in your folders.'); }
       if(a.do==='niche' && a.name){ if(r95AddNiche(a.name)) notes.push('New niche: '+a.name+'.'); }
-      if(a.do==='make' && j.status==='draft'){ if(r94Queue(j)) notes.push('It’s in the queue.'); else notes.push('I need the footage first.'); }
+      if(a.do==='make' && j.status==='draft'){ if(r94Queue(j)) notes.push('It’s in the queue.'); else notes.push(r102On(j).length ? 'I need the shoot doc or a few notes to go with the clips first.' : 'I need the footage first.'); }
       if(a.do==='redo' && ['review', 'done', 'failed', 'waiting'].indexOf(j.status) >= 0){ j.redo = String(a.notes || text).slice(0, 2000); j.status = 'queued'; j.prog = 0; j.stage = R94_STAGE.queued; setTimeout(r94Work, 50); }
       if(a.do==='approve' && j.status==='review') r94DoApprove(j);
       if(a.do==='cancel' && j.status==='queued'){ const S3 = r94S(); S3.jobs = S3.jobs.filter(function(x){ return x!==j; }); }
@@ -329,11 +329,12 @@ async function r95Tool(j, name, x, ctx){
     j.stage = 'Writing the Premiere files';
     const v = arr(j.versions).length + 1, base = (cl.title.replace(/[^\w .-]+/g, '').trim() || 'Edit')+' v'+v;
     const P = r95Plan(cl); const meta = {}; for(const c of P.clips){ try{ meta[c.path] = await A.edProbe(c.path) || {}; }catch(e){ meta[c.path] = {}; } }
+    R103.mov = ''; if(A.edGfxMov){ const mv = await A.edGfxMov({outDir:ctx.od.dir, name:base, rate:R103.rate}); if(mv && mv.ok) R103.mov = mv.path; }
     const xml = await A.edWriteEdit({outDir:ctx.od.dir, name:base+'.xml', text:r95Xml(P, meta, base, cl)});
     const srt = r95Srt(cl); if(srt) await A.edWriteEdit({outDir:ctx.od.dir, name:base+'.srt', text:srt});
     const post = {caption:String(x.post && x.post.caption || ''), hashtags:arr(x.post && x.post.hashtags).map(String).slice(0, 12)};
     const notes = {guesses:arr(x.notes && x.notes.guesses).map(String).slice(0, 8), questions:arr(x.notes && x.notes.questions).map(String).slice(0, 4), not_checked:arr(x.notes && x.notes.not_checked).map(String).slice(0, 6)};
-    await A.edWriteEdit({outDir:ctx.od.dir, name:base+' cut list.json', text:JSON.stringify({schema:'ai-editor-cutlist/1.0', project:{client:r94CliName(j), shoot_folder:j.dir, title:cl.title, version:'v'+v, niche:j.niche, canvas:{width:1080, height:1920, fps:30}, duration:cl.duration}, cuts:cl.cuts, captions:cl.captions, music:cl.music, sfx:cl.sfx, post:post, notes:notes}, null, 2)});
+    await A.edWriteEdit({outDir:ctx.od.dir, name:base+' cut list.json', text:JSON.stringify({schema:'ai-editor-cutlist/1.0', project:{client:r94CliName(j), shoot_folder:j.dir, title:cl.title, version:'v'+v, niche:j.niche, canvas:{width:1080, height:1920, fps:30}, duration:cl.duration}, cuts:cl.cuts, captions:cl.captions, graphics:cl.graphics, broll:cl.broll, grade:cl.grade, music:cl.music, sfx:cl.sfx, post:post, notes:notes}, null, 2)});
     const plan = {title:cl.title, format:cl.format || '', cuts:P.cuts, duration:cl.duration, post:post, notes:notes};
     j.versions.push({v:v, at:Date.now(), plan:plan, cutlist:cl, dir:ctx.od.dir, video:rr.path, xml:xml && xml.path, redo:j.redo || '', steps:ctx.steps});
     ctx.done = true; return [{type:'text', text:'Delivered.'}];
@@ -364,9 +365,9 @@ function r95Plan(cl){
 function r95Xml(P, meta, name, cl){
   let x = r94Xml({cuts:P.cuts.map(function(c){ return Object.assign({}, c, {on_screen_text:''}); }), duration:P.duration, title:P.title}, P.clips, meta, name);
   // captions as markers, the song on A2, sound effects on A3
-  const SEQ = 30, fr = function(s){ return Math.round(s*SEQ); };
-  const af = function(id, f, dur){ return '<file id="'+id+'"><name>'+r93X(r95Short(f))+'</name><pathurl>'+r93X(r93Url(f))+'</pathurl><rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate><duration>'+fr(dur || 600)+'</duration><media><audio><samplecharacteristics><depth>16</depth><samplerate>48000</samplerate></samplecharacteristics><channelcount>2</channelcount></audio></media></file>'; };
-  const item = function(id, nm, fileXml, st, en, inF){ return '<clipitem id="'+id+'"><name>'+r93X(nm)+'</name><enabled>TRUE</enabled><rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate><start>'+st+'</start><end>'+en+'</end><in>'+inF+'</in><out>'+(inF + en - st)+'</out>'+fileXml+'<sourcetrack><mediatype>audio</mediatype><trackindex>1</trackindex></sourcetrack></clipitem>'; };
+  const SEQ = r103Fps(), fr = function(s){ return Math.round(s*SEQ); };
+  const af = function(id, f, dur){ return '<file id="'+id+'"><name>'+r93X(r95Short(f))+'</name><pathurl>'+r93X(r93Url(f))+'</pathurl><rate><timebase>'+Math.round(SEQ)+'</timebase><ntsc>TRUE</ntsc></rate><duration>'+fr(dur || 600)+'</duration><media><audio><samplecharacteristics><depth>16</depth><samplerate>48000</samplerate></samplecharacteristics><channelcount>2</channelcount></audio></media></file>'; };
+  const item = function(id, nm, fileXml, st, en, inF){ return '<clipitem id="'+id+'"><name>'+r93X(nm)+'</name><enabled>TRUE</enabled><rate><timebase>'+Math.round(SEQ)+'</timebase><ntsc>TRUE</ntsc></rate><start>'+st+'</start><end>'+en+'</end><in>'+inF+'</in><out>'+(inF + en - st)+'</out>'+fileXml+'<sourcetrack><mediatype>audio</mediatype><trackindex>1</trackindex></sourcetrack></clipitem>'; };
   let extra = '';
   if(cl.music) extra += '<track>'+item('music-1', r95Short(cl.music.file), af('file-music', cl.music.file, cl.duration + (cl.music.in || 0) + 2), 0, fr(cl.duration), fr(cl.music.in || 0))+'</track>';
   if(cl.sfx.length) extra += '<track>'+cl.sfx.map(function(s, i){ return item('sfx-'+(i + 1), r95Short(s.file), af('file-sfx-'+(i + 1), s.file, 4), fr(s.at), fr(Math.min(cl.duration, s.at + 1.5)), 0); }).join('')+'</track>';
@@ -392,7 +393,7 @@ r94Run = async function(j){
   for(let step = 0; step < MAX; step++){
     r94Stop(j); r95Trim(msgs); ctx.steps = step + 1;
     j.prog = Math.min(0.94, 0.05 + 0.9*(step/(step + 14)));
-    const res = await aiCall({model:model, max_tokens:6000, system:sys, tools:R95_TOOLS, messages:msgs});
+    const res = await aiCall({model:model, max_tokens:16000, system:sys, tools:R95_TOOLS, messages:msgs});
     if(!res || !res.ok) throw new Error(aiErrLine(res));
     const content = arr(res.j.content); msgs.push({role:'assistant', content:content});
     const uses = content.filter(function(b){ return b.type==='tool_use'; });

@@ -23,9 +23,9 @@ const FILE = path.join(OUT, 'r101.html'); instrument(process.argv[2] || 'dist/co
   await app.screenshot({path:path.join(OUT, 'r101-fab.png'), clip:{x:1140, y:560, width:300, height:340}});
   check('The orange + and the journal button are one rainbow ball; tap it and the Journal and + balls come out', fab.ball && fab.oldPlus==='none' && fab.oldJ==='none' && open.open && Number(open.j) > 0.9, {fab, open});
   await app.click('#r101Fab .r101-j'); await app.waitForTimeout(400);
-  const jm = await ev(`return !!document.querySelector('.modal-overlay:not(.hidden), [id*="quickJournal"]:not(.hidden), .qj-modal') || document.body.innerText.indexOf('Journal') >= 0;`);
+  const jm = await ev(`const o = document.getElementById('quickJournalOverlay'); return !o.classList.contains('hidden') && !!document.getElementById('quickJournalModalText');`);
   check('…Journal ball opens the journal', jm && await ev(`return !document.getElementById('r101Fab').classList.contains('is-open');`));
-  await ev(`document.querySelectorAll('.modal-overlay').forEach(m => m.classList.add('hidden')); if(typeof closeModal==='function') try{ closeModal(); }catch(e){} return 1`);
+  await ev(`closeQuickJournalModal(); document.querySelectorAll('.modal-overlay').forEach(m => m.classList.add('hidden')); if(typeof closeModal==='function') try{ closeModal(); }catch(e){} return 1`);
   // update
   await ev(`return r101UpCheck().then(() => 1)`); await app.waitForTimeout(200);
   const up = await ev(`const c = document.getElementById('r101Up'); return c ? c.textContent : '';`);

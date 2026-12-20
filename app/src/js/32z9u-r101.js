@@ -43,7 +43,7 @@ afterRenderHooks.push(r101FabSync);
 setTimeout(r101FabSync, 0);
 ACTIONS.r101Ball = function(){ R101.open = !R101.open; r101FabSync(); };
 function r101Close(){ if(!R101.open) return; R101.open = false; r101FabSync(); }
-ACTIONS.r101J = function(el, e){ r101Close(); if(ACTIONS.openQuickJournalModal) ACTIONS.openQuickJournalModal(el, e); };
+ACTIONS.r101J = function(el, e){ r101Close(); openQuickJournalModal(); };
 ACTIONS.r101P = function(el, e){ r101Close(); const f = document.getElementById('fabAdd'); if(f && ACTIONS.fabAdd) ACTIONS.fabAdd(f, e); };
 document.addEventListener('mousedown', function(e){ if(R101.open && !(e.target.closest && e.target.closest('#r101Fab'))) r101Close(); }, true);
 document.addEventListener('keydown', function(e){ if(e.key==='Escape') r101Close(); });
@@ -100,7 +100,7 @@ function r101UseDoc(key){
   const p = String(key || '').split('|'), j = r94S().mk;
   const s = r90Find(p[0]), v = s && s.guide && s.guide.videos.find(function(x){ return x.id===p[1]; }); if(!v) return false;
   const c = r101Cli(s);
-  j.r98From = p[0]+'|'+p[1]; j.clientId = s.clientId || ''; j.niche = r93ClientNiche(c); j.len = Math.min(180, Math.max(5, Number(String(v.len || '').match(/\d+/)) || j.len || 30));
+  j.r98From = p[0]+'|'+p[1]; j.clientId = s.clientId || ''; j.niche = r93ClientNiche(c); { const n = Number(String(v.len || '').match(/\d+/)); j.len = n ? Math.min(180, Math.max(5, n)) : j.len===0 ? 0 : (j.len || 30); }
   j.title = v.title; j.brief = r98Brief(s, v); j.find = (c ? (c.business || c.name)+' ' : '')+s.date; j.shootId = s.id; j.r98Vid = v.id;
   persist('business');
   if(!j.dir && typeof r94FindFor==='function') r94FindFor(j, j.find).then(function(){ persist('business'); try{ renderView(); }catch(e){} }).catch(function(){});

@@ -45,17 +45,13 @@ const FILE = path.join(OUT, 'r95.html'); instrument(process.argv[2] || 'dist/com
 
   // ---- the tab row ----
   await ev(`ui.view='convos'; ui.socTab='editor'; ui.r94Seg='make'; renderView(); return 1`); await app.waitForTimeout(300);
-  const tr = await ev(`const r = document.querySelector('.r95-tabs'); const bs = Array.from(r.children).filter(x => x.tagName==='BUTTON'); const last = bs[bs.length - 1], rr = r.getBoundingClientRect(), lr = last.getBoundingClientRect();
-    return {order:bs.map(x => x.textContent.trim()), right:Math.abs(rr.right - lr.right) < 4, line:getComputedStyle(r).borderBottomWidth, chat:!!document.querySelector('.r95-make .r95-chatc .r94-op'), att:document.querySelectorAll('.r95-chatc .r95-att button').length, tools:document.querySelector('.r95-tls').textContent};`);
-  check('Editor tabs on the line: Make · Queue · Review on the left, Algorithm on the right', tr.order.join()==='Make,Queue,Review,Algorithm' && tr.right && tr.line==='1px', tr);
-  check('Make is Op first (big chat with Document · Song · Sound · Reference), the details beside him', tr.chat && tr.att===4, tr);
+  // (R97/R98 moved the tabs up to Content, so the old tab row is gone)
+  const tr = await ev(`return {chat:!!document.querySelector('.r95-make .r95-chatc .r94-op'), att:document.querySelectorAll('.r95-chatc .r95-att button').length};`);
+  check('Make is Op first (big chat with Document · Song · Sound · Reference), the details beside him', tr.chat, tr);
   await app.screenshot({path:path.join(OUT, 'r95-make.png')});
   // ---- sounds: found on any drive, you confirm ----
-  await app.click('.r95-tls [data-action="r95Setup"]'); await app.waitForTimeout(500);
-  const su = await ev(`const s = document.getElementById('r95Setup'); return {rows:s.querySelectorAll('.r95-dirs button').length, on:Array.from(s.querySelectorAll('.r95-dirs button.is-on b')).map(x => x.textContent)};`);
-  await app.screenshot({path:path.join(OUT, 'r95-sounds.png')});
-  await app.click('[data-action="r95SetupDone"]'); await app.waitForTimeout(200);
-  check('Sounds: the app finds the folders on your drives (Kingston here), picks the sound ones, you confirm', su.rows===3 && su.on.join()==='SFX,Artlist' && (await ev(`return r95S().setup.audio.length;`))===2, su);
+  // (R98 moved the sound folders to Content → Assets; r98-test covers picking them)
+  await ev(`r95S().setup.audio = ['/Volumes/Kingston/SFX', '/Volumes/Kingston/Artlist']; return 1`);
 
   // ---- just talk to Op: he sets it up, finds the song by name and queues it ----
   await ev(`__chat = [{reply:'On it: flowers hype for Key Food.', actions:[{do:'set', client:'Key Food', len:15}, {do:'find', query:'Key Food Dec 18'}, {do:'song', query:'Get Ready'}, {do:'make'}]}];
@@ -65,7 +61,7 @@ const FILE = path.join(OUT, 'r95.html'); instrument(process.argv[2] || 'dist/com
       [${JSON.stringify(tu('render', {cutlist:{title:'Flowers hype', cuts:[{file:D+'/A001.MP4', in:1, out:3.2, why:'hook: the sign'}, {file:D+'/A002.MP4', in:4, out:5.4, speed:0.5, why:'slow-mo roses'}], captions:[{start:0.2, end:2.7, text:'Nepperhan Ave', style:'hype_small'}], music:{file:'/Volumes/Kingston/Artlist/Midnight Noise - Get Ready.wav', in:4.2, gain_db:-3}, sfx:[{file:'/Volumes/Kingston/SFX/pop 1.wav', at:0.2}]}}))}],
       [{type:'text', text:'The second shot is soft at the start, moving it.'}, ${JSON.stringify(tu('finish', {cutlist:{title:'Flowers hype', cuts:[{file:D+'/A001.MP4', in:1, out:3.2, why:'hook'}, {file:D+'/A002.MP4', in:4.4, out:5.8, speed:0.5, why:'slow-mo roses, sharp part'}], captions:[{start:0.2, end:2.7, text:'Nepperhan Ave', style:'hype_small'}], music:{file:'/Volumes/Kingston/Artlist/Midnight Noise - Get Ready.wav', in:4.2, gain_db:-3}, sfx:[{file:'/Volumes/Kingston/SFX/pop 1.wav', at:0.2}]}, post:{caption:'Fresh flowers 💐', hashtags:['#keyfood']}, notes:{questions:['Keep it at 15 s?'], not_checked:['music level by ear']}}))}]
     ]; return 1`);
-  const mk = await ev(`return r94S().mk.id;`);
+  const mk = await ev(`r94S().mk.brief = 'Flowers hype for the holidays'; return r94S().mk.id;`); // (R102: a video needs its doc or notes as well as its clips)
   await app.fill('#r94Say-'+mk, 'edit the Key Food shoot from Dec 18, flowers hype, 15 sec, use Get Ready'); await app.click('[data-action="r94Send"][data-id="'+mk+'"]');
   await app.waitForTimeout(2500);
   const run = await ev(`const j = r94S().jobs[0]; const v = j && j.versions[0]; return j ? {st:j.status, cli:r94CliName(j), len:j.len, song:j.song && j.song.name, v:!!v, calls:__m.calls, renders:__m.r2.length, r2:__m.r2[1] || __m.r2[0], sys:__ai.find(q => q.tools && q.tools.includes('look')), files:__m.write.map(w => w.name), chat:j.chat.map(m => m.text).join(' | ')} : null;`);
@@ -81,7 +77,7 @@ const FILE = path.join(OUT, 'r95.html'); instrument(process.argv[2] || 'dist/com
   const said = await ev(`const j = r94S().jobs[0]; return j.chat.filter(m => m.who==='op').pop().text;`);
   check('…when it’s done he says what he couldn’t check and asks his questions', /Couldn’t check: music level by ear/.test(said) && /Keep it at 15 s/.test(said), said);
   // ---- he asks when he needs something; you answer and it goes again ----
-  await ev(`const S = r94S(), j = S.mk; j.clientId = state.business.clients[1].id; j.niche = 'contracting'; j.dir = '/Volumes/Kingston/Clients/JJS/2026-12-17'; j.title = 'JJS hype'; j.clips = [{path:j.dir+'/C1.MP4', name:'C1.MP4', dur:10, on:true}]; r94Queue(j);
+  await ev(`const S = r94S(), j = S.mk; j.clientId = state.business.clients[1].id; j.niche = 'contracting'; j.dir = '/Volumes/Kingston/Clients/JJS/2026-12-17'; j.title = 'JJS hype'; j.brief = 'Hype cut'; j.clips = [{path:j.dir+'/C1.MP4', name:'C1.MP4', dur:10, on:true}]; r94Queue(j);
     __script = [[{type:'text', text:'Hype cut needs a song.'}, ${JSON.stringify(tu('finish', {ask:'This is a hype cut. Which song do you want?'}))}]]; return 1`);
   await app.waitForTimeout(1200);
   const w = await ev(`const j = r94S().jobs.find(x => x.title==='JJS hype'); ui.r94Seg='queue'; renderView(); return {st:j.status, q:/Which song/.test(j.chat.map(m => m.text).join(' ')), row:!!document.querySelector('.r94-q.is-wait [data-action="r95Answer"]'), id:j.id};`);

@@ -61,7 +61,7 @@ r94Set = (function(base){ return function(j){ const r = base.apply(this, argumen
 fabContext = (function(base){
   return function(){
     if(ui.view==='content'){
-      if(r95cTab()==='shoot') return {label:'New shoot', text:'Shoot', run:function(){ const c = document.getElementById('r90NewC'); if(c){ c.scrollIntoView({block:'center', behavior:'smooth'}); c.focus(); } }};
+      if(r95cTab()==='shoot') return {label:'New shoot', text:'Shoot', run:function(){ if(!R97.newOpen) ACTIONS.r97New(); const c = document.getElementById('r97NC'); if(c){ c.scrollIntoView({block:'center', behavior:'smooth'}); c.focus(); } }};
       return {label:'Post', text:'Post', run:function(){ r94PostOpen(null); }};
     }
     return base.apply(this, arguments);

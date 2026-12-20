@@ -53,6 +53,7 @@ fn = (function(base){ return function(){ const r = base.apply(this, arguments); 
    cd .. && xvfb-run -a node scripts/e2e/mac-app-test.js     # expect 33 PASS
    ```
    (First time in a fresh container: `cd mac && npm install`.)
+   On Andre's Mac there is no Node: `python3 scripts/mac-build.py <last arm64 zip> <out folder>` instead (arm64 only).
 7. Write `docs/rounds/ROUND-NN-LIST.md`, commit on **main** with the session trailer, `git -c push.negotiate=true push origin main`.
 8. Send him both zips + `app/mac/install-operator.sh` + a few screenshots. His install line:
    `bash ~/Downloads/install-operator.sh ~/Downloads/Operator-X.Y.Z-arm64.zip`

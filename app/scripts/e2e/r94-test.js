@@ -23,6 +23,7 @@ const FILE = path.join(OUT, 'r94.html'); instrument(process.argv[2] || 'dist/com
       edList: async (d) => ({dir:d, files:[{name:'C0001.MOV', path:d+'/C0001.MOV'}, {name:'C0002.MP4', path:d+'/C0002.MP4'}]}),
       edProbe: async (f) => ({dur:10, w:3840, h:2160, audio:true, fps:/C0002/.test(f) ? 59.94 : 29.97}),
       edFrames: async (f, t) => t.map(() => px),
+      edInfo: async (f) => ({ok:true, dur:10}), edSheet: async () => ({ok:true, img:px, times:[1, 3, 5, 7], dur:10}), edScores: async () => ({ok:true, rows:[]}), // (R102: every clip is logged first)
       edRender: async (o) => { __m.renders.push(o); __m.live++; __m.maxLive = Math.max(__m.maxLive, __m.live); await new Promise(r => setTimeout(r, 300)); __m.live--; return {ok:true, path:o.outDir+'/'+o.name+'.mp4'}; },
       edRender2: async (o) => { __m.renders.push(o); __m.live++; __m.maxLive = Math.max(__m.maxLive, __m.live); await new Promise(r => setTimeout(r, 300)); __m.live--; return {ok:true, path:o.outDir+'/'+o.name+'.mp4', dur:4}; },
       edOutDir: async (o) => { __m.out.push(o); return {ok:true, dir:'/Volumes/T9/Ai editing/'+o.client+'/'+o.date+'/'+o.title+'/v'+o.v, v:o.v, freeGB:120}; },
