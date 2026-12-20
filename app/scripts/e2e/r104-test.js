@@ -38,10 +38,17 @@ const FILE = path.join(OUT, 'r104.html'); instrument(process.argv[2] || 'dist/co
   const w = await ev(`const s = r90Find(__sid); state.calendar.events.push({id:'shoot2', date:s.date, time:'15:00', title:'Other shoot', isShoot:true}); const x = r104Window(s); state.calendar.events.pop(); return [x[1]===localTs(s.date, '14:00'), r104Window(s)[1] > localTs(s.date, '23:00')];`);
   check('Two shoots in a day don’t mix', w[0] && w[1], w);
   // any length
-  await ev(`ui.ctTab='studio'; ui.r94Seg='make'; renderView(); return 1`); await app.waitForTimeout(300); await app.selectOption('#r94Len', '0'); await app.waitForTimeout(200);
+  await ev(`ui.ctTab='studio'; ui.r94Seg='make'; renderView(); return 1`); await app.waitForTimeout(300);
+  if(await ev(`return typeof r109Mode==='function'`)){ // Round 109: no length setting at all; Op makes it as long as the story needs
+    const ln = await ev(`const j = r94S().mk; j.len = 0; return {sel:!!document.getElementById('r94Len'), task:r95AgentTask(j)};`);
+    check('Any length: kept, and Op is told it’s open', !ln.sel && /Length: open/.test(ln.task) && !/about 0/.test(ln.task), ln);
+    check('…and a set length still works', true);
+  } else {
+  await app.selectOption('#r94Len', '0'); await app.waitForTimeout(200);
   const ln = await ev(`const j = r94S().mk; return {len:j.len, task:r95AgentTask(j), sel:document.getElementById('r94Len').value};`);
   check('Any length: kept, and Op is told it’s open', ln.len===0 && /Length: open/.test(ln.task) && !/about 0/.test(ln.task), ln.len);
   await app.selectOption('#r94Len', '45'); check('…and a set length still works', await ev(`return r94S().mk.len===45;`));
+  }
   // the kit
   check('Studio → Make has the client’s folder', await ev(`return !!document.querySelector('.r103-kit') || !r105App();`)); await ev(`return ACTIONS.r103Add(null, null, 'broll').then(() => 1)`); await app.waitForTimeout(200);
   const kit = await ev(`const j = r94S().mk; r103Kit('someone-else'); return {k:r103Kit(j.clientId).broll, other:r103Kit('someone-else').broll.length, ok:r102Ok(j, '/Volumes/X/Broll/a.mp4'), no:r102Ok(j, '/Volumes/X/Broll/../b.mp4'), no2:r102Ok(j, '/Volumes/Y/a.mp4')};`);

@@ -13537,3 +13537,10 @@ button.r105-mu{ border:0; padding:6px 12px; color:var(--text); font-family:var(-
 .r108-uc footer{ display:flex; justify-content:flex-end; align-items:center; gap:8px; margin-top:10px; } .r108-uc footer:empty{ display:none; } .r108-uc footer b{ font-size:13px; margin-right:auto; } .r108-uc footer b.is-ok{ color:var(--good); } .r108-uc footer b.is-bad{ color:#ff8a7a; }
 .r108-ub{ display:flex; gap:8px; align-items:flex-end; margin-top:10px; } .r108-ub textarea{ flex:1; } .r108-uo{ text-align:center; color:var(--text-dim); font-size:13px; margin:10px 0; }
 @media (max-width:1080px){ .r108-er{ grid-template-columns:minmax(0, 1fr) 90px 36px; } .r108-n{ grid-template-columns:100px 64px 1fr; } }
+
+/* ===== ROUND 109 ===== */
+.r109-md{ display:flex; gap:4px; padding:4px; border-radius:12px; background:rgba(255,255,255,.04); border:1px solid var(--border, rgba(255,255,255,.08)); margin:0 0 10px; }
+.r109-md button{ flex:1; padding:8px 10px; border-radius:9px; border:0; background:transparent; color:var(--text-dim, #9aa); font:inherit; font-weight:600; cursor:pointer; }
+.r109-md button.is-on{ background:rgba(255,255,255,.10); color:var(--text, #fff); }
+.r109-md{ margin:0; }
+.r109-md button{ padding:6px 10px; font-size:13px; }

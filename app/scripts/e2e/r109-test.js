@@ -1,0 +1,76 @@
+// Round 109: edit like a Claude chat (one session per video), footage analysed once, one render per change, Ask first / Automatic, no length.
+const path = require('path');
+const { instrument, launch, newPage, check, report, OUT } = require('./common');
+const FILE = path.join(OUT, 'r109.html'); instrument(process.argv[2] || 'dist/command-center-2.html', FILE);
+(async () => {
+  const b = await launch(); const seed = require('./heavy-seed')(); seed.business.clients = seed.business.clients.slice(0, 4); ['Batusha Corp', 'Key Foods Yonkers', 'Coral Energy', 'Zed Plumbing'].forEach((n, i) => { if(seed.business.clients[i]) seed.business.clients[i].business = n; });
+  const app = await newPage(b, FILE, seed); await app.setViewportSize({width:1440, height:900});
+  const errs = []; app.on('pageerror', (e) => errs.push(e.message));
+  const ev = (code) => app.evaluate((c) => window.__op.ev(c), `(async function(){ ${code} })()`), shot = (n) => app.screenshot({path:path.join(OUT, 'r109-'+n+'.png')});
+  await app.waitForTimeout(1200);
+  await ev(`document.querySelectorAll('.as-ov,.overlay').forEach(o=>o.classList.add('hidden')); window.__c = []; window.__ai = []; const rec = (n, r) => async (o) => { __c.push([n, o]); return typeof r==='function' ? r(o) : r; }; const px = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+    window.__vols = []; window.__notes = {}; const day = new Date(); day.setHours(12,0,0,0); const F = (n, at, x) => Object.assign({path:'/Volumes/Card/DCIM/'+n, name:n, size:1e9, at:at, video:true}, x || {});
+    window.__lib = (id, dir) => ({id:id, dir:dir, ok:true, shoots:[{dir:dir+'/Dec 16', name:'Dec 16', n:40, size:120e9, last:2, noted:Object.keys(__notes).length ? 40 : 0, broll:12, sorted:0}, {dir:dir, name:'', loose:true, n:3, size:2e9, last:1, noted:3, broll:0, sorted:0}]});
+    window.operatorApp = Object.assign(window.operatorApp || {}, {edStatus: async () => ({ready:true}), edTools: async () => ({engine:true}), ccStatus: async () => ({found:true}), ccCall: async (q) => { __ai.push(q); const r = typeof window.__say==='function' ? window.__say(q) : window.__say; return {ok:true, j:{content:[{type:'text', text:JSON.stringify(r || {reply:'ok'})}]}}; },
+      dumpVols: async () => __vols, dumpScan: async () => ({files:[]}), dumpPickDest: async () => window.__dest, dumpStart: rec('copy', (o) => ({ok:true, dir:o.dest+'/'+o.folder, copied:o.files.length, skipped:0})), onDump: () => {}, dumpStop: async () => 1,
+      clMake: rec('make', (o) => ({ok:true, root:o.root, clients:o.clients.map((c) => ({id:c.id, ok:true, dir:o.root+'/'+c.name, broll:0, assets:0, finished:0, last:[], logo:''}))})), clInfo: async (L) => L.map((d) => ({ok:true, dir:d, broll:3, assets:2, finished:1, last:[], logo:''})), clShoots: async () => [], clFiles: async () => ({total:0, files:[]}), clNote: async (o) => { __notes[o.file] = o.text; return true; }, clFinish: async () => ({ok:true, path:'x'}), fnList: async () => [], stKey: async () => ({}), stMine: async () => [],
+      edList: async (d) => ({dir:d, files:[]}), edPickFolder: async () => '/Volumes/Old', edProbe: async () => ({dur:5, w:1, h:1, fps:24}), edFrames: async () => [px], edSheet: async () => ({ok:true, img:px, times:[0]}), edOpen: async () => 1, edReveal: async () => 1,
+      ftDirs: rec('dirs', (o) => ({ok:true, dirs:o.root==='/Volumes/T/Content' ? ['Vigaan:BatushaCorp', 'Key Foods', 'Key Foods + BM', 'coral', 'Camping', 'personal'] : ['Nov 10', 'Dec 16']})), ftSub: rec('sub', (o) => ({ok:true, id:o.id, dir:o.dir, broll:0, assets:1, finished:0, last:[], logo:''})), ftLib: async (o) => o.clients.map((c) => __lib(c.id, c.dir)),
+      ftFiles: async (o) => Array.from({length:8}, (_, i) => ({path:o.dir+'/C'+(100 + i)+'.MP4', name:'C'+(100 + i)+'.MP4', size:1, at:1, note:__notes[o.dir+'/C'+(100 + i)+'.MP4'] || ''})), ftNew: async () => ({files:[F('C1.MP4', +day), F('C2.MP4', +day + 1e5), F('C3.MP4', +day - 3*864e5, {have:'/Volumes/T/Content/Key Foods/C3.MP4'}), F('C4.MP4', +day - 3*864e5 + 1000)]}), ftDay: async () => 'Dec 20', ftSort: rec('sort', (o) => ({ok:true, moved:o.files.map((f) => [f, f.replace(/\\/([^/]+)$/, '/B-roll/$1')])})),
+      ftLost: async () => ['v1', 'v4', 'v5'].map((n, i) => ({client:'Batusha Corp', date:'2026-12-16', title:'Explain it '+n, dir:'/Volumes/T/Ai editing/B/2026-12-16/Explain it '+n+'/v'+(i + 1), video:'/Volumes/T/'+n+'.mp4', xml:'/x.xml', at:i, cut:{project:{client:'Batusha Corp', title:'Explain it '+n, niche:'contracting', shoot_folder:'/Volumes/T/s'}, cuts:[{file:'/Volumes/T/s/C1.MP4', in:0, out:2}], duration:30, notes:{questions:['Song ok?']}}})), edAwake: rec('awake', true), pathOf: () => '/Volumes/Old'});
+    window.__C = state.business.clients.map(c => c.id); const K = r103Kit(__C[0]); r105S().root = '/Volumes/T/Content/Vigaan:BatushaCorp'; __C.forEach((id, i) => { r103Kit(id).dir = r105S().root+'/x'+i; }); R91.ready = true; return 1`);
+  // the Mac side for this round: the saved analysis, the edit tools, and a fake Claude Code session
+  await ev(`window.__deep = {}; window.__an = 0; window.__tasks = []; window.__render = 0; window.__cap = 0;
+    window.__claude = null; // (task) => what the fake session does
+    Object.assign(operatorApp, {clDeep: async (o) => { if(o.log){ __deep[o.file] = o.log; return true; } return __deep[o.file] ? {log:__deep[o.file]} : null; },
+      edTools: async () => ({engine:true, whisper:true, model:true}), edTranscribe: async () => ({ok:true, words:[{w:'Fresh', s:0.2, e:0.5}, {w:'flowers.', s:0.5, e:0.9}]}), edBeats: async () => ({ok:true, bpm:120, beat:0.5, drop:8, beats:[0, 0.5]}),
+      edSheet: async () => ({ok:true, img:'iVBORw0KGgo=', times:[0, 1], dur:6}), edOutDir: async (o) => ({ok:true, dir:'/Volumes/T/Ai editing/K/v'+o.v, v:o.v}),
+      edRender2: async (o) => { __render++; return {ok:true, path:o.outDir+'/'+o.name+'.mp4', dur:12}; }, edRender3: async (o) => { __render++; return {ok:true, path:(o.outDir || '/tmp')+'/x.mp4', dur:12}; },
+      edGfxStart: async () => true, edGfxFrame: async () => true, edGfxMov: async (o) => ({ok:true, path:'/tmp/g.mov'}), edWriteEdit: async (o) => ({ok:true, path:(o.outDir || '/tmp')+'/'+o.name}), edProbe: async () => ({dur:12, w:1080, h:1920, fps:30}),
+      opTaskStop: async () => true, edLuts: async () => [], edReadImg: async () => 'iVBORw0KGgo=', edScores: async () => ({ok:true, s:[]}),
+      opTask: async (o) => { __tasks.push(o); const f = __claude; return f ? await f(o) : {ok:true, text:'ok', session:'S1'}; }});
+    const base = aiCall; aiCall = async function(q){ const t = JSON.stringify(q.messages || '').slice(0, 400); if(/You log them once/.test(t)){ __an++; const n = (JSON.stringify(q.messages).match(/"Clip \\d+:/g) || []).length; return {ok:true, j:{content:[{type:'text', text:JSON.stringify({clips:Array.from({length:n}, (_, i) => ({i:i + 1, kind:i ? 'broll' : 'talking', short:'Owner by the flowers '+i, what:'0–3s wide; 3–6s close', said:'0.2–0.9s Fresh flowers.', good:[{in:0, out:3, why:'sharp'}], bad:'none'}))})}]}}; } return base.apply(this, arguments); };
+    const r = base; window.__cap0 = r94CapPng; return 1`);
+  // ---- 1) Footage: the scan is the one-time analysis
+  await ev(`R107.scanQ = [{dir:'/Volumes/T/Content/K/Dec 16', cid:__C[1]}]; await r107ScanRun(); return 1`);
+  const s1 = await ev(`return {an:__an, deep:Object.keys(__deep).length, note:__notes['/Volumes/T/Content/K/Dec 16/C100.MP4'], log:__deep['/Volumes/T/Content/K/Dec 16/C100.MP4']};`);
+  await ev(`operatorApp.ftFiles = (b => async (o) => (await b(o)).map(f => Object.assign(f, {deep:!!__deep[f.path]})))(operatorApp.ftFiles); R107.scanQ = [{dir:'/Volumes/T/Content/K/Dec 16', cid:__C[1]}]; await r107ScanRun(); return 1`);
+  const s2 = await ev(`return {an:__an};`);
+  check('Footage is analysed once: every clip watched (12 frames + what was said) and kept; scanning again costs nothing', s1.an===3 && s1.deep===8 && /^Talking: Owner by the flowers/.test(s1.note || '') && /3–6s close/.test(s1.log.what) && s2.an===3, {s1, s2});
+  // ---- 2) Make: no length, Ask first / Automatic
+  await ev(`ui.view = 'content'; ui.ctTab = 'studio'; ui.r94Seg = 'make'; ui.r107T = 'mk'; renderView(); return 1`); await app.waitForTimeout(300); await shot('make');
+  const mk = await ev(`return {len:!!document.querySelector('#r94Len, .r94-len'), md:Array.from(document.querySelectorAll('.r109-md button')).map(b => b.textContent+(b.classList.contains('is-on') ? '*' : '')).join('|')};`);
+  check('Make: no length setting; “Ask first” (on) and “Automatic”', !mk.len && mk.md==='Ask first*|Automatic', mk);
+  // ---- 3) the first run: one Claude session, the log as text, nothing re-watched; Ask first → he asks
+  await ev(`window.__claude = async (o) => ({ok:true, text:'Plan: open on the owner, then 4 B-roll shots, about 20 sec. Want the price on screen?', session:'S1'});
+    const j = r94NewJob({title:'Flower hype', clientId:__C[1], niche:'retail', dir:'/Volumes/T/Content/K/Dec 16', brief:'flowers on sale'}); j.clips = Array.from({length:8}, (_, i) => ({path:'/Volumes/T/Content/K/Dec 16/C'+(100 + i)+'.MP4', on:true, dur:6}));
+    j.clips.push({path:'/Volumes/T/Content/K/Dec 16/NEW.MP4', on:true, dur:4}); r94S().jobs.push(j); window.__j = j.id; const an = __an; await r94Run(j); return {an0:an};`);
+  const f1 = await ev(`const j = r94Job(__j), t = __tasks[0]; return {n:__tasks.length, an:__an, st:j.status, last:j.chat[j.chat.length - 1].text, sys:/Ask first is on/.test(t.sys) && /Trust the log/.test(t.sys) && /no target length/.test(t.sys), log:/C107\\.MP4/.test(t.task) && /3–6s close/.test(t.task) && /NEW\\.MP4/.test(t.task), resume:t.resume || '', tools:t.tools, env:t.env.OP_JOB===__j, cc:j.cc, len:/Target length/.test(t.task)};`);
+  check('A video is one Claude session: it gets the whole log as text (only the one new clip is watched), and in Ask first he asks', f1.n===1 && f1.an===4 && f1.st==='waiting' && /Want the price/.test(f1.last) && f1.sys && f1.log && !f1.resume && f1.env && f1.cc==='S1' && !f1.len, f1);
+  // ---- 4) your answer goes straight into the same session; he makes it (one check render)
+  await ev(`window.__claude = async (o) => { const cl = {cutlist:{title:'Flower hype', cuts:[{file:'/Volumes/T/Content/K/Dec 16/C100.MP4', in:0, out:3}, {file:'/Volumes/T/Content/K/Dec 16/C101.MP4', in:0, out:3}], captions:[{start:0, end:2, text:'FRESH', style:'hype_small'}]}, post:{caption:'Fresh', hashtags:[]}, notes:{guesses:[], questions:[], not_checked:[]}};
+      window.__r1 = await r109Tool({tool:'render', job:__j, args:cl}); window.__r1b = await r109Tool({tool:'render', job:__j, args:cl}); window.__f1 = await r109Tool({tool:'finish', job:__j, args:cl}); return {ok:true, text:'v1: owner first, four B-roll shots, price on screen.', session:'S1'}; };
+    const ai = __ai.length; await r94Chat(__j, 'yes put the price on'); await new Promise(r => setTimeout(r, 1500)); return ai;`);
+  const f2 = await ev(`const j = r94Job(__j), t = __tasks[1]; return {ai:__ai.length, n:__tasks.length, resume:t && t.resume, task:t && t.task, st:j.status, v:j.versions.length, r1:(__r1.text || '').slice(0, 40), r1b:__r1b.text, f1:__f1.text, last:j.chat[j.chat.length - 1].text, renders:__render};`);
+  check('Your answer goes straight into his session (no extra call); first version: one check render, then it’s ready', f2.n===2 && f2.resume==='S1' && f2.task==='yes put the price on' && f2.st==='review' && f2.v===1 && /^Rendered/.test(f2.r1) && /had your check render/.test(f2.r1b) && /Saved as v1/.test(f2.f1) && /^v1: owner first/.test(f2.last), f2);
+  // ---- 5) a change: same session, no check render, straight to the new version
+  await ev(`window.__claude = async (o) => { const cl = {cutlist:{title:'Flower hype', cuts:[{file:'/Volumes/T/Content/K/Dec 16/C101.MP4', in:0, out:2}], captions:[{start:0, end:2, text:'FRESH', style:'hype_small'}]}}; window.__r2 = await r109Tool({tool:'render', job:__j, args:cl}); window.__f2 = await r109Tool({tool:'finish', job:__j, args:cl}); return {ok:true, text:'Faster: cut the intro.', session:'S1'}; };
+    const an = __an; window.__an1 = an; await r94Chat(__j, 'faster, cut the intro'); await new Promise(r => setTimeout(r, 1500)); return 1`);
+  const f3 = await ev(`const j = r94Job(__j), t = __tasks[2]; return {n:__tasks.length, resume:t && t.resume, task:t && t.task, r2:__r2.text, v:j.versions.length, st:j.status, an:__an - __an1};`);
+  check('A change continues the same session: no re-watching, no check render, straight to v2', f3.n===3 && f3.resume==='S1' && f3.task==='faster, cut the intro' && /skip the check render/.test(f3.r2) && f3.v===2 && f3.st==='review' && f3.an===0, f3);
+  // ---- 6) captions are drawn once
+  const cp = await ev(`const a = r94CapPng('SALE', 'hype_small'), b = r94CapPng('SALE', 'hype_small'); return {same:!!a && a===b, n:Object.keys(R109.cap).length};`);
+  check('Captions are drawn once and reused', cp.same && cp.n >= 1, cp);
+  // ---- 7) the tools: sheet gives a picture file, approve, mode, rules wait for approval
+  const tl = await ev(`const s = await r109Tool({tool:'sheet', job:__j, args:{file:'/Volumes/T/Content/K/Dec 16/C100.MP4'}}), m = await r109Tool({tool:'mode', job:__j, args:{auto:true}}), ru = await r109Tool({tool:'rule', job:__j, args:{text:'Price on screen for sales', scope:'retail'}}), ap = await r109Tool({tool:'approve', job:__j, args:{}}), x = await r109Tool({tool:'sheet', job:'nope', args:{}}); return {img:s.imgs.length, m:r94Job(__j).r109M, ru:r108Live().some(p => p.text==='Price on screen for sales'), st:r94Job(__j).status, x:x.text};`);
+  check('Op’s tools: pictures come back, he can switch to Automatic, suggest a rule (waits for you) and mark it done', tl.img===1 && tl.m==='auto' && tl.ru && tl.st==='done' && /No video/.test(tl.x), tl);
+  // ---- 8) Automatic: no plan question
+  await ev(`r94S().mk.r109M = null; r107S().r109M = 'ask'; ui.r107T = 'mk'; renderView(); ACTIONS.r109M(null, null, 'auto'); window.__claude = async (o) => ({ok:true, text:'Made it.', session:'S2'}); const j = r94NewJob({title:'Second', clientId:__C[1], niche:'retail', dir:'/Volumes/T/Content/K/Dec 16'}); j.clips = [{path:'/Volumes/T/Content/K/Dec 16/C100.MP4', on:true}]; r94S().jobs.push(j); j.r109M = r109Mode(j); window.__j2 = j.id; await r94Run(j); return 1`);
+  const au = await ev(`const t = __tasks[__tasks.length - 1]; return {auto:/Automatic is on/.test(t.sys), def:r107S().r109M, on:document.querySelector('.r109-md .is-on') && document.querySelector('.r109-md .is-on').textContent, st:r94Job(__j2).status};`);
+  check('Automatic: he just makes it (the switch is remembered for new videos)', au.auto && au.def==='auto' && au.on==='Automatic', au);
+  // ---- 9) stopping a video stops its session; the general Op sends edits to the video's chat
+  const st = await ev(`let stopped = null; operatorApp.opTaskStop = async (id) => { stopped = id; return true; }; R109.run['ed-x'] = __j2; ACTIONS.r94Cancel(null, null, __j2); delete R109.run['ed-x']; return {stopped, sys:/use video_chat/.test(aiSystem())};`);
+  check('Stop stops his session; Op in the main chat hands edits to the video’s own session', st.stopped==='ed-x' && st.sys, st);
+  check('No page errors', !errs.length, errs.slice(0, 3));
+  report(); await b.close();
+})();

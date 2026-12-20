@@ -81,6 +81,7 @@ contextBridge.exposeInMainWorld('operatorApp', {
   clShoots: (o) => ipcRenderer.invoke('cl:shoots', o),
   clFiles: (o) => ipcRenderer.invoke('cl:files', o),
   clNote: (o) => ipcRenderer.invoke('cl:note', o),
+  clDeep: (o) => ipcRenderer.invoke('cl:deep', o),
   clStill: (o) => ipcRenderer.invoke('cl:still', o),
   clGfxSave: (o) => ipcRenderer.invoke('cl:gfxSave', o),
   clGfxFor: (o) => ipcRenderer.invoke('cl:gfxFor', o),

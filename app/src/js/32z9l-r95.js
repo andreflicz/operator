@@ -385,6 +385,7 @@ r94Run = async function(j){
   if(!j.dir && j.find){ r94Set(j, 'Finding the shoot', 0.03); const r = await r94FindFor(j, j.find); if(!r.ok) throw new Error('Couldn’t find the footage for “'+j.find+'”'); }
   if(!j.dir) throw new Error('No footage folder');
   if(!arr(j.clips).length) await r94LoadClips(j, await A.edList(j.dir), true);
+  if(typeof r109On==='function' && r109On()) return r109Edit(j); // Round 109: one Claude Code session per video
   const ids = await aiModels(); const model = arr(ids).indexOf('claude-opus-5-5') >= 0 ? 'claude-opus-5-5' : arr(ids).indexOf('claude-sonnet-5-5') >= 0 ? 'claude-sonnet-5-5' : await aiPickModel();
   const first = [{type:'text', text:r95AgentTask(j)}];
   if(j.doc && j.doc.pdf && R94.pdf[j.id]) first.push({type:'document', source:{type:'base64', media_type:'application/pdf', data:R94.pdf[j.id]}, title:j.doc.name});

@@ -1144,7 +1144,7 @@ async function ftWalk(root, max, re) {
 }
 async function ftFacts(L) {
   const o = { n: 0, size: 0, last: 0, first: 0, noted: 0, broll: 0, sorted: 0 }; let k = 0;
-  for (const f of L) { try { const s = await fs.promises.stat(f); o.n++; o.size += s.size; if (s.mtimeMs > o.last) o.last = s.mtimeMs; if (!o.first || s.mtimeMs < o.first) o.first = s.mtimeMs; const t = edMemGet('note|' + path.basename(f) + '|' + s.size + '|' + Math.round(s.mtimeMs / 2000)); if (t) { o.noted++; if (/^B-roll:/.test(t.text || '')) { o.broll++; if (/\/B-roll\//.test(f)) o.sorted++; } } } catch (x) {} if (++k % 40 === 0) await ftRest(); }
+  for (const f of L) { try { const s = await fs.promises.stat(f); o.n++; o.size += s.size; if (s.mtimeMs > o.last) o.last = s.mtimeMs; if (!o.first || s.mtimeMs < o.first) o.first = s.mtimeMs; const t = edMemGet('note|' + path.basename(f) + '|' + s.size + '|' + Math.round(s.mtimeMs / 2000)); if (t) { if (edMemGet('deep1|' + path.basename(f) + '|' + s.size + '|' + Math.round(s.mtimeMs / 2000))) o.noted++; if (/^B-roll:/.test(t.text || '')) { o.broll++; if (/\/B-roll\//.test(f)) o.sorted++; } } } catch (x) {} if (++k % 40 === 0) await ftRest(); }
   return o;
 }
 ipcMain.handle('ft:dirs', (e, o) => { const d = edSafe(o && o.root); if (!d || !fs.existsSync(d)) return { ok: false, dirs: [] }; try { return { ok: true, dirs: fs.readdirSync(d, { withFileTypes: true }).filter((x) => x.isDirectory() && !x.name.startsWith('.')).map((x) => x.name) }; } catch (x) { return { ok: false, dirs: [] }; } });
@@ -1161,7 +1161,7 @@ ipcMain.handle('ft:lib', async (e, o) => {
 });
 ipcMain.handle('ft:files', async (e, o) => {
   const d = edSafe(o && o.dir); if (!d) return []; const L = o.loose ? fs.readdirSync(d).filter((n) => !n.startsWith('.') && ED_VIDS.test(n)).map((n) => path.join(d, n)) : await ftWalk(d, 2000), out = [];
-  for (const f of L) { try { const s = await fs.promises.stat(f), t = edMemGet('note|' + edClipKey(f)); out.push({ path: f, name: path.relative(d, f), size: s.size, at: s.mtimeMs, note: t ? t.text : '' }); } catch (x) {} }
+  for (const f of L) { try { const s = await fs.promises.stat(f), t = edMemGet('note|' + edClipKey(f)); out.push({ path: f, name: path.relative(d, f), size: s.size, at: s.mtimeMs, note: t ? t.text : '', deep: !!edMemGet('deep1|' + edClipKey(f)) }); } catch (x) {} }
   return out.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
 });
 // what's on a card or in a folder, and which of it is already in the client folders (same name and size)
@@ -1224,12 +1224,13 @@ function opTaskLabel(b) {
 ipcMain.handle('op:task', (e, o) => new Promise((res) => {
   o = o || {}; const bin = ccFind(); if (!bin) return res({ ok: false, error: 'Claude Code isn’t installed on this Mac.' });
   const id = String(o.id || Date.now()), work = path.join(app.getPath('userData'), 'Op-work'); try { fs.mkdirSync(work, { recursive: true }); } catch (x) {}
-  const sf = path.join(work, 'op-task.txt'); fs.writeFileSync(sf, opTaskSys(o));
-  const args = ['-p', '--output-format', 'stream-json', '--verbose', '--model', ccModel(o.model || 'sonnet'), '--append-system-prompt-file', sf, '--allowedTools', 'Bash,Read,Write,Edit,Glob,Grep,WebSearch,WebFetch', '--disallowedTools', 'Bash(rm:*),Bash(sudo:*),Bash(rm -rf:*)', '--add-dir', HOME, '--add-dir', '/Volumes', '--strict-mcp-config', '--max-turns', String(o.turns || 120)];
+  const sf = path.join(work, o.sys ? 'op-edit-' + id.replace(/[^\w-]/g, '') + '.txt' : 'op-task.txt'); fs.writeFileSync(sf, o.sys ? String(o.sys) : opTaskSys(o));
+  const args = ['-p', '--output-format', 'stream-json', '--verbose', '--model', ccModel(o.model || 'sonnet'), '--append-system-prompt-file', sf, '--allowedTools', o.tools ? String(o.tools) : 'Bash,Read,Write,Edit,Glob,Grep,WebSearch,WebFetch', '--disallowedTools', 'Bash(rm:*),Bash(sudo:*),Bash(rm -rf:*)', '--add-dir', HOME, '--add-dir', '/Volumes', '--strict-mcp-config', '--max-turns', String(o.turns || 120)];
   if (o.resume) args.push('--resume', String(o.resume));
   let buf = '', err = '', session = o.resume || '', last = '', done = false;
   const send = (x) => { try { e.sender.send('op:taskStep', Object.assign({ id }, x)); } catch (y) {} };
-  const p = spawn(bin, args, { cwd: work, env: Object.assign({}, process.env, { PATH: ccEnvPath() }), stdio: ['pipe', 'pipe', 'pipe'] }); OP_TASKS[id] = p;
+  const cwd = o.cwd && fs.existsSync(String(o.cwd)) ? String(o.cwd) : work;
+  const p = spawn(bin, args, { cwd, env: Object.assign({}, process.env, { PATH: ccEnvPath(), BASH_DEFAULT_TIMEOUT_MS: '1200000', BASH_MAX_TIMEOUT_MS: '3600000', OP_ED: OP_ED_BIN, OP_ED_PORT: String(OP_ED.port || ''), OP_ED_TOKEN: OP_ED.token }, o.env || {}), stdio: ['pipe', 'pipe', 'pipe'] }); OP_TASKS[id] = p;
   const t = setTimeout(() => { try { p.kill('SIGKILL'); } catch (x) {} }, Math.min(Number(o.timeout) || 2700000, 4 * 3600000));
   const line = (l) => {
     let j = null; try { j = JSON.parse(l); } catch (x) { return; }
@@ -1243,6 +1244,44 @@ ipcMain.handle('op:task', (e, o) => new Promise((res) => {
   p.on('close', (code) => { clearTimeout(t); delete OP_TASKS[id]; if (buf.trim()) line(buf.trim()); if (!done) { done = true; res({ ok: false, stopped: code === null, error: (err || last || 'Claude Code stopped (code ' + code + ')').trim().slice(-400), session }); } });
   p.stdin.end(String(o.task || ''));
 }));
+// ---------- Round 109: the editor as a Claude Code session ----------
+// A Claude Code run calls the editor's tools (contact sheets, transcripts, beats, render, finish) through `op-ed`, a tiny
+// script that posts to this server on 127.0.0.1 only, with a secret. The page does the work (it has the job); pictures
+// come back as files that Claude reads. What a clip shows is analysed once and kept (cl:deep), by name, size and date.
+const OP_ED = { port: 0, token: require('crypto').randomBytes(18).toString('hex') }, OP_ED_BIN = path.join(app.getPath('userData'), 'Op-work', 'op-ed');
+try {
+  fs.mkdirSync(path.dirname(OP_ED_BIN), { recursive: true });
+  fs.writeFileSync(OP_ED_BIN, '#!/usr/bin/perl\n# op-ed TOOL \'{json}\'   (or @file.json)\nuse strict; my ($t, $a) = @ARGV; $t //= "help"; $a //= "{}";\n' +
+    'if ($a =~ /^@(.+)$/) { open(my $f, "<", $1) or die "can\'t read $1\\n"; local $/; $a = <$f>; }\n' +
+    'my $j = $ENV{OP_JOB} // ""; $t =~ s/[^\\w-]//g; $j =~ s/[^\\w-]//g;\n' +
+    'my $b = "{\\"tool\\":\\"$t\\",\\"job\\":\\"$j\\",\\"args\\":$a}";\n' +
+    'open(my $c, "-|", "/usr/bin/curl", "-s", "--max-time", "3600", "-X", "POST", "-H", "Content-Type: application/json", "--data-binary", $b, "http://127.0.0.1:$ENV{OP_ED_PORT}/ed?t=$ENV{OP_ED_TOKEN}") or die "no curl\\n";\n' +
+    'print while <$c>; close $c; print "\\n";\n');
+  fs.chmodSync(OP_ED_BIN, 0o755);
+} catch (x) {}
+const OP_ED_PICS = path.join(app.getPath('userData'), 'Op-work', 'pictures');
+const edBridge = require('http').createServer((req, res) => {
+  const end = (code, t) => { res.writeHead(code, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end(String(t)); };
+  const ra = String(req.socket.remoteAddress || '');
+  if (!/^(::ffff:)?127\.0\.0\.1$|^::1$/.test(ra)) return end(403, 'no');
+  let u = null; try { u = new URL(req.url, 'http://x'); } catch (x) { return end(400, 'bad'); }
+  if (u.pathname !== '/ed' || u.searchParams.get('t') !== OP_ED.token || req.method !== 'POST') return end(403, 'no');
+  let body = ''; req.on('data', (d) => { body += d; if (body.length > 4e6) req.destroy(); });
+  req.on('end', async () => {
+    let q = null; try { q = JSON.parse(body); } catch (x) { return end(200, 'That wasn’t valid JSON. Use: op-ed TOOL \'{"key":"value"}\''); }
+    if (!win || win.isDestroyed()) return end(200, 'The app window is closed.');
+    try {
+      const r = await win.webContents.executeJavaScript('(typeof r109Tool === "function" ? r109Tool(' + JSON.stringify(q) + ') : Promise.resolve({text:"The editor isn’t loaded."}))', true);
+      let t = String(r && r.text || '');
+      if (r && r.imgs && r.imgs.length) { fs.mkdirSync(OP_ED_PICS, { recursive: true }); r.imgs.slice(0, 8).forEach((b, i) => { const f = path.join(OP_ED_PICS, Date.now() + '-' + i + '.jpg'); fs.writeFileSync(f, Buffer.from(b, 'base64')); t += '\nPicture: ' + f + '  (Read it to see it)'; }); }
+      end(200, t || 'Done.');
+    } catch (x) { end(200, 'Error: ' + String(x && x.message || x).slice(0, 300)); }
+  });
+});
+edBridge.listen(0, '127.0.0.1', () => { OP_ED.port = edBridge.address().port; });
+// pictures older than a day go
+setInterval(() => { try { for (const n of fs.readdirSync(OP_ED_PICS)) { const f = path.join(OP_ED_PICS, n); if (Date.now() - fs.statSync(f).mtimeMs > 86400000) fs.unlinkSync(f); } } catch (x) {} }, 3600000);
+ipcMain.handle('cl:deep', (e, o) => { const f = edSafe(o && o.file); if (!f) return null; try { const k = 'deep1|' + edClipKey(f); if (o.log) return edMemPut(k, { log: o.log, at: Date.now() }); return edMemGet(k); } catch (x) { return null; } });
 ipcMain.handle('op:taskStop', (e, id) => { const p = OP_TASKS[String(id)]; if (p) { try { p.kill('SIGTERM'); } catch (x) {} return true; } return false; });
 ipcMain.handle('op:hands', async (e, o) => {
   const { systemPreferences } = require('electron'); o = o || {};
