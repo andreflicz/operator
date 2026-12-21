@@ -39,6 +39,9 @@ contextBridge.exposeInMainWorld('operatorApp', {
   calmClose: () => ipcRenderer.invoke('calm:close'),
   shootOpen: (o) => ipcRenderer.invoke('shoot:open', o || {}),
   shootClose: () => ipcRenderer.invoke('shoot:close'),
+  saverCfg: (c) => ipcRenderer.invoke('saver:cfg', c || {}),
+  saverShow: () => ipcRenderer.invoke('saver:show'),
+  saverClose: () => ipcRenderer.invoke('saver:close'),
   // Round 91: the AI editor
   edStatus: () => ipcRenderer.invoke('ed:status'),
   edGet: () => ipcRenderer.invoke('ed:get'),

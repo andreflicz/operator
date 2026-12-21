@@ -28,6 +28,15 @@
   to action and logo can be read.
 - Skits / Q&A: hardly any transform, plain cuts, usually no music, his off-camera calls audible.
 
+- Graphics land on the spoken word; a verdict or stamp is gone before the next topic starts.
+- Animated info graphics (green-screen style: a list that fills in, a number, a key-word stamp, a badge), timed to his
+  words, popping in with a light SFX: he likes them where they add something. Not one on every line, and no stickers
+  that act out his words. When he names /greenscreen-overlays, run that skill.
+
+## The hook
+- The first 1–2 seconds are a strong visual moment that fits the line (him in the bathroom, the finished kitchen, a
+  reveal), never a plain drive or walk. Never reuse a hook shot that another video of this client already uses.
+
 ## B-roll
 - B-roll runs OVER the voice and shows exactly what is being said. Never a silent montage in the middle.
 - Only steady, sharp clips: find the naturally steady part (`opfx steady`), light stabilising only (never warping), raw
@@ -48,10 +57,16 @@
   reflect the real job. SFX on money lines and stamps. Keep it simple; cut every 2 beats in text-driven ads.
 
 ## Sound
-- Clean the room echo on every talking clip (`opfx vox`). Conversational videos: chill music low or none; a busy track
-  distracts. When unsure, deliver with music and a no-music copy (`also_dry=True`).
+- Clean the room echo on every talking clip (`opfx vox`). Off-camera questions get lifted and the music ducks under them.
+- Music: scripted / brand / ad talking videos get a low, upbeat but not chill track under the voice (about −30 LUFS,
+  starting where the song hits). Conversational videos: chill and low, or none. A busy track distracts. When unsure,
+  deliver with music and a no-music copy (`also_dry=True`). What he said most recently about music wins.
+- Logo / van / sign shots are B-roll under his words, never a silent end card.
 
 ## Delivering
+- After every delivery: 1–2 short questions about what to change next.
+- An updated XML for a video he already imported: only the new sequence, same clip names and paths, the version in the
+  sequence name. Every XML comes with its .srt.
 - Shorter is better than padded. Keep what he liked; change only what he asked (plus clear mistakes).
 - Premiere XML: raw camera files, punch-ins as Scale/Position, one audio track per source, captions as .srt beside it,
   never caption pictures; say that the grade/LUT, blur moves and stabilising don't travel in XML.

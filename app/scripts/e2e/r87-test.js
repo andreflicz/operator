@@ -31,7 +31,7 @@ const d = (n) => { const x = new Date(); x.setDate(x.getDate()+n); return x.toIS
   const ml = await ev(`const M = r87Meals(), w = workCfg(); return {lunch:M.lunch, dinner:M.dinner, workLunch:w.lunchOn, routine:r85Routine().map(r=>r.title), presets:R85_PRESETS.map(p=>p[0])};`);
   check('Lunch moved out of Work hours into its own alarm (same time and length)', ml.lunch.time==='12:15' && ml.lunch.min===40 && ml.lunch.on && ml.workLunch===false, ml);
   check('…a routine “Dinner” became the Dinner alarm; no Lunch preset in the routine (no doubles)', ml.dinner.on && ml.dinner.time==='19:30' && ml.routine.indexOf('Dinner') < 0 && ml.presets.indexOf('Lunch') < 0, ml);
-  const mc = await ev(`ui.view='calendar'; ui.r85CalMode='month'; renderView(); const al = [...document.querySelectorAll('.r87-al small')].map(x=>x.textContent); ACTIONS.r87MealOn(null, null, 'breakfast'); const on = r87Meals().breakfast.on; ACTIONS.r87MealOpen(null, null, 'breakfast'); const sheet = !!document.querySelector('[data-r87-meal="time:breakfast"]'); addSheetClose('r87MealSheet');
+  const mc = await ev(`ui.view='calendar'; ui.r85CalMode='month'; renderView(); const al = [...document.querySelectorAll('.r87-al small')].map(x=>x.textContent); ACTIONS.r87MealOn(null, null, 'breakfast'); const on = r87Meals().breakfast.on; ACTIONS.r87MealOpen(null, null, 'breakfast'); const sheet = !!document.querySelector('[data-r87-meal="time:breakfast"]') || !!document.getElementById('r113At') /* R113: one editor for every routine item */; addSheetClose('r87MealSheet'); try{ addSheetClose('r113Sheet'); }catch(e){}
     const ws = workSetupHtml(); return {al, on, sheet, workHasLunch:/data-work="lunch"/.test(ws), moved:/Lunch is its own alarm/.test(ws)};`);
   check('Calendar → Alarms shows Breakfast, Lunch, Dinner, each with a switch and its own setup', /^Breakfast,Lunch,Dinner(,Workout)?$/.test(mc.al.join(',')) && mc.on && mc.sheet, mc);
   check('Work hours no longer set a lunch', !mc.workHasLunch && mc.moved, mc);
@@ -41,6 +41,7 @@ const d = (n) => { const x = new Date(); x.setDate(x.getDate()+n); return x.toIS
   // Schedule
   const sc = await ev(`ui.view='personal'; ui.personalTab='schedule'; ui.r86SchedDay = null; renderView(); const rows = [...document.querySelectorAll('.r87-line .r86-r')]; const hs = rows.map(r=>r.getBoundingClientRect().height); const first = rows[0] && rows[0].textContent, last = rows[rows.length - 1] && rows[rows.length - 1].textContent;
     const total = rows.length ? rows[rows.length - 1].getBoundingClientRect().bottom - rows[0].getBoundingClientRect().top : 0; return {n:rows.length, first, last, total, varied:new Set(hs.map(Math.round)).size > 2};`);
+  await ev(`ui.view = 'personal'; return 1`); // (R113: Schedule opens Calendar → Week; the rest of this test is on Personal)
   check('Schedule uses the page: wake-up at the top, bed at the bottom, gaps as long as the time between', /Wake up/.test(sc.first) && /Bed/.test(sc.last) && sc.total > 520 && sc.varied, sc);
 
   // XP

@@ -31,7 +31,7 @@ const d = (n) => { const x = new Date(); x.setDate(x.getDate()+n); return x.toIS
   check('the week editor is one tap away (Edit my week), and you can step through days', sc.edit && sc.tm==='Tomorrow', sc);
 
   // Streaks
-  const st = await ev(`ui.personalTab='streaks'; renderView(); const r92 = !!document.querySelector('.r92s'); const rows = r92 ? document.querySelectorAll('.r92-r').length : document.querySelectorAll('.r86-st').length; ui.personalTab = r92 ? 'challenges' : 'streaks'; renderView(); return {r92:r92, rows:rows, cards:document.querySelectorAll('.r80-mc').length, add:r92 ? 1 : document.querySelectorAll('.r86-add button').length, list:getComputedStyle(document.querySelector('.r66-lvl-g')).flexDirection};`);
+  const st = await ev(`ui.view='personal'; /* R113: Schedule opens Calendar → Week */ ui.personalTab='streaks'; renderView(); const r92 = !!document.querySelector('.r92s'); const rows = r92 ? document.querySelectorAll('.r92-r').length : document.querySelectorAll('.r86-st').length; ui.personalTab = r92 ? 'challenges' : 'streaks'; renderView(); return {r92:r92, rows:rows, cards:document.querySelectorAll('.r80-mc').length, add:r92 ? 1 : document.querySelectorAll('.r86-add button').length, list:getComputedStyle(document.querySelector('.r66-lvl-g')).flexDirection};`);
   /* R92: the tracked lines are the Standard's list; Start a streak is on the Streaks tab */
   check('Streaks are a list (on ones as rows, the rest under Add), and Start a streak is a list too', st.rows >= 1 && st.cards===0 && st.add >= 1 && st.list==='column', st);
 

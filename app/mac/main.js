@@ -311,6 +311,65 @@ function shootOpen(o) {
 }
 ipcMain.handle('shoot:open', (e, o) => shootOpen(o || {}));
 ipcMain.handle('shoot:close', () => { shootClose(); return true; });
+// ---------- Round 113: the screensaver: nobody at the Mac for a while → every screen goes dark and calm ----------
+const saver = { on: true, min: 10, alarm: '', busy: false, at: 0 };
+let saverWins = [];
+function saverHtml() {
+  const esc = (t) => String(t || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  return '<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;overflow:hidden;background:#000;cursor:none;font-family:-apple-system,"SF Pro Display",Helvetica,sans-serif}' +
+    '.g{position:fixed;inset:-30%;background:radial-gradient(30% 30% at 35% 40%,rgba(70,90,160,.10),transparent 70%),radial-gradient(35% 35% at 65% 60%,rgba(120,80,170,.08),transparent 70%);animation:m 90s ease-in-out infinite alternate}' +
+    '@keyframes m{0%{transform:translate(0,0)}100%{transform:translate(6%,-4%)}}' +
+    '.w{position:fixed;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:1.2vmin;transition:transform 8s ease-in-out,opacity 3s ease;opacity:0}' +
+    '.t{font-size:11vmin;font-weight:200;letter-spacing:-.02em;color:rgba(255,255,255,.16);font-variant-numeric:tabular-nums}.a{font-size:1.8vmin;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.09)}</style></head>' +
+    '<body><div class="g"></div><div class="w" id="w"><div class="t" id="t"></div><div class="a">' + esc(saver.alarm) + '</div></div><script>' +
+    'var w=document.getElementById("w"),t=document.getElementById("t");function f(){var d=new Date();t.textContent=d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}).replace(/\\s?[AP]M/i,"");}' +
+    'function mv(){var r=w.getBoundingClientRect(),x=Math.random()*(innerWidth-r.width-80)+40,y=Math.random()*(innerHeight-r.height-80)+40;w.style.transform="translate("+x+"px,"+y+"px)";w.style.opacity=1;}' +
+    'f();setInterval(f,15000);setTimeout(mv,60);setInterval(mv,60000);var t0=Date.now(),p=null;' +
+    'function x(){if(Date.now()-t0>1500)console.log("__saver:end")}addEventListener("mousedown",x);addEventListener("keydown",x);addEventListener("wheel",x);' +
+    'addEventListener("mousemove",function(e){if(!p){p=[e.screenX,e.screenY];return;}if(Math.abs(e.screenX-p[0])+Math.abs(e.screenY-p[1])>12)x();});</script></body></html>';
+}
+function saverClose() { const w = saverWins; saverWins = []; w.forEach((x) => { try { if (!x.isDestroyed()) x.close(); } catch (e) {} }); }
+function saverOpen() {
+  saverClose(); saver.at = Date.now();
+  try {
+    screen.getAllDisplays().forEach((d) => {
+      const w = new BrowserWindow({ x: d.bounds.x, y: d.bounds.y, width: d.bounds.width, height: d.bounds.height, frame: false, show: false, backgroundColor: '#000000', title: 'Screensaver',
+        skipTaskbar: true, hasShadow: false, webPreferences: { contextIsolation: true, nodeIntegration: false, backgroundThrottling: true } });
+      w.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(saverHtml()));
+      w.once('ready-to-show', () => { try { w.setBounds(d.bounds); w.setAlwaysOnTop(true, 'screen-saver'); w.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true }); w.showInactive(); w.setSimpleFullScreen(true); } catch (e) {} });
+      w.webContents.on('console-message', (e, lvl, msg) => { const m = (e && typeof e.message === 'string') ? e.message : String(msg || ''); if (m === '__saver:end') saverClose(); });
+      w.on('closed', () => { saverWins = saverWins.filter((x) => x !== w); });
+      saverWins.push(w);
+    });
+  } catch (e) { return false; }
+  return saverWins.length;
+}
+// something else wants the screen awake (a film playing, a call): macOS keeps a "don't dim the display" claim for it
+function saverOthersAwake() {
+  return new Promise((res) => {
+    try {
+      require('child_process').execFile('/usr/bin/pmset', ['-g', 'assertions'], { timeout: 4000 }, (err, out) => {
+        if (err) return res(false);
+        const mine = process.pid, L = String(out || '').split('\n').filter((l) => /PreventUserIdleDisplaySleep|NoDisplaySleepAssertion/.test(l) && /pid \d+\(/.test(l));
+        res(L.some((l) => { const m = /pid (\d+)\(([^)]*)\)/.exec(l); return m && Number(m[1]) !== mine && !/Operator|Electron|powerd|coreaudiod/i.test(m[2]); }));
+      });
+    } catch (e) { res(false); }
+  });
+}
+setInterval(async () => {
+  try {
+    const { powerMonitor } = require('electron'), idle = powerMonitor.getSystemIdleTime();
+    if (saverWins.length) { if (idle < 3 && Date.now() - saver.at > 3000) saverClose(); return; }
+    if (!saver.on || saver.busy || calmWins.length || shootWins.length) return;
+    if (idle < saver.min * 60) return;
+    if (powerMonitor.getSystemIdleState(saver.min * 60) === 'locked') return;
+    if (await saverOthersAwake()) return;
+    saverOpen();
+  } catch (e) {}
+}, 5000);
+ipcMain.handle('saver:cfg', (e, c) => { c = c || {}; saver.on = c.on !== false; saver.min = Math.max(2, Math.min(120, Number(c.min) || 10)); saver.alarm = String(c.alarm || '').slice(0, 60); saver.busy = !!c.busy; if (saver.busy) saverClose(); return true; });
+ipcMain.handle('saver:show', () => saverOpen());
+ipcMain.handle('saver:close', () => { saverClose(); return true; });
 // ---------- Round 91: the AI editor's hands (ffmpeg, fetched once into Application Support) ----------
 const ED_BIN = path.join(DATA_DIR, 'Editor', 'ffmpeg');
 const ED_VIDS = /\.(mov|mp4|m4v|mts|m2ts|avi|mkv|mxf|hevc|3gp)$/i;
