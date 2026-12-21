@@ -43,7 +43,7 @@ const FILE = path.join(OUT, 'r112.html'); instrument(process.argv[2] || 'dist/co
   // ---- 1) v1: what he said is history (newest wins); the version records its clips; the older one gets logged
   await ev(`r94Push(__j, 'me', 'No music on this one'); r94Push(__j, 'me', 'Something low, not too chill');
     window.__claude = async (o) => { const T = (n, a) => window.r109Tool({tool:n, job:o.env.OP_JOB, args:a});
-      await T('deliver', {video:o.env.OP_OUT+'/Why v1.mp4', title:'Why I am on site', clips:[__j.dir+'/C2011.MP4', ${JSON.stringify(old)}], notes:{changed:['Music in']}}); return {ok:true, text:'v1 is ready.', session:'S1'}; };
+      await T('deliver', {video:o.env.OP_OUT+'/Why v1.mp4', title:'Why I am on site', clips:[__j.dir+'/C2011.MP4', ${JSON.stringify(old)}], notes:{changed:['Music in'], asks:['music in']}}); return {ok:true, text:'v1 is ready.', session:'S1'}; };
     window.__tasks = []; await r109Edit(__j); return 1`);
   await wait(900);
   const t1 = await ev(`const o = __tasks[0], v = __j.versions[0]; return {ears:/# Reading his messages/.test(o.sys) && /His newest message wins/.test(o.sys) && /“No X” or “There’s no X”|"No X" or "There’s no X"/.test(o.sys) && /skill he names/.test(o.sys) && /no new version/.test(o.sys),

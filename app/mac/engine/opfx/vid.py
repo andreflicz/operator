@@ -85,7 +85,7 @@ class Edit:
         for i, c in enumerate(s.cuts):
             if c[3] is None: continue
             if i and s.joined(i-1): o[-1] = o[-1][:3]+(o[-1][3]+s.st[i+1]-s.st[i], c[3])
-            else: o.append((s.st[i], c[0], fr(c[1])/R, s.st[i+1]-s.st[i], c[3]))
+            else: o.append((s.st[i], c[0], c[1], s.st[i+1]-s.st[i], c[3]))   # exact in-time (Round 114: frame rounding started up to 21 ms inside the word before)
         return o
 
 def srt(caps, path_):
@@ -129,9 +129,26 @@ def finish(name, E, shots, els, hits, music=None, mg=-25, also_dry=False, tags=(
     for x in [s_.get('src', (None,))[0] for s_ in shots] + [c[0] for c in E.cuts]:   # the parts render in other processes: resolve here too
         try: path(x) if isinstance(x, str) else None
         except BaseException: pass
-    json.dump(dict(name=name, dur=round(E.T/R, 3), frames=E.T, fps=RS, loudness=L, cuts=[list(c) for c in E.cuts], clips=sorted(x for x in eng.USED if os.path.splitext(x)[1].lower() in {'.mp4', '.mov', '.mxf', '.m4v'}), at=time.time()), open(os.path.join(od, '_'+name+'.json'), 'w'))
+    sh_ = []; f_ = 0
+    for s_ in shots:
+        if 'src' in s_: sh_.append(dict(at=round(f_/R, 2), dur=round(s_['n']/R, 2), clip=path(s_['src'][0]) if isinstance(s_['src'][0], str) else str(s_['src'][0]), t=round(float(s_['src'][1]), 2), broll=bool(s_.get('broll'))))
+        f_ += s_['n']
+    ed_ = cut_edges(E)
+    for m in ed_: print('LEFTOVER SOUND', m, file=sys.stderr)
+    json.dump(dict(name=name, dur=round(E.T/R, 3), frames=E.T, fps=RS, loudness=L, shots=sh_, edges=ed_, cuts=[list(c) for c in E.cuts], clips=sorted(x for x in eng.USED if os.path.splitext(x)[1].lower() in {'.mp4', '.mov', '.mxf', '.m4v'}), at=time.time()), open(os.path.join(od, '_'+name+'.json'), 'w'))
     print(f'{os.path.join(od, name)}.mp4  {E.T/R:.1f}s  loudness {L:.1f}  render {time.time()-t0:.0f}s')
 
+def cut_edges(E):
+    "Round 114: every cut that starts or ends inside running speech (a bit of the word before/after is heard), in timeline seconds"
+    out = []
+    try:
+        for i, c in enumerate(E.cuts):
+            if c[3] is None: continue
+            nxt = E.cuts[i+1] if i+1 < len(E.cuts) else None; prv = E.cuts[i-1] if i else None
+            if not (prv and prv[0] == c[0] and abs(prv[2]-c[1]) < .07) and not tools.edge_check(c[0], c[1], 'in')[0]: out.append(f'{E.st[i]/R:.2f}s: the start of cut {i} ({os.path.basename(str(c[0]))} {c[1]:.2f}) has the end of the word before in it')
+            if not (nxt and nxt[0] == c[0] and abs(nxt[1]-c[2]) < .07) and not tools.edge_check(c[0], c[2], 'out')[0]: out.append(f'{E.st[i+1]/R:.2f}s: the end of cut {i} ({os.path.basename(str(c[0]))} {c[2]:.2f}) has the start of the next word in it')
+    except BaseException as e: out.append('edge check failed: '+str(e)[:120])
+    return out
 def motion_hits(shots):
     "a whoosh on each motion transition"
     o = []; f = 0

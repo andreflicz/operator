@@ -9,21 +9,54 @@ Work folder (`$OP_WORK`): scripts and cache for this video. Each version renders
 
 ## The loop, every version
 1. Read what Andre asked. `"$OP_ED" say "On it. First I'm …"` (one line, ≤20 words) — before anything else.
+   Then read `$OP_WORK/his-notes.md` (every note he gave on this video, written by the app each turn: it survives when
+   this chat gets summarised) and `$OP_WORK/shots.md` (shots he turned down: never use them again in this video).
 2. Find takes: `opfx words CLIP` (every word with its time), `opfx hear CLIP a b stutter` for doubtful bits. List every take
    of each line (he messes up, Andre says "say it again", the later take is usually the clean one).
 3. Pick shots by LOOKING: `opfx strip /tmp/x.jpg CLIP…` / `opfx sheet`, then `Read` the picture. Check steadiness with
-   `opfx steady CLIP a dur` (shake under ~2 = steady). Never put a shot in you haven't seen.
+   `opfx steady CLIP a dur` (shake under ~2 = steady). Never put a shot in you haven't seen. The hook: see "The hook" below.
 4. Write `$OP_WORK/vN.py` (copy the last version's script and change only what he asked).
-5. `opfx edges vN.py` → fix every CLIPPED word and dead air. `"$OP_PY" vN.py still 0.5,3,8,…` → Read the stills (hook,
-   every graphic, every transition, the end). Fix, repeat.
-6. Render: `cd "$OP_WORK" && OP_OUT="<the vN folder>" "$OP_PY" vN.py` (2 parts at once; ~1–2× real time).
+5. `opfx edges vN.py` → fix EVERY line it prints (see "Clean cuts" below). `"$OP_PY" vN.py still 0.5,3,8,…` → Read the
+   stills (hook, every graphic, every transition, the end). Fix, repeat.
+6. Render: `cd "$OP_WORK" && OP_OUT="<the vN folder>" "$OP_PY" vN.py` (2 parts at once; ~1–2× real time). The render
+   prints `LEFTOVER SOUND …` for any cut that still has a bit of another word in it: fix those and render again.
 7. Check the render: `opfx qc "<video>.mp4"` (caption gaps, black/frozen frames, loudness, what a listener HEARS vs the
-   captions — fix any word that doesn't match), `opfx sheet "<video>.mp4" /tmp/s.jpg 2 10` → Read it. Fix and re-render
-   until it's clean. You render as many times as it takes; Andre only ever sees checked work.
+   captions — fix any word that doesn't match — and `leftover_sounds`, which must be empty), `opfx sheet "<video>.mp4"
+   /tmp/s.jpg 2 10` → Read it. Fix and re-render until it's clean. Andre only ever sees checked work.
 8. Premiere files: `"$OP_PY" vN.py kit` (XML on the raw clips + .srt + graphics .mov + sound effects .wav).
-9. `"$OP_ED" deliver @$OP_WORK/deliver.json` with `{"video","xml","srt","script","title","notes":{"changed":[…],"questions":[…],"not_checked":[…]}}`
-   (full paths; title without the version number). Once per turn.
+9. `"$OP_ED" deliver @$OP_WORK/deliver.json` with `{"video","xml","srt","script","title","notes":{"asks":[…],"changed":[…],"questions":[…],"not_checked":[…]}}`
+   (full paths; title without the version number). `asks` = every request in his message, each with how this version does
+   it: `[{"ask":"fix the bad cut at 5 s","done":"starts on a clean 'I' from 51.3 s (opfx edges: clean)"}]`.
 10. Reply in the old style: "vN is ready." + 2–4 short bullets of what changed + 1–2 short questions. No apologies, no essays.
+
+## Clean cuts (his most repeated complaint: "you can hear what he said before")
+Vigan (and most clients) run words together. A cut that starts or ends inside running speech keeps a sliver of the word
+before or after ("-ture because", "wall We"), and Andre hears every one. Speech recognition can NOT hear these slivers:
+only the level can. `opfx edges` and the render check every cut in 5 ms steps against the room's level:
+- `RUN-IN` / `RUN-OUT` = no real pause at that cut. Fix it, in this order: move the cut to the nearest real pause it
+  lists (start a word earlier or later, and change the caption to match); borrow the same word from a clean spot it
+  lists (`clean "I" to borrow: 51.28` → a tiny cut `(clip, 51.28, <end of that word>, 0, "I>")` then the line from the
+  next word, the way v20 of "Why I'm on site" fixed "I walk all the jobs"); or use another take of the line.
+- `opfx edge CLIP t [in|out]` shows one cut point up close (the level every 10 ms with `*` on pause frames, the words,
+  the pauses, clean copies of the word).
+- Never tell him a cut is clean unless `opfx edges` / `leftover_sounds` says so. When nothing clean exists, say which
+  cut and what you did in one bullet.
+
+## The hook (the first 2–3 seconds)
+He sent back four openers in a row on one video (shot from behind, a door shot another video already used, a plain
+walk). So, every first version and every time he says the opening is weak:
+1. Gather at least 8 candidates from EVERY shoot of this client (`"$OP_ED" footage '{}'`), `opfx strip` them, Read it.
+2. Throw out: his back to camera or face hidden, a plain drive or walk, shaky or soft, anything in `shots.md`, and any
+   shot another video of this client already opens on or uses up front (`"$OP_ED" others '{}'` lists them; each
+   version folder's `_<name>.json` has `shots`, in order, with clip and time).
+3. Pick the one that shows the line best (him working, the finished room, a reveal, his face to camera from the side).
+   Two different shots in the first 2–4 s. Name the shot in your bullets.
+When he turns a shot down, add it to `$OP_WORK/shots.md` right away (clip, time, his words) before anything else.
+
+## Several versions in one message
+"Make two more versions", "work on it a couple more times", "a few versions": make each one, check each one, and deliver
+each one (one deliver call per version, each better than the last). After a delivery the app tells you the next
+version's folder: render the next one there (`OP_OUT="<that folder>"`). Otherwise one message = one version.
 
 ## A video script
 ```python

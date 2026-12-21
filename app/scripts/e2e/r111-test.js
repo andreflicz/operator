@@ -42,7 +42,7 @@ const FILE = path.join(OUT, 'r111.html'); instrument(process.argv[2] || 'dist/co
   await ev(`window.__claude = async (o) => { const T = (n, a) => window.r109Tool({tool:n, job:o.env.OP_JOB, args:a});
       window.__said = await T('say', {text:'On it. First I am finding the best take of the hook.'});
       window.__foot = await T('footage', {}); window.__as = await T('assets', {});
-      window.__d1 = await T('deliver', {video:o.env.OP_OUT+'/Why I am on site v1.mp4', xml:o.env.OP_OUT+'/x.xml', srt:o.env.OP_OUT+'/x.srt', script:o.env.OP_WORK+'/v1.py', title:'Why I am on site v1', notes:{changed:['Hook is his bathroom line'], questions:['Music or none?']}});
+      window.__d1 = await T('deliver', {video:o.env.OP_OUT+'/Why I am on site v1.mp4', xml:o.env.OP_OUT+'/x.xml', srt:o.env.OP_OUT+'/x.srt', script:o.env.OP_WORK+'/v1.py', title:'Why I am on site v1', notes:{changed:['Hook is his bathroom line'], questions:['Music or none?'], asks:[{ask:'make it', done:'v1'}]}});
       window.__d2 = await T('deliver', {video:o.env.OP_OUT+'/again.mp4'});
       return {ok:true, text:'v1 is ready.\\n- Opens on his bathroom line\\n\\n1. Music or none?', session:'S1'}; };
     window.__tasks = []; await r109Edit(__j); return 1`);
@@ -55,7 +55,7 @@ const FILE = path.join(OUT, 'r111.html'); instrument(process.argv[2] || 'dist/co
   check('Its instructions: read the manual and Andre’s rules, say a line first, check every version, short replies; the old one-render rule is gone', t1.readme && t1.say && t1.check && t1.noOld && t1.short && t1.map, t1);
   check('“say” puts his line in the chat right away; the reply after it is the short one', t1.chat.some(m => /^op: On it\. First I am finding/.test(m)) && t1.chat[t1.chat.length - 1].indexOf('op: v1 is ready.')===0, t1.chat);
   check('footage lists this client’s clips with Op’s notes; assets gives the logo', /C2011\.MP4 — Talking: Vigan/.test(t1.foot) && /logo\.png/.test(t1.as), {f:t1.foot, a:t1.as});
-  check('deliver makes exactly one version (a second deliver in the same turn is refused) and it lands in Review', t1.n===1 && /Delivered as v1/.test(t1.d1) && /Already delivered/.test(t1.d2) && t1.v.fx===1 && /v1\.mp4$/.test(t1.v.video) && t1.v.title==='Why I am on site' && t1.st==='review', t1);
+  check('deliver makes one version and it lands in Review (Round 114: a second deliver without asks is sent back)', t1.n===1 && /Delivered as v1/.test(t1.d1) && /Already delivered|Not delivered yet/.test(t1.d2) && t1.v.fx===1 && /v1\.mp4$/.test(t1.v.video) && t1.v.title==='Why I am on site' && t1.st==='review', t1);
   // ---- 2) his next message continues the same session; an older Round 109 session starts fresh on the engine
   await ev(`window.__claude = async (o) => ({ok:true, text:'v2 is ready.', session:'S1'}); window.__tasks = []; r94Push(__j, 'me', 'Take out the cough at 0:08'); await r109Edit(__j);
     const k = r94NewJob({title:'Old', status:'queued', clientId:__C[0], dir:__j.dir}); k.cc = 'OLD109'; r94S().jobs.push(k); await r109Edit(k); return 1`);

@@ -1,6 +1,6 @@
 # opfx.eng: the frame engine. Ported from the AI Editing project's eng.py (Dec 2026, the Batusha videos Andre approved),
 # made general: any clip path, any client, any frame rate. Frames are numpy BGR images; everything is drawn per frame.
-import subprocess as sp, numpy as np, cv2, math, json, os, glob, hashlib, functools, re
+import subprocess as sp, numpy as np, cv2, math, json, os, sys, glob, hashlib, functools, re
 from functools import lru_cache
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 cv2.setNumThreads(3)
@@ -82,13 +82,24 @@ def _lut():
         return p
     return None
 def lut_path():
-    """ffmpeg's lut3d can't take spaces in a path: copy the look into the cache once"""
+    """ffmpeg's lut3d can't take spaces or quotes in a path, and /tmp gets cleared: keep a copy in ~/Library/Caches/opfx
+    (checked on every call). Round 114: before this, any client cache with a space ("Ai editing") silently lost the grade."""
     p = _lut()
     if not p: return None
     q = os.path.join(CACHE, 'look.cube')
     if p != q and not os.path.exists(q):
-        os.makedirs(CACHE, exist_ok=True); import shutil; shutil.copy(p, q)
-    return q if ' ' not in q else None
+        try: os.makedirs(CACHE, exist_ok=True); import shutil; shutil.copy(p, q)
+        except OSError: q = p
+    if not re.search(r"[\s'\",:\\\[\];=]", q): return q
+    import shutil
+    for d in (os.path.expanduser('~/Library/Caches/opfx'), '/tmp/opfx'):
+        if re.search(r"[\s'\",:\\\[\];=]", d): continue
+        try:
+            os.makedirs(d, exist_ok=True); t = os.path.join(d, hashlib.md5(open(q, 'rb').read()).hexdigest()[:12]+'.cube')
+            if not os.path.exists(t): shutil.copy(q, t+'.tmp'); os.replace(t+'.tmp', t)
+            return t
+        except OSError: continue
+    print('WARNING: no usable copy of the look (LUT): log footage will render ungraded', file=sys.stderr); return None
 GR = 'eq=gamma={g}:contrast=1.07:saturation=1.16,colorbalance=rm=.035:gm=-.02:bm=.0:rh=.02:gh=-.015'
 def grade(s, g=1.17):
     if probe(s)['log']:

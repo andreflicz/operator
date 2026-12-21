@@ -1,8 +1,9 @@
 # Andre's editing rules (from his notes on every edit, Dec 15–20, 2026). Never broken unless he says so for one video.
 
 ## Talking videos
-- Never clip a word, never leave dead air. Cut on the real voice level (`opfx edges` / `islands`), not transcript times;
-  keep ~0.1 s after the last word. Trim pauses over ~0.3 s. Fix held words and stutters ("on day oooone", "I narrow it,
+- Never clip a word, never leave dead air, and never keep a sliver of another word: every cut sits in a real pause
+  (`opfx edges` shows RUN-IN / RUN-OUT; README "Clean cuts"). When words run together, borrow the word from a clean
+  spot or cut a word earlier/later. Cut on the real voice level, not transcript times; keep ~0.1 s after the last word. Trim pauses over ~0.3 s. Fix held words and stutters ("on day oooone", "I narrow it,
   I narrowed it") with a cut or a cleaner take — check every take with `opfx hear … stutter`.
 - Listen through every take of every line: he messes up, Andre says "say that again", the later take is usually right.
   The hook above all: find the best take of it.
@@ -35,7 +36,9 @@
 
 ## The hook
 - The first 1–2 seconds are a strong visual moment that fits the line (him in the bathroom, the finished kitchen, a
-  reveal), never a plain drive or walk. Never reuse a hook shot that another video of this client already uses.
+  reveal), never a plain drive or walk, never his back to camera. Never reuse a hook shot that another video of this
+  client already uses (`"$OP_ED" others`). Compare at least 8 candidates before choosing (README "The hook").
+- A shot he turned down never comes back in that video (`$OP_WORK/shots.md`).
 
 ## B-roll
 - B-roll runs OVER the voice and shows exactly what is being said. Never a silent montage in the middle.
@@ -68,7 +71,10 @@
 - An updated XML for a video he already imported: only the new sequence, same clip names and paths, the version in the
   sequence name. Every XML comes with its .srt.
 - Shorter is better than padded. Keep what he liked; change only what he asked (plus clear mistakes).
+- Adding lines he didn't script ("add more meat"): only lines that make the script's point stronger, in the script's
+  order. A side story (the wall he had to tear down) doesn't fit a "why I'm on site" script. Say which lines you added.
 - Premiere XML: raw camera files, punch-ins as Scale/Position, one audio track per source, captions as .srt beside it,
   never caption pictures; say that the grade/LUT, blur moves and stabilising don't travel in XML.
-- Never overwrite a version: every version is a new folder. One version per request, no extra numbers.
+- Never overwrite a version: every version is a new folder. One version per request unless he asks for several (then
+  deliver each one).
 - Protect the Mac: one render at a time, at most 2 parts.

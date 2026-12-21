@@ -61,6 +61,78 @@ def islands(clip, a, b, thr=None):
     if s is not None: out.append((round(a+s*.02, 2), round(a+last*.02, 2), round(float(x[s:].max()))))
     return out
 
+# ---------- cut edges at 5 ms (Round 114). Where words run together, a cut starts inside the word before ("-ture because",
+# "wall We") and the viewer hears it. Speech recognition can't hear a leaked syllable, so this goes by the level of the
+# cleaned voice: a cut is safe only inside a real pause.
+_E5 = {}
+def _env5_all(clip):
+    "the whole clip's level every 5 ms (10 ms window) of the voice the render uses; once per clip (memory + disk cache)"
+    f = eng.voice_file(clip); k = eng.key(clip)+('-vox' if f != eng.path(clip) else '')
+    if k in _E5: return _E5[k]
+    c = _c('env5', k+'.npy')
+    try:
+        if os.path.getmtime(c) >= os.path.getmtime(f): _E5[k] = np.load(c); return _E5[k]
+    except OSError: pass
+    x = eng.pcm(f); h = int(.005*eng.SR); n = max(0, len(x)//h-1)
+    if n:
+        p2 = (x[:(n+1)*h].reshape(n+1, h)**2).mean(1); e = 20*np.log10(np.sqrt((p2[:-1]+p2[1:])/2)+1e-7)
+    else: e = np.zeros(0)
+    e = e.astype(np.float32)
+    try: np.save(c+'.tmp.npy', e); os.replace(c+'.tmp.npy', c)
+    except OSError: pass
+    _E5[k] = e; return e
+def env5(clip, a, b):
+    "level (dB) every 5 ms (10 ms window) of the voice the render uses (cleaned if vox ran), from a to b seconds"
+    E = _env5_all(clip); i0 = max(0, int(round(a/.005))); i1 = max(i0, int(round(b/.005)))
+    return i0*.005, E[i0:i1]
+def _floor(clip, t, span=2.):
+    "the room's level near t (10th percentile over ±span s): a real pause sits within ~5 dB of it"
+    _, e = env5(clip, max(0, t-span), t+span); return float(np.percentile(e, 10)) if len(e) else -40.
+def pauses(clip, a, b, over=5, min_s=.04, fl=None):
+    "real pauses in [a, b]: at least min_s within `over` dB of the room's level -> [(start, end)]"
+    a0, e = env5(clip, a, b)
+    if not len(e): return []
+    fl = fl if fl is not None else _floor(clip, (a+b)/2); q = e <= fl+over; out = []; i = 0
+    while i < len(q):
+        if q[i]:
+            j = i
+            while j < len(q) and q[j]: j += 1
+            if (j-i)*.005 >= min_s-1e-9: out.append((round(a0+i*.005, 3), round(a0+j*.005+.005, 3)))
+            i = j
+        else: i += 1
+    return out
+def edge_check(clip, t, side='in', fl=None):
+    """is a cut at t (side 'in' = the cut starts here, 'out' = it ends here) in a real pause?
+    -> (ok, text). Not ok = the word before (in) or after (out) runs into this one, so part of it is heard."""
+    fl = fl if fl is not None else _floor(clip, t)
+    P = pauses(clip, t-.9, t+.9, fl=fl)
+    if any(p[0] <= t+.01 and p[1] >= t-.04 for p in P) if side == 'in' else any(p[0] <= t+.04 and p[1] >= t-.01 for p in P):
+        return True, 'in a pause'
+    prev = [p for p in P if p[1] <= t]; nxt = [p for p in P if p[0] >= t]
+    if side == 'out' and nxt and nxt[0][0] <= t+.25 and not (prev and prev[-1][1] > t-.12):
+        a0, e = env5(clip, t-.03, nxt[0][0]+.005)
+        if len(e) and all(e[k] <= e[:k+1].min()+4 for k in range(len(e))): return True, 'own word fading out into a pause'
+    f = lambda p: f'{p[0]:.2f}-{p[1]:.2f}'
+    if side == 'in':
+        tip = ([f'nearest pause before {f(prev[-1])} (start a word earlier)'] if prev else [])+([f'nearest pause after {f(nxt[0])} (start a word later)'] if nxt else [])
+        return False, 'RUN-IN: no pause before this word, the end of the word before would be heard. '+('; '.join(tip) or 'no pause within 0.9 s')
+    tip = ([f'nearest pause after {f(nxt[0])} (end a word later)'] if nxt else [])+([f'nearest pause before {f(prev[-1])} (end a word earlier)'] if prev else [])
+    return False, 'RUN-OUT: no pause after this word, the start of the next word would be heard. '+('; '.join(tip) or 'no pause within 0.9 s')
+def clean_copies(clip, word, side='in', n=6):
+    "the same word elsewhere in the clip with a real pause before it (side in) or after it (side out): borrow it"
+    w0 = re.sub(r"[^a-z']", '', word.lower()); W = words(clip); out = []
+    if not w0: return out
+    for k, w in enumerate(W):
+        if re.sub(r"[^a-z']", '', w[2].lower()) != w0: continue
+        if side == 'in':
+            P = pauses(clip, w[0]-.5, w[0]+.4); P = [p for p in P if p[0] <= w[0]+.1 and p[1] >= w[0]-.08 and (k == 0 or p[1] >= W[k-1][1]-.06)]
+            if P and edge_check(clip, P[-1][1]-.01, 'in')[0]: out.append((round(P[-1][1]-.01, 3), w[0], w[1], ' '.join(x[2] for x in W[k:k+4])))
+        else:
+            P = pauses(clip, w[1]-.4, w[1]+.5); P = [p for p in P if p[1] >= w[1]-.1 and p[0] >= w[1]-.05 and p[0] <= w[1]+.12 and (k+1 >= len(W) or p[0] <= W[k+1][0]+.06)]
+            if P and edge_check(clip, P[0][0]+.01, 'out')[0]: out.append((round(P[0][0]+.01, 3), w[0], w[1], ' '.join(x[2] for x in W[max(0, k-3):k+1])))
+        if len(out) >= n: break
+    return out
+
 # ---------- steadiness and sharpness per second
 def steady(clip, start=0, dur=None, fps=8):
     "per second: shake (px of jitter at 1080 wide, under ~2 is steady), pan (smooth camera move), sharp (higher = sharper)"
@@ -125,6 +197,9 @@ def qc(video, hear=True):
     out['black_freeze_silence'] = [l.split(']')[-1].strip() for l in e.splitlines() if re.search('black_start|freeze_start|silence_start', l)]
     out['loudness'] = [l.strip() for l in e.splitlines() if re.search(r'^\s+(I|Peak):', l)]
     if hear: out['heard'] = ' '.join(w[2] for w in transcribe_file(video))
+    j = os.path.join(os.path.dirname(video), '_'+os.path.splitext(os.path.basename(video))[0]+'.json')
+    try: out['leftover_sounds'] = json.load(open(j)).get('edges', 'not measured (rendered before Round 114)')
+    except (OSError, ValueError): pass
     return out
 
 # ---------- contact sheets
