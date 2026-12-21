@@ -37,3 +37,10 @@ Python tools once.
 
 Tests: r111 12/12. Regressions vs 4.41.0: r110 10/0, r109 10/0, r108 23/0, r107 16/0, r106 29/0, r105 22/0, r104 17/0,
 r101 11/0, r100 10/0, r99 15/0, r95 9/1 and r94 8/1 (same on the base).
+Older suites vs 4.41.0: r98, r97, r96, r93, r92, r91, r90, r89, r88, r83, r95b all the same as the base (no new failures).
+
+**Real run** (headless, same flags as the app, Opus, Automatic): "Why I'm on site every day" from his v1–v7 notes →
+one checked version in 12.8 min, 80 turns: 35 s, visual hook (Vigan driving the van), crew B-roll under the voice incl.
+the November clip of Vigan with his guy, no music, Helvetica captions, "I'm licensed" right. Independent qc: captions =
+what's heard, no caption gaps, −16 LUFS, XML ok. In "Ai editing/Batusha Corp/2026-12-16/Why Im on site every day
+(engine test)/v1". It sent a progress line after every step: the prompt now says one line, then quiet until delivery.
