@@ -44,3 +44,31 @@ ACTIONS.r94Make = (function(base){ return function(){
 r94ChatHtml = (function(base){ return function(j){ const h = base.apply(this, arguments); return j && j.id==='main' ? h.replace(/(<[^>]*class="r94-hint"[^>]*>)[^<]*/, '$1Ask Op anything. To make a video, set it up on the right.') : h; }; })(r94ChatHtml);
 // the folders finished loading: Make shows them too (it stayed on "Looking through your folders")
 r107Lib = (function(base){ return async function(){ const at = R107.libAt, r = await base.apply(this, arguments); if(R107.libAt!==at && ui.view==='content' && ui.ctTab==='studio' && ui.r94Seg==='make') renderView(); return r; }; })(r107Lib);
+
+// ================= 4) Ask first = every version stops in Review (no automatic "Make it better") =================
+r94Queue = (function(base){ return function(j){ const r = base.apply(this, arguments); if(r && r109On() && r109Mode(j)!=='auto' && j.auto){ j.auto = null; persist('business'); } return r; }; })(r94Queue);
+r94MakeHtml = (function(base){ return function(){ const h = base.apply(this, arguments); if(!r109On() || r109Mode(r94S().mk)==='auto') return h; const tpl = document.createElement('template'); tpl.innerHTML = h; const rm = tpl.content.querySelector('.r108-rm'); if(rm) rm.remove(); return tpl.innerHTML; }; })(r94MakeHtml);
+
+// ================= 5) the session knows everything the renderer can do: B-roll over the voice, graphics, zooms, grade =================
+function r110Directing(j){
+  let how = ''; try{ const t = R95_TOOLS.find(function(x){ return x.name==='render'; }).description, i = t.indexOf(' The app draws everything itself'); if(i >= 0) how = t.slice(i + 1); }catch(e){}
+  let more = ''; try{ const s = r95AgentSys(j), i = s.indexOf('# '+r95Name()+'’s assets'); if(i >= 0) more = s.slice(i); }catch(e){}
+  return '\n\n# Everything the cut list can do (the app renders all of it)\n'+how+
+    '\nB-roll goes in "broll" (laid over the talking while the voice keeps going), never as extra "cuts": cuts are the talking track and its sound.\n'+
+    'Where this says files "broll", "assets" or "fonts", look in the folders yourself (ls) instead.\n\n'+more;
+}
+r109Sys = (function(base){ return function(j){ return base.apply(this, arguments)+r110Directing(j); }; })(r109Sys);
+
+// ================= 6) Settings → Op: which model the video editor runs on =================
+const R110_ED = [['opus', 'Opus 5.5', 'Claude Opus 5.5: the best editor. Uses the most of your Claude plan.'], ['sonnet', 'Sonnet 5.5', 'Claude Sonnet 5.5: faster and uses less of your Claude plan. A bit less careful.']];
+function r110EdModel(){ const m = state.settings && state.settings.r110Ed; return R110_ED.some(function(x){ return x[0]===m; }) ? m : 'opus'; }
+r109App = (function(base){ let A0 = null, W = null; return function(){ const A = base.apply(this, arguments); if(!A || !A.opTask) return A; if(A!==A0){ A0 = A; W = Object.create(A, {opTask:{value:function(o){ if(o && /^ed-/.test(String(o.id))) o = Object.assign({}, o, {model:r110EdModel()}); return A.opTask(o); }}}); } return W; }; })(r109App);
+ACTIONS.r110Ed = function(el, e, id){ state.settings.r110Ed = id; persist('settings'); playTick(); renderView(); };
+opSettingsHtml = (function(base){ return function(){
+  const h = base.apply(this, arguments), m = r110EdModel(), cur = R110_ED.find(function(x){ return x[0]===m; });
+  const f = '<div class="field op-set r110-ed"><label>Video editor</label><div class="seg-tabs" style="margin:0;">'+R110_ED.map(function(x){ return '<button class="seg-tab'+(m===x[0] ? ' active' : '')+'" data-action="r110Ed" data-id="'+x[0]+'">'+x[1]+'</button>'; }).join('')+'</div>'+
+    '<div class="op-set-help">'+cur[2]+' Runs through Claude Code on this Mac. Watching the footage (once per clip) uses Sonnet 5.5.</div></div>';
+  const i = h.indexOf('<div class="field op-set"><label>Personality'); return i >= 0 ? h.slice(0, i)+f+h.slice(i) : h+f;
+}; })(opSettingsHtml);
+// (videos already made with Remakes on, in Ask first: they stop at the next version too)
+setTimeout(function(){ try{ if(!state.business || !r109On()) return; let n = 0; r94S().jobs.forEach(function(j){ if(j.auto && r109Mode(j)!=='auto'){ j.auto = null; n++; } }); if(n) persist('business'); }catch(e){} }, 0);

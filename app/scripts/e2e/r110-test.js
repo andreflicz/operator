@@ -52,6 +52,15 @@ const FILE = path.join(OUT, 'r110.html'); instrument(process.argv[2] || 'dist/co
   const mv = await ev(`const j = r94S().jobs[r94S().jobs.length - 1]; return {t:j.title, brief:j.brief, cur:r107Thread().id===j.id, tabs:[...document.querySelectorAll('.r110-tabs > button')].map(b => b.textContent.trim()), on:(document.querySelector('.r110-tabs .is-on') || {}).textContent};`);
   await shot('made');
   check('Make this video: it shows up as a tab next to Op and its chat opens', mv.brief==='Why fresh flowers sell' && mv.cur && mv.tabs[1]===mv.t && mv.on===mv.t, mv);
+  // ---- 3b) Ask first: the version stops in Review (no automatic remake); Automatic keeps Remakes
+  const af = await ev(`const j = r94S().jobs[r94S().jobs.length - 1]; ui.r94Seg = 'make'; ui.r107T = null; renderView(); const a = {auto:j.auto, rm:!!document.querySelector('.r108-rm')}; r107S().r109M = 'auto'; renderView(); a.rmAuto = !!document.querySelector('.r108-rm'); r107S().r109M = 'ask'; renderView(); return a;`);
+  check('Ask first: nothing is remade by itself (each version waits in Review); Remakes only shows in Automatic', af.auto===null && !af.rm && af.rmAuto, af);
+  // ---- 3c) the session knows B-roll over the voice, graphics, zooms, the grade
+  const sy = await ev(`const s = r109Sys(r94S().jobs[r94S().jobs.length - 1]); return {broll:/B-roll goes in "broll"/.test(s), how:s.indexOf('"broll":[{"file","in","start","end"') >= 0, gfx:s.indexOf('"graphics":[') >= 0, dir:/# Directing/.test(s), len:s.length};`);
+  check('The editor session is told everything the renderer does: B-roll laid over the voice, graphics, zooms, grade, directing', sy.broll && sy.how && sy.gfx && sy.dir, sy);
+  // ---- 3d) Settings → Op: the video editor's model
+  const md = await ev(`const h = opSettingsHtml(); const a = /Video editor/.test(h) && /Opus 5.5/.test(h); await r109App().opTask({id:'ed-x-1', model:'opus'}); const m1 = __tasks[__tasks.length - 1].model; ACTIONS.r110Ed(null, null, 'sonnet'); await r109App().opTask({id:'ed-x-2', model:'opus'}); const m2 = __tasks[__tasks.length - 1].model; await r109App().opTask({id:'mac-1', model:'opus'}); const m3 = __tasks[__tasks.length - 1].model; ACTIONS.r110Ed(null, null, 'opus'); return {a, m1, m2, m3};`);
+  check('Settings → Op → Video editor: Opus 5.5 or Sonnet 5.5, and the edit sessions use it', md.a && md.m1==='opus' && md.m2==='sonnet' && md.m3==='opus', md);
   // ---- 4) a finished video opened from Review shows while it's open; clicking Op goes back
   const fin = await ev(`ACTIONS.r107T(null, null, __d.id); const a = [...document.querySelectorAll('.r110-tabs > button')].map(b => b.textContent.trim()); ACTIONS.r107T(null, null, 'main'); return {a, cur:r107Thread().id};`);
   check('A finished video shows as a tab while it’s open; Op goes back to Op', fin.a.indexOf('Old one') > 0 && fin.cur==='main', fin);

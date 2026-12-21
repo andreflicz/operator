@@ -14,3 +14,16 @@
 Tests: r110 7/7. Regressions: r83 20/0, r88 16/0, r89 7/0, r90 4/7 (base), r91 12/0, r92 16/1 (base 15/2), r93 13/0,
 r94 14/8 (base), r95 12/2 (base), r96 8/0, r97 16/0, r98 17/0, r99 15/0, r100 10/0, r101 11/0, r104 17/0, r105 22/0,
 r106 29/0, r107 16/0, r108 23/0, r109 10/0. Updated for the new tabs: r94, r95, r100, r108.
+
+## 4.41.0 (same round, after the first real test: "Why I'm on site every day")
+5. **v1 never reached Review, v2 started by itself.** Remakes was 1 (the default), so the app sent "Make it better"
+   right after v1. Now in Ask first nothing is remade automatically: every version stops in Review. Remakes only
+   shows (and only works) in Automatic. Videos already queued in Ask first have it cleared.
+6. **No B-roll.** The new session prompt (r109Sys) only described the basic cut list, so Op put B-roll as extra cuts
+   (it got tacked on after the talking) and then left it for Premiere. The session now gets everything the renderer
+   does (from R95_TOOLS render + r95AgentSys from the assets section on): "broll" laid over the voice, graphics,
+   zooms/push/punch, grade, the client's folder, finished videos, what Op remembers.
+7. **Settings → Op → Video editor:** Opus 5.5 (default) or Sonnet 5.5 for the edit sessions. The help line says the
+   footage watching uses Sonnet 5.5.
+
+Tests: r110 10/10; regressions unchanged from the list above.
