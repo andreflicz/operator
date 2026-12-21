@@ -13,7 +13,8 @@ item on his list gets handled or explicitly flagged. Talk to him plainly, no jar
 
 ## Layout
 ```
-app/src/js/manifest.json   load order; every file shares ONE scope (functions are globals)
+app/src/js/manifest.json   load order; every file shares ONE scope (one closure: NOT on window. Anything main.js
+                           calls with executeJavaScript must be set on window: `window.fn = fn;`)
 app/src/js/32zXX-rNN.js    one or more files per round, layered on top (newest last in the manifest)
 app/src/styles.css         all CSS; each round appends a "/* ===== ROUND NN ===== */" block at the end
 app/mac/                   Electron: main.js, preload.js, phone.html (the iPhone page), stage.js, install-operator.sh

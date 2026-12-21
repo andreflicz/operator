@@ -58,7 +58,7 @@ const FILE = path.join(OUT, 'r100.html'); instrument(process.argv[2] || 'dist/co
   check('phone: client journals (Clients → Journal): see a client’s entries, add one', has >= 2 && /Old note/.test(open) && cj.indexOf('Called, wants 2 more reels') >= 0, {has, open:open.slice(0, 80), cj});
   await p.screenshot({path:path.join(OUT, 'phone-r100-clients.png')});
   // Op's look on the Mac chats
-  await ev(`window.operatorApp = Object.assign(window.operatorApp || {}, {edStatus: async () => ({ready:false}), edTools: async () => ({})}); ui.view='content'; ui.ctTab='studio'; ui.r94Seg='make'; r94Push(r94S().mk, 'op', 'Hey'); r94Push(r94S().mk, 'me', 'Hi'); renderView(); return 1`); await app.waitForTimeout(300);
+  await ev(`window.operatorApp = Object.assign(window.operatorApp || {}, {edStatus: async () => ({ready:false}), edTools: async () => ({})}); ui.view='content'; ui.ctTab='studio'; ui.r94Seg='make'; r94Push(r94S().mk, 'op', 'Hey'); r94Push(r94S().mk, 'me', 'Hi'); if(typeof r110Vids==='function') ui.r107T = r94S().mk.id; renderView(); return 1`); await app.waitForTimeout(300);
   const look = await app.evaluate(() => { const o = document.querySelector('.r94-m.is-op'); return o ? getComputedStyle(o, '::before').width : 'none:'+document.querySelectorAll('.r94-m').length+':'+(document.querySelector('.r95c-p') || {}).className; });
   check('Mac: every chat with Op has his orb and the same bubbles (Make, Review, questions, Teach)', look==='26px', look);
   check('no page errors (Mac + phone)', !errs.length && !perr.length, {errs, perr});
