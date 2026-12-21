@@ -13547,3 +13547,29 @@ button.r105-mu{ border:0; padding:6px 12px; color:var(--text); font-family:var(-
 
 /* ===== ROUND 110 ===== */
 .r110-brief { margin-top: 10px; }
+
+/* ===== ROUND 112 ===== */
+/* his latest messages: edit / take back */
+.r94-m.r112-mine{ position:relative; }
+.r112-ma{ position:absolute; top:50%; right:calc(100% + 6px); transform:translateY(-50%); display:flex; gap:2px; opacity:0; transition:opacity .15s; }
+.r94-m.r112-mine:hover .r112-ma, .r112-ma:focus-within{ opacity:1; }
+.r112-ma button{ width:26px; height:26px; border:0; border-radius:50%; background:rgba(var(--ink),.07); color:var(--text-dim); font-size:13px; cursor:pointer; display:grid; place-items:center; }
+.r112-ma button:hover{ background:rgba(var(--ink),.14); color:var(--text); }
+/* Op is working: what he's on + Stop */
+.r112-bar{ display:flex; align-items:center; gap:10px; padding:6px 4px 10px; }
+.r112-bar span{ flex:1; min-width:0; font-size:13px; color:var(--text-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.r112-bar span i, .r112-wk i{ display:inline-block; width:8px; height:8px; border-radius:50%; background:#7ec8ff; margin-right:8px; animation:r107p 1.2s infinite; }
+.r112-bar .btn{ flex:none; border-radius:99px; padding:6px 14px; }
+/* ♪ and 📎 next to the box */
+.r112-tools{ flex:none; display:flex; align-self:center; }
+.r112-tools button{ width:34px; height:34px; border:0; border-radius:50%; background:none; color:var(--text-dim); font-size:17px; cursor:pointer; }
+.r112-tools button:hover{ background:rgba(var(--ink),.08); color:var(--text); }
+/* the song list */
+.r112-songs{ margin:0 0 10px; padding:10px; border-radius:16px; background:rgba(var(--ink),.05); display:grid; gap:8px; }
+.r112-songs input{ border-radius:12px; }
+.r112-songs > div{ display:grid; gap:2px; max-height:220px; overflow:auto; }
+.r112-songs > div button{ text-align:left; border:0; background:none; padding:8px 10px; border-radius:10px; color:var(--text); font-size:13.5px; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.r112-songs > div button:hover{ background:rgba(var(--ink),.08); }
+.r112-songs p{ margin:2px 4px; font-size:13px; color:var(--text-dim); }
+/* Review: still here while Op makes the next version */
+.r112-wk{ display:flex; align-items:center; padding:8px 2px; font-size:13.5px; color:var(--text-dim); }

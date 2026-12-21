@@ -84,6 +84,10 @@ if __name__ == '__main__':               # everything else goes under here (opfx
   renders then use the clean voice by themselves. Do it for every talking clip in a room. A cut with gain ≥ 5 dB (an
   off-camera voice) uses a version with more of the raw voice so it doesn't vanish.
 - The voice is levelled to −15.5 LUFS. Songs: only one Andre gave or one from his music folders (`"$OP_ED" sounds '{"query":"chill"}'`).
+- A file he gives you arrives in his message as `[file: /full/path]` (a song, a sound, a clip, a logo, a reference): use that exact
+  file. A song he names ("put Building Tomorrow"): search `"$OP_ED" sounds '{"query":"building tomorrow"}'`, then
+  `mdfind -name` / `find` on his drives; if it isn't anywhere, say so in one line and ask him to add the file (📎 in the chat).
+  Start the song where it hits (look at its loudness with `opfx islands`), not at 0 when the intro is quiet.
 
 ## Finding footage
 - `"$OP_ED" footage '{}'` lists every clip of this client (all shoots, B-roll folders, older shoots) with what Op logged

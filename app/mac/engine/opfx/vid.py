@@ -126,7 +126,10 @@ def finish(name, E, shots, els, hits, music=None, mg=-25, also_dry=False, tags=(
         w2 = os.path.join(od, f'_{name}_dry.wav'); mix(E.voice(), E.T, hits, None, w2, mg, **k)
         sp.run([FF, '-nostdin', '-v', 'error', '-y', '-i', os.path.join(od, name+'.mp4'), '-i', w2, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', os.path.join(od, name+' no music.mp4')], check=True); os.remove(w2)
     os.remove(wav); srt([c for c in E.caps if not c.get('hide')], os.path.join(od, name+'.srt'))
-    json.dump(dict(name=name, dur=round(E.T/R, 3), frames=E.T, fps=RS, loudness=L, cuts=[list(c) for c in E.cuts], at=time.time()), open(os.path.join(od, '_'+name+'.json'), 'w'))
+    for x in [s_.get('src', (None,))[0] for s_ in shots] + [c[0] for c in E.cuts]:   # the parts render in other processes: resolve here too
+        try: path(x) if isinstance(x, str) else None
+        except BaseException: pass
+    json.dump(dict(name=name, dur=round(E.T/R, 3), frames=E.T, fps=RS, loudness=L, cuts=[list(c) for c in E.cuts], clips=sorted(x for x in eng.USED if os.path.splitext(x)[1].lower() in {'.mp4', '.mov', '.mxf', '.m4v'}), at=time.time()), open(os.path.join(od, '_'+name+'.json'), 'w'))
     print(f'{os.path.join(od, name)}.mp4  {E.T/R:.1f}s  loudness {L:.1f}  render {time.time()-t0:.0f}s')
 
 def motion_hits(shots):

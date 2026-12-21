@@ -272,6 +272,25 @@
   .erule b{ display:block; font-weight:650; } .erule small{ display:block; color:var(--dim); font-size:12px; margin:3px 0 8px; }
   .erule .row{ grid-template-columns:1fr 1fr; } .erule em{ font-style:normal; color:var(--green); font-size:13px; }
   .ein .go{ margin-top:8px; }
+  /* ---- Round 112: Op + each video, Stop, edit / take back, songs ---- */
+  .eact{ display:flex; gap:8px; margin-top:8px; } .eact .go{ margin-top:0; flex:1; } .eact .chip{ flex:none; height:50px; padding:0 16px; font-weight:650; }
+  .etabs button{ max-width:62vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .etabs button i{ display:inline-block; width:7px; height:7px; border-radius:50%; background:#7ec8ff; margin-right:7px; vertical-align:middle; }
+  .etabs button i.new{ background:var(--gold); } .etabs button i.ask{ background:#ff9f6b; }
+  .em.me.mine{ position:relative; margin-left:auto; }
+  .emx{ display:flex; gap:6px; justify-content:flex-end; margin:-2px 0 6px; }
+  .emx button{ width:30px; height:30px; border-radius:50%; background:rgba(0,0,0,.14); color:#1a1206; font-size:14px; font-weight:700; }
+  .ework{ display:flex; align-items:center; gap:10px; margin:0 0 12px; padding:10px 12px; border-radius:14px; background:rgba(126,200,255,.08); border:1px solid rgba(126,200,255,.25); font-size:13.5px; color:var(--dim); }
+  .ework span{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .ework span::before{ content:''; display:inline-block; width:8px; height:8px; border-radius:50%; background:#7ec8ff; margin-right:8px; animation:epulse 1.2s infinite; }
+  .ework .chip{ height:36px; padding:0 14px; flex:none; font-weight:650; }
+  @keyframes epulse{ 50%{ opacity:.35; } }
+  .esong{ margin:0 0 10px; padding:10px; border-radius:14px; background:rgba(255,255,255,.05); border:1px solid var(--line); }
+  .esong input{ width:100%; height:44px; border-radius:12px; padding:0 12px; }
+  .esong .esl{ max-height:240px; overflow:auto; margin-top:8px; display:grid; gap:2px; }
+  .esong .esl button{ text-align:left; padding:11px 10px; border-radius:10px; font-size:14.5px; color:var(--text); background:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .esong .esl button:active{ background:rgba(255,255,255,.08); }
+  .esong p{ margin:8px 4px 2px; color:var(--dim); font-size:13.5px; }
   .ejobc{ padding:14px 0; border-bottom:1px solid var(--line); } .ejobc:last-child{ border-bottom:0; }
   .ejobc b{ display:block; font-size:16px; font-weight:650; } .ejobc span{ display:block; font-size:13px; color:var(--dim); margin-top:2px; }
   .bar{ height:5px; border-radius:3px; background:rgba(255,255,255,.08); overflow:hidden; margin-top:9px; } .bar i{ display:block; height:100%; background:linear-gradient(90deg, #7ef0c0, #4fd1ff); }
@@ -497,8 +516,8 @@
     <div id="cShoot"><div class="shc" id="shC"></div><div id="shBody"></div></div>
     <div id="cEdit" class="hide">
       <div class="seg" id="eSeg"><button data-es="chat" class="on">Op</button><button data-es="queue">Queue</button><button data-es="review">Review</button></div>
-      <div id="eChat"><div class="ejob" id="eJob"></div><div class="emsgs" id="eMsgs"></div>
-        <div class="ein"><textarea class="say" id="eText" rows="2" placeholder="e.g. Key Food shoot Dec 18, flowers hype, 15 seconds"></textarea><button class="go" id="eGo">Send</button></div></div>
+      <div id="eChat"><div class="seg etabs hide" id="eTabs"></div><div class="ejob" id="eJob"></div><div class="emsgs" id="eMsgs"></div><div id="eWork"></div><div id="eSong" class="esong hide"></div>
+        <div class="ein"><textarea class="say" id="eText" rows="2" placeholder="e.g. Key Food shoot Dec 18, flowers hype, 15 seconds"></textarea><div class="eact"><button class="chip hide" id="eSongB">&#9835; Song</button><button class="go" id="eGo">Send</button></div></div></div>
       <div id="eQueue" class="hide"></div>
       <div id="eReview" class="hide"></div>
       <div id="eNote" class="card hide"><h2>Notes for the Algorithm</h2><textarea class="say" rows="2" id="eNoteT" placeholder="What to do, or never do, next time"></textarea><div class="row n2" style="margin-top:10px"><select class="say" id="eNoteS"></select><button class="chip" id="eNoteGo">Save note</button></div><div id="eNotes"></div></div>
@@ -855,6 +874,51 @@
       call('edChat', {text:v, job:id}).then(function(d){ ED = d; paintEd(true); }).catch(why); }
   });
   setInterval(function(){ if(document.hidden || tab !== 'Shoot' || CS !== 'edit' || !ED) return; var busy = ED.jobs.some(function(j){ return j.status === 'planning' || j.status === 'rendering' || j.status === 'queued'; }); if(ES === 'queue' || (busy && ES === 'chat')) loadEd(false); }, 4000);
+  // ---- Round 112: like the Mac's Studio: Op + each video as tabs, Stop, edit / take back, songs; Review keeps what Op is working on ----
+  var EV = 'main', SONGQ = '', SONGT = null, msgsHtml0 = msgsHtml, paintEd0 = paintEd;
+  msgsHtml = function(j){
+    var mes = (j.chat || []).filter(function(m){ return m.who === 'me'; }), k = -1;
+    return msgsHtml0(j).replace(/<div class="em me">/g, function(s){ k++; var m = mes[k]; return m && m.mine ? '<div class="em me mine"><div class="emx"><button data-eu="'+j.id+'|'+m.i+'|1" aria-label="Edit">&#9998;</button><button data-eu="'+j.id+'|'+m.i+'|0" aria-label="Take it back">&times;</button></div>' : s; });
+  };
+  function edJob(id){ if(!ED) return null; if(id === 'main') return ED.main; for(var i = 0; i < ED.jobs.length; i++) if(ED.jobs[i].id === id) return ED.jobs[i]; return null; }
+  function edDot(j){ return j.status === 'waiting' ? 'ask' : j.working ? '' : j.status === 'review' ? 'new' : null; }
+  function workBar(j){ return j && j.working && j.id !== 'main' ? '<div class="ework"><span>'+esc(j.n && j.status !== 'review' ? 'Working on v'+(j.n + 1)+' · '+(j.stage || 'Op is on it') : (j.stage || 'Op is on it'))+'</span><button class="chip" data-estop="'+esc(j.id)+'">Stop</button></div>' : ''; }
+  paintEd = function(full){
+    paintEd0(full);
+    if(!ED || !ED.r112 || !ED.mac) return;
+    var V = (ED.vids || []).map(edJob).filter(Boolean); if(EV !== 'main' && !edJob(EV)) EV = 'main';
+    var tb = $('eTabs'); tb.classList.remove('hide'); var sc = document.querySelector('#eSeg [data-es="chat"]'); if(sc) sc.textContent = 'Chat';
+    tb.innerHTML = '<button data-ev="main" class="'+(EV === 'main' ? 'on' : '')+'">Op</button>'+V.map(function(j){ var d = edDot(j); return '<button data-ev="'+esc(j.id)+'" class="'+(EV === j.id ? 'on' : '')+'">'+(d !== null ? '<i class="'+d+'"></i>' : '')+esc(j.title || 'Edit')+'</button>'; }).join('');
+    var j = edJob(EV);
+    $('eJob').innerHTML = EV === 'main' ? '' : '<b>'+esc(j.client)+'</b>'+(j.n ? ' · v'+j.n : '')+(j.footage ? '<br>&#128193; '+esc(j.footage) : '');
+    $('eMsgs').innerHTML = j && (j.chat.length || j.busy) ? msgsHtml(j) : '<div class="em op">'+(EV === 'main' ? 'Ask about any video, or tell me what to make.' : 'Tell me what to change.')+'</div>';
+    $('eWork').innerHTML = workBar(j);
+    $('eSongB').classList.toggle('hide', EV === 'main');
+    $('eText').placeholder = EV === 'main' ? 'Message Op' : 'What to change';
+    // Review: a video Op is working on stays here (it's in the Queue too)
+    if(!$('eReview').contains(document.activeElement)){
+      var R = ED.jobs.filter(function(x){ return x.rev && x.status !== 'review'; });
+      R.forEach(function(x){ if(!$('eReview').querySelector('[data-rj="'+x.id+'"]')){ var e = $('eReview').querySelector('.muted'); if(e) e.closest('.card').remove(); $('eReview').insertAdjacentHTML('afterbegin', '<div class="card" data-rj="'+esc(x.id)+'"><h2>'+esc(x.client)+' · v'+x.n+'</h2><div class="shh"><b>'+esc(x.title)+'</b><em>'+(x.v ? x.v.dur+' sec' : '')+'</em></div>'+(x.v && x.v.video ? '<video class="evid" controls playsinline preload="metadata" src="/api/video?c='+encodeURIComponent(code)+'&p='+encodeURIComponent(x.v.video)+'"></video>' : '')+workBar(x)+'<div class="emsgs" data-rm="'+esc(x.id)+'">'+msgsHtml({id:x.id, chat:x.chat.slice(-4), busy:false})+'</div><textarea class="say" rows="2" data-rt="'+esc(x.id)+'" placeholder="Anything else? It goes in next"></textarea><div class="row n2" style="margin-top:10px"><button class="chip" data-rs="'+esc(x.id)+'">Send</button></div></div>'); } });
+      $('eReview').querySelectorAll('[data-rj]').forEach(function(c){ var x = edJob(c.getAttribute('data-rj')); if(!x) return; var w = c.querySelector('.ework'); if(x.working && !w){ var m = c.querySelector('.emsgs'); if(m) m.insertAdjacentHTML('beforebegin', workBar(x)); } else if(!x.working && w) w.remove(); var m2 = c.querySelector('[data-rm]'); if(m2) m2.innerHTML = msgsHtml({id:x.id, chat:x.chat.slice(-4), busy:false}); });
+      var sg = document.querySelector('#eSeg [data-es="review"]'); if(sg){ var n = ED.jobs.filter(function(x){ return x.rev; }).length; sg.textContent = 'Review'+(n ? ' ('+n+')' : ''); }
+    }
+  };
+  $('eTabs').onclick = function(e){ var b = e.target.closest('[data-ev]'); if(!b) return; EV = b.getAttribute('data-ev'); $('eSong').classList.add('hide'); paintEd(); var m = $('eMsgs'); m.scrollTop = m.scrollHeight; };
+  $('eGo').onclick = function(){
+    var v = $('eText').value.trim(); if(!v) return; $('eText').value = '';
+    if(ED && ED.r112){ var j = edJob(EV); if(j){ j.chat.push({who:'me', text:v, i:-1}); j.busy = true; } $('eMsgs').innerHTML = msgsHtml(j || {id:EV, chat:[], busy:true}); call('edChat', {text:v, job:EV}).then(function(d){ ED = d; paintEd(true); }).catch(why); return; }
+    ED.draft.chat.push({who:'me', text:v, i:-1}); ED.draft.busy = true; paintEd();
+    call('edChat', {text:v}).then(function(d){ ED = d; paintEd(true); }).catch(why);
+  };
+  $('cEdit').addEventListener('click', function(e){
+    var s = e.target.closest('[data-estop]'); if(s){ s.disabled = true; call('edStop', {job:s.getAttribute('data-estop')}).then(function(d){ ED = d; paintEd(true); flash('Stopping…'); }).catch(why); return; }
+    var u = e.target.closest('[data-eu]'); if(u){ var p = u.getAttribute('data-eu').split('|'); call('edUndo', {job:p[0], i:Number(p[1]), edit:p[2] === '1'}).then(function(d){ ED = d; paintEd(true);
+      if(p[2] === '1' && d.text){ var t = ES === 'review' ? document.querySelector('[data-rt="'+p[0]+'"]') : $('eText'); if(ES !== 'review') EV = p[0]; if(t){ t.value = d.text; t.focus(); } } else flash('Taken back.'); }).catch(why); return; }
+    var g = e.target.closest('[data-song]'); if(g){ var t2 = $('eText'), line = 'Use this song: '+g.getAttribute('data-sn')+' [file: '+g.getAttribute('data-song')+']'; t2.value = (t2.value.trim() ? t2.value.trim()+' ' : '')+line; $('eSong').classList.add('hide'); t2.focus(); return; }
+  });
+  function songs(q){ SONGQ = q; call('edSongs', {q:q}).then(function(d){ if(SONGQ !== q) return; var L = (d && d.songs) || []; $('eSongL').innerHTML = d && d.none ? '<p>Add your music folder on the Mac: Settings → Op → Editing assets.</p>' : L.length ? '<div class="esl">'+L.map(function(f){ return '<button data-song="'+esc(f.path)+'" data-sn="'+esc(f.name)+'">'+esc(f.name)+'</button>'; }).join('')+'</div>' : '<p>Nothing called that.</p>'; }).catch(function(){ $('eSongL').innerHTML = '<p>Update Operator on the Mac for songs.</p>'; }); }
+  $('eSongB').onclick = function(){ var b = $('eSong'); if(!b.classList.contains('hide')){ b.classList.add('hide'); return; } b.innerHTML = '<input id="eSongQ" placeholder="Find a song" autocomplete="off" value="'+esc(SONGQ)+'"><div id="eSongL"><p>…</p></div>'; b.classList.remove('hide'); $('eSongQ').oninput = function(){ var q = this.value; clearTimeout(SONGT); SONGT = setTimeout(function(){ songs(q); }, 250); }; songs(SONGQ); };
+  setInterval(function(){ if(document.hidden || tab !== 'Shoot' || CS !== 'edit' || !ED || !ED.r112) return; if(ED.jobs.some(function(j){ return j.working; })) loadEd(false); }, 4000);
   // ---- Post ----
   function loadPost(){ return call('postList').then(paintPost).catch(why); }
   function paintPost(d){

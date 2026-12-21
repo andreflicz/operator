@@ -1298,6 +1298,8 @@ const edBridge = require('http').createServer((req, res) => {
     let q = null; try { q = JSON.parse(body); } catch (x) { return end(200, 'That wasn’t valid JSON. Use: op-ed TOOL \'{"key":"value"}\''); }
     if (!win || win.isDestroyed()) return end(200, 'The app window is closed.');
     try {
+      // Round 112: a delivered version carries the clips its render used (the engine writes them next to the video)
+      if (q && q.tool === 'deliver' && q.args && q.args.video && !q.args.clips) { try { const v = String(q.args.video), sc = path.join(path.dirname(v), '_' + path.basename(v).replace(/\.[^.]+$/, '') + '.json'); const J = JSON.parse(fs.readFileSync(sc, 'utf8')); if (Array.isArray(J.clips)) q.args.clips = J.clips.slice(0, 400); } catch (x) {} }
       const r = await win.webContents.executeJavaScript('(typeof r109Tool === "function" ? r109Tool(' + JSON.stringify(q) + ') : Promise.resolve({text:"The editor isn’t loaded."}))', true);
       let t = String(r && r.text || '');
       if (r && r.imgs && r.imgs.length) { fs.mkdirSync(OP_ED_PICS, { recursive: true }); r.imgs.slice(0, 8).forEach((b, i) => { const f = path.join(OP_ED_PICS, Date.now() + '-' + i + '.jpg'); fs.writeFileSync(f, Buffer.from(b, 'base64')); t += '\nPicture: ' + f + '  (Read it to see it)'; }); }
@@ -1445,8 +1447,8 @@ ipcMain.handle('ed:render', (e, o) => edReady() ? edRender(o) : { ok: false, err
 ipcMain.handle('ed:reveal', (e, f) => { try { shell.showItemInFolder(f); return true; } catch (x) { return false; } });
 ipcMain.handle('ed:open', (e, f) => { try { shell.openPath(f); return true; } catch (x) { return false; } });
 ipcMain.handle('ed:pickFile', async (e, kind) => {
-  const filters = kind === 'text' ? [{ name: 'Text', extensions: ['md', 'txt', 'markdown', 'json'] }] : kind === 'audio' ? [{ name: 'Audio', extensions: ['wav', 'mp3', 'aif', 'aiff', 'm4a', 'aac', 'flac'] }] : [{ name: 'Video', extensions: ['mp4', 'mov', 'm4v'] }];
-  const r = await dialog.showOpenDialog(win, { title: kind === 'text' ? 'Import editing rules' : kind === 'audio' ? 'Pick the sound' : 'Pick the video', properties: ['openFile'], filters });
+  const filters = kind === 'any' ? [] : kind === 'text' ? [{ name: 'Text', extensions: ['md', 'txt', 'markdown', 'json'] }] : kind === 'audio' ? [{ name: 'Audio', extensions: ['wav', 'mp3', 'aif', 'aiff', 'm4a', 'aac', 'flac'] }] : [{ name: 'Video', extensions: ['mp4', 'mov', 'm4v'] }];
+  const r = await dialog.showOpenDialog(win, { title: kind === 'any' ? 'Give Op a file (a song, a sound, a clip, a logo, a reference)' : kind === 'text' ? 'Import editing rules' : kind === 'audio' ? 'Pick the sound' : 'Pick the video', properties: ['openFile'], filters });
   if (r.canceled || !r.filePaths[0]) return null;
   const f = r.filePaths[0];
   if (kind === 'text') { try { return { path: f, text: fs.readFileSync(f, 'utf8').slice(0, 400000) }; } catch (x) { return null; } }

@@ -37,17 +37,25 @@ def setup(fps=None, cache=None, footage=None, w=1080, h=1920):
 
 # ---------- clips
 VID = ('.mp4', '.MP4', '.mov', '.MOV', '.mxf', '.MXF', '.m4v')
-@lru_cache(None)
+USED = set()   # every source file this run touched (the app marks them as scanned footage)
 def path(s):
     """a clip by full path, or by name (C2011, IMG_1862) searched under the FOOTAGE folders"""
+    p = _path(s); USED.add(p); return p
+@lru_cache(None)
+def _path(s):
     if '/' in s:
         if os.path.exists(s): return s
         raise SystemExit('no file ' + s)
     for d in FOOTAGE:
         for e in VID + ('',):
             for p in glob.glob(os.path.join(glob.escape(d), '**', s + e), recursive=True):
-                if os.path.isfile(p): return p
+                if os.path.isfile(p): return _real(p)
     raise SystemExit(f'no clip {s} under {FOOTAGE}')
+def _real(p):
+    "the file's own spelling (the drives match C2011.mp4 to C2011.MP4)"
+    d, b = os.path.split(p)
+    try: return next((os.path.join(d, n) for n in os.listdir(d) if n.lower() == b.lower() and n == b), None) or next(os.path.join(d, n) for n in os.listdir(d) if n.lower() == b.lower())
+    except (OSError, StopIteration): return p
 def key(s):
     p = path(s); return os.path.splitext(os.path.basename(p))[0] + '-' + hashlib.md5(p.encode()).hexdigest()[:6]
 @lru_cache(None)
