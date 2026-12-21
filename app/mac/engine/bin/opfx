@@ -1,0 +1,5 @@
+#!/bin/sh
+# opfx: Op's video engine tools (opfx help)
+D="$(cd "$(dirname "$0")/.." && pwd)"
+PY="${OP_PY:-$HOME/Library/Application Support/Operator/Editor/py/bin/python}"
+PYTHONPATH="$D${PYTHONPATH:+:$PYTHONPATH}" exec "$PY" -m opfx.cli "$@"

@@ -1230,7 +1230,8 @@ ipcMain.handle('op:task', (e, o) => new Promise((res) => {
   let buf = '', err = '', session = o.resume || '', last = '', done = false;
   const send = (x) => { try { e.sender.send('op:taskStep', Object.assign({ id }, x)); } catch (y) {} };
   const cwd = o.cwd && fs.existsSync(String(o.cwd)) ? String(o.cwd) : work;
-  const p = spawn(bin, args, { cwd, env: Object.assign({}, process.env, { PATH: ccEnvPath(), BASH_DEFAULT_TIMEOUT_MS: '1200000', BASH_MAX_TIMEOUT_MS: '3600000', OP_ED: OP_ED_BIN, OP_ED_PORT: String(OP_ED.port || ''), OP_ED_TOKEN: OP_ED.token }, o.env || {}), stdio: ['pipe', 'pipe', 'pipe'] }); OP_TASKS[id] = p;
+  const fx = o.fx ? { OP_PY: FX_PY, PYTHONPATH: FX_ENG, OP_FX: FX_ENG, OP_FFMPEG: ED_BIN, PATH: path.join(FX_ENG, 'bin') + ':' + ccEnvPath(), PYTHONWARNINGS: 'ignore' } : {};
+  const p = spawn(bin, args, { cwd, env: Object.assign({}, process.env, { PATH: ccEnvPath(), BASH_DEFAULT_TIMEOUT_MS: '1200000', BASH_MAX_TIMEOUT_MS: '3600000', OP_ED: OP_ED_BIN, OP_ED_PORT: String(OP_ED.port || ''), OP_ED_TOKEN: OP_ED.token }, fx, o.env || {}), stdio: ['pipe', 'pipe', 'pipe'] }); OP_TASKS[id] = p;
   const t = setTimeout(() => { try { p.kill('SIGKILL'); } catch (x) {} }, Math.min(Number(o.timeout) || 2700000, 4 * 3600000));
   const line = (l) => {
     let j = null; try { j = JSON.parse(l); } catch (x) { return; }
@@ -1244,6 +1245,31 @@ ipcMain.handle('op:task', (e, o) => new Promise((res) => {
   p.on('close', (code) => { clearTimeout(t); delete OP_TASKS[id]; if (buf.trim()) line(buf.trim()); if (!done) { done = true; res({ ok: false, stopped: code === null, error: (err || last || 'Claude Code stopped (code ' + code + ')').trim().slice(-400), session }); } });
   p.stdin.end(String(o.task || ''));
 }));
+// ---------- Round 111: the old engine (opfx). The editor writes a Python script per version on an effects library, renders it,
+// looks at it and listens to it, the way the AI Editing project did. Python + numpy/OpenCV/Pillow/faster-whisper live in
+// Editor/py (installed once); the engine is copied from the app to Editor/engine on every start.
+const FX_DIR = path.join(DATA_DIR, 'Editor'), FX_ENG = path.join(FX_DIR, 'engine'), FX_PY = path.join(FX_DIR, 'py', 'bin', 'python');
+function fxSync() {
+  const src = app.isPackaged ? path.join(RES, 'engine') : path.join(__dirname, 'engine'); if (!fs.existsSync(src)) return;
+  try { fs.mkdirSync(FX_DIR, { recursive: true }); fs.rmSync(FX_ENG, { recursive: true, force: true }); fs.cpSync(src, FX_ENG, { recursive: true }); fs.chmodSync(path.join(FX_ENG, 'bin', 'opfx'), 0o755); } catch (x) { log('fx sync: ' + x.message); }
+}
+fxSync();
+function fxReady() { return fs.existsSync(FX_PY) && fs.existsSync(path.join(FX_ENG, 'opfx', 'eng.py')); }
+let fxBusy = null;
+ipcMain.handle('fx:status', () => ({ ready: fxReady(), engine: FX_ENG, py: FX_PY, busy: !!fxBusy }));
+ipcMain.handle('fx:setup', () => {
+  if (fxReady()) return { ok: true };
+  if (!fxBusy) fxBusy = (async () => {
+    const venv = path.dirname(path.dirname(FX_PY)); let r = await edRunBin('/usr/bin/python3', ['-m', 'venv', venv], 300000);
+    if (r.code !== 0) return { ok: false, error: 'python: ' + String(r.err).slice(-300) };
+    r = await edRunBin(FX_PY, ['-m', 'pip', 'install', '-q', '--upgrade', 'pip'], 600000);
+    r = await edRunBin(FX_PY, ['-m', 'pip', 'install', '-q', 'numpy', 'opencv-python-headless', 'pillow', 'faster-whisper'], 1800000);
+    if (r.code !== 0) return { ok: false, error: 'pip: ' + String(r.err).slice(-300) };
+    r = await edRunBin(FX_PY, ['-c', 'import numpy, cv2, PIL, faster_whisper'], 120000);
+    return r.code === 0 ? { ok: true } : { ok: false, error: String(r.err).slice(-300) };
+  })().finally(() => { fxBusy = null; });
+  return fxBusy;
+});
 // ---------- Round 109: the editor as a Claude Code session ----------
 // A Claude Code run calls the editor's tools (contact sheets, transcripts, beats, render, finish) through `op-ed`, a tiny
 // script that posts to this server on 127.0.0.1 only, with a secret. The page does the work (it has the job); pictures
@@ -1253,6 +1279,7 @@ try {
   fs.mkdirSync(path.dirname(OP_ED_BIN), { recursive: true });
   fs.writeFileSync(OP_ED_BIN, '#!/usr/bin/perl\n# op-ed TOOL \'{json}\'   (or @file.json)\nuse strict; my ($t, $a) = @ARGV; $t //= "help"; $a //= "{}";\n' +
     'if ($a =~ /^@(.+)$/) { open(my $f, "<", $1) or die "can\'t read $1\\n"; local $/; $a = <$f>; }\n' +
+    'if ($a !~ /^\\s*[\\{\\[]/) { $a =~ s/\\\\/\\\\\\\\/g; $a =~ s/"/\\\\"/g; $a =~ s/\\r?\\n/\\\\n/g; $a = "{\\"text\\":\\"$a\\"}"; }\n' +
     'my $j = $ENV{OP_JOB} // ""; $t =~ s/[^\\w-]//g; $j =~ s/[^\\w-]//g;\n' +
     'my $b = "{\\"tool\\":\\"$t\\",\\"job\\":\\"$j\\",\\"args\\":$a}";\n' +
     'open(my $c, "-|", "/usr/bin/curl", "-s", "--max-time", "3600", "-X", "POST", "-H", "Content-Type: application/json", "--data-binary", $b, "http://127.0.0.1:$ENV{OP_ED_PORT}/ed?t=$ENV{OP_ED_TOKEN}") or die "no curl\\n";\n' +

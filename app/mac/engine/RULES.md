@@ -1,0 +1,59 @@
+# Andre's editing rules (from his notes on every edit, Dec 15–20, 2026). Never broken unless he says so for one video.
+
+## Talking videos
+- Never clip a word, never leave dead air. Cut on the real voice level (`opfx edges` / `islands`), not transcript times;
+  keep ~0.1 s after the last word. Trim pauses over ~0.3 s. Fix held words and stutters ("on day oooone", "I narrow it,
+  I narrowed it") with a cut or a cleaner take — check every take with `opfx hear … stutter`.
+- Listen through every take of every line: he messes up, Andre says "say that again", the later take is usually right.
+  The hook above all: find the best take of it.
+- Captions = exactly what he says (re-hear the finished video and compare; auto transcripts mishear). Andre's look:
+  Helvetica bold italic, white, the spoken word yellow, key words coloured, 2–4 words a page, at chest height. Hype
+  videos: small and cinematic, not big and bold.
+- No gaps between captions/graphics: a frame or two of nothing between back-to-back text looks like a glitch. Hold each
+  until the exact frame the next starts. Empty screen only for a clear, intentional pause or a real in/out animation.
+- Text needs reading time: a caption or line on screen ≥ ~2 s in text-driven ads; never 0.5 s.
+- Andre's own off-camera voice: only in skits / Q&A / this-or-that / game formats, never on scripted or ad videos (open
+  those on a strong visual hook). When it's there, it gets its own look: the white speech bubble, never the caption style.
+- Key text and graphics between y 220 and 1650 of 1920. Never over the face, never over the product being talked about.
+  A picture card on screen over ~1.5 s shrinks out of the way. Name tags stay attached to people during zooms.
+
+## Movement
+- Every cut changes something: size, angle or B-roll. Plain punch-ins inside a thought; whips/zooms with blur only at
+  topic changes. Blur must look smooth, never ghost copies.
+- Don't overdo it: never two moves within 1–2 s; never the same move for a scene change and then a zoom; at most 2–3 blur
+  whips per 30 s, ~7+ s apart. Mix in hard cuts, soft dissolves, a clean wipe. Mostly no blur transition into work
+  footage. Graphics pop in instead of sliding while the camera moves.
+- No slow push-in on every clip and no small zoom-in-then-back between short clips: it looks jumpy. Steady framing.
+- Endings stay calm: in the last third, plain cuts and one steady framing per point. Last shot holds ~0.5 s so the call
+  to action and logo can be read.
+- Skits / Q&A: hardly any transform, plain cuts, usually no music, his off-camera calls audible.
+
+## B-roll
+- B-roll runs OVER the voice and shows exactly what is being said. Never a silent montage in the middle.
+- Only steady, sharp clips: find the naturally steady part (`opfx steady`), light stabilising only (never warping), raw
+  beats warped. Never "camera being put away" shots. Slight handheld is fine for hype.
+- He films a lot: search every shoot of this client before settling. Stock is fine only when nothing good exists.
+- Never B-roll that makes the client's work look bad. No other people's licence plates or phone numbers; blur anything
+  unflattering. People who didn't want to be filmed: brief.
+- Don't repeat: not many shots of the same subject, not two shots from one clip unless it's a cool quick-cut moment.
+  Shorter is fine. Shots follow a logical order (arrive → work grouped by trade → owner → result).
+- Fewer stickers that act out his words (a sponge for "clean it"): the title, number labels, captions and one good effect.
+
+## Hype / music videos
+- Cut on every beat, including the opening. Real work shots in story order (what the crew did). Macro and slow-mo welcome.
+- Open with branding + location, then arrival, then the work grouped by trade, then the people.
+
+## Ads / explainers
+- Open on a relatable problem, not on the graphic. Every on-screen line is shown by the footage under it. Money amounts
+  reflect the real job. SFX on money lines and stamps. Keep it simple; cut every 2 beats in text-driven ads.
+
+## Sound
+- Clean the room echo on every talking clip (`opfx vox`). Conversational videos: chill music low or none; a busy track
+  distracts. When unsure, deliver with music and a no-music copy (`also_dry=True`).
+
+## Delivering
+- Shorter is better than padded. Keep what he liked; change only what he asked (plus clear mistakes).
+- Premiere XML: raw camera files, punch-ins as Scale/Position, one audio track per source, captions as .srt beside it,
+  never caption pictures; say that the grade/LUT, blur moves and stabilising don't travel in XML.
+- Never overwrite a version: every version is a new folder. One version per request, no extra numbers.
+- Protect the Mac: one render at a time, at most 2 parts.

@@ -104,6 +104,8 @@ contextBridge.exposeInMainWorld('operatorApp', {
   ftLost: (o) => ipcRenderer.invoke('ft:lost', o),
   edAwake: (o) => ipcRenderer.invoke('ed:awake', o),
   opTask: (o) => ipcRenderer.invoke('op:task', o),
+  fxStatus: () => ipcRenderer.invoke('fx:status'),
+  fxSetup: () => ipcRenderer.invoke('fx:setup'),
   opTaskStop: (id) => ipcRenderer.invoke('op:taskStop', id),
   onOpTask: (cb) => ipcRenderer.on('op:taskStep', (e, x) => cb(x)),
   opHands: (o) => ipcRenderer.invoke('op:hands', o),

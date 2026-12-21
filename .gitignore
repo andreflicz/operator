@@ -7,3 +7,5 @@ app/mac/res/helper.sh
 app/mac/res/bridge.pl
 app/scripts/e2e/.out/
 .DS_Store
+app/mac/res/engine/
+__pycache__/
