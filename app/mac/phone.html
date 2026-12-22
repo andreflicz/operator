@@ -920,7 +920,7 @@
     var r = e.target.closest('[data-er]'); if(r){ var p = r.getAttribute('data-er').split('|'); call('edRule', {job:p[0], i:Number(p[1]), ok:p[2] === '1'}).then(function(d){ ED = d; paintEd(true); flash(p[2] === '1' ? 'In the algorithm.' : 'Left out.'); }).catch(why); return; }
     var c = e.target.closest('[data-ec]'); if(c){ call('edCancel', {job:c.getAttribute('data-ec')}).then(function(d){ ED = d; paintEd(); }).catch(why); return; }
     var a = e.target.closest('[data-ra]'); if(a){ call('edApprove', {job:a.getAttribute('data-ra')}).then(function(d){ ED = d; paintEd(true); flash('Done. It’s in Post.'); }).catch(why); return; }
-    var s = e.target.closest('[data-rs]'); if(s){ var id = s.getAttribute('data-rs'), t = document.querySelector('[data-rt="'+id+'"]'), v = t && t.value.trim(); if(!v) return; t.value = '';
+    var s = e.target.closest('[data-rs]'); if(s){ var id = s.getAttribute('data-rs'), oq = qOpen(id); if(oq){ qSend(oq); return; } var t = document.querySelector('[data-rt="'+id+'"]'), v = t && t.value.trim(); if(!v) return; t.value = '';
       var box = document.querySelector('[data-rm="'+id+'"]'); if(box) box.insertAdjacentHTML('beforeend', '<div class="em me">'+esc(v)+'</div><div class="em op busy">Op is thinking…</div>');
       call('edChat', {text:v, job:id}).then(function(d){ ED = d; paintEd(true); }).catch(why); }
   });
@@ -956,6 +956,7 @@
   };
   $('eTabs').onclick = function(e){ var b = e.target.closest('[data-ev]'); if(!b) return; EV = b.getAttribute('data-ev'); $('eSong').classList.add('hide'); paintEd(); var m = $('eMsgs'); m.scrollTop = m.scrollHeight; };
   $('eGo').onclick = function(){
+    var oq = qOpen(EV); if(oq){ qSend(oq); return; }
     var v = $('eText').value.trim(); if(!v) return; $('eText').value = '';
     if(ED && ED.r112){ var j = edJob(EV); if(j){ j.chat.push({who:'me', text:v, i:-1}); j.busy = true; } $('eMsgs').innerHTML = msgsHtml(j || {id:EV, chat:[], busy:true}); call('edChat', {text:v, job:EV}).then(function(d){ ED = d; paintEd(true); }).catch(why); return; }
     ED.draft.chat.push({who:'me', text:v, i:-1}); ED.draft.busy = true; paintEd();
@@ -980,7 +981,7 @@
       return '<div class="eqi"><b class="qq">'+esc(it.q)+(it.multi ? ' <small>pick any</small>' : '')+'</b>'+it.opts.map(function(o, oi){ var on = picked.indexOf(o.l) >= 0;
         return '<button class="eqo'+(on ? ' on' : '')+'" '+(open ? 'data-qo="'+esc(k)+'|'+qi+'|'+oi+'"' : 'disabled')+'><span class="n">'+(on ? '&#10003;' : (oi + 1))+'</span><span class="t"><b>'+esc(o.l)+(o.rec ? '<em>Recommended</em>' : '')+'</b>'+(o.d ? '<small>'+esc(o.d)+'</small>' : '')+'</span></button>'; }).join('')+
         (open ? (QE[k+'|'+qi] || O[qi] || !it.opts.length ? '<div class="eqo eqe on"><span class="n">'+(it.opts.length + 1)+'</span><input data-qi="'+esc(k)+'|'+qi+'" placeholder="'+(it.opts.length ? 'Something else' : 'Your answer')+'" value="'+esc(O[qi] || '')+'"></div>' : '<button class="eqo eqe" data-qe="'+esc(k)+'|'+qi+'"><span class="n">'+(it.opts.length + 1)+'</span><span class="t"><b class="dim">Something else</b></span></button>') : typed.length ? '<div class="eqo on" ><span class="n">&#10003;</span><span class="t"><b>'+esc(typed.join(', '))+'</b></span></div>' : '')+'</div>';
-    }).join('')+(open && (!one || Object.keys(O).some(function(q){ return String(O[q] || '').trim(); }) || Object.keys(QE).some(function(z){ return z.indexOf(k+'|')===0; })) ? '<button class="go" data-qs="'+esc(k)+'">Send</button>' : '')+'</div>';
+    }).join('')+'</div>';
   }
   msgsHtml = function(j){
     var toks = [], j2 = {}; for(var x in j) j2[x] = j[x];
@@ -988,12 +989,14 @@
     return msgsHtml117(j2).replace(/\u0001(\d+)\u0001/g, function(a, n){ return qCard(j, toks[+n]); });
   };
   function qFind(k){ var p = k.split('|'), j = edJob(p[0]) || (ED && ED.draft && ED.draft.id === p[0] ? ED.draft : null); if(!j) return null; var m = (j.chat || []).filter(function(x){ return String(x.i) === p[1]; })[0]; return m && m.ask ? {j:j, m:m} : null; }
+  function qOpen(id){ var j = edJob(id); if(!j) return null; var L = (j.chat || []).filter(function(m){ return m.ask && m.ask.open && !m.ask.ans; }), m = L[L.length - 1]; if(!m) return null; var k = j.id+'|'+m.i, S = QS[k] || {}, O = QO[k] || {}; return Object.keys(S).some(function(q){ return (S[q] || []).length; }) || Object.keys(O).some(function(q){ return String(O[q] || '').trim(); }) ? k : null; }
   function qSend(k){
     var F = qFind(k); if(!F) return; var S = QS[k] || {}, O = QO[k] || {};
     var ans = F.m.ask.items.map(function(it, qi){ var a = (S[qi] || []).map(function(o){ return it.opts[o] ? it.opts[o].l : ''; }).filter(Boolean), t = String(O[qi] || '').trim(); if(t) a.push(t); return a; });
-    if(ans.some(function(a){ return !a.length; })){ say('Answer each question first.'); return; }
-    F.m.ask.ans = ans; delete QS[k]; delete QO[k];
-    call('edAnswer', {job:F.j.id, i:F.m.i, ans:ans}).then(function(d){ ED = d; paintEd(true); }).catch(why);
+    var tb = ES === 'review' ? document.querySelector('[data-rt="'+F.j.id+'"]') : $('eText'), note = tb ? tb.value.trim() : '';
+    if(!ans.some(function(a){ return a.length; }) && !note){ say('Pick an answer, or type one.'); return; }
+    if(tb) tb.value = ''; F.m.ask.ans = ans; delete QS[k]; delete QO[k];
+    call('edAnswer', {job:F.j.id, i:F.m.i, ans:ans, note:note}).then(function(d){ ED = d; paintEd(true); }).catch(why);
   }
   $('cEdit').addEventListener('input', function(e){ var a = e.target.getAttribute && e.target.getAttribute('data-qi'); if(!a) return; var p = a.split('|'), k = p[0]+'|'+p[1]; (QO[k] = QO[k] || {})[p[2]] = e.target.value; });
   $('cEdit').addEventListener('keydown', function(e){ var a = e.key === 'Enter' && e.target.getAttribute && e.target.getAttribute('data-qi'); if(!a) return; e.preventDefault(); var p = a.split('|'); qSend(p[0]+'|'+p[1]); });
@@ -1002,9 +1005,8 @@
     var qe = e.target.closest('[data-qe]'); if(qe){ var z = qe.getAttribute('data-qe'), zp = z.split('|'), zk = zp[0]+'|'+zp[1]; QE[z] = 1; var F0 = qFind(zk); if(F0 && !F0.m.ask.items[+zp[2]].multi && QS[zk]) delete QS[zk][zp[2]]; var w = qe.closest('.eqc'); if(F0 && w){ var tmp = document.createElement('div'); tmp.innerHTML = qCard(F0.j, F0.m); w.replaceWith(tmp.firstChild); var inp = document.querySelector('[data-qi="'+z+'"]'); if(inp) inp.focus(); } return; }
     var b = e.target.closest('[data-qo]'); if(!b) return;
     var p = b.getAttribute('data-qo').split('|'), k = p[0]+'|'+p[1], qi = +p[2], oi = +p[3], F = qFind(k); if(!F) return; var it = F.m.ask.items[qi], S = QS[k] = QS[k] || {}, cur = S[qi] || [];
-    cur = it.multi ? (cur.indexOf(oi) >= 0 ? cur.filter(function(x){ return x !== oi; }) : cur.concat([oi])) : [oi]; S[qi] = cur;
+    cur = it.multi ? (cur.indexOf(oi) >= 0 ? cur.filter(function(x){ return x !== oi; }) : cur.concat([oi])) : (cur[0] === oi ? [] : [oi]); S[qi] = cur;
     if(!it.multi){ delete QE[k+'|'+qi]; if(QO[k]) delete QO[k][qi]; }
-    if(F.m.ask.items.length === 1 && !it.multi) return qSend(k);
     var box = b.closest('.eqi'); [].forEach.call(box.querySelectorAll('.eqo'), function(x, n){ var on = cur.indexOf(n) >= 0; x.classList.toggle('on', on); x.querySelector('.n').innerHTML = on ? '&#10003;' : (n + 1); });
   });
   // ---- Round 116: Videos: every video in the shoot doc, what's filmed (paired with its clips), Edit it ----

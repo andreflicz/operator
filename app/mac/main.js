@@ -1442,6 +1442,7 @@ ipcMain.handle('net:up', () => new Promise((res) => {
   let done = false; const fin = (v) => { if (!done) { done = true; res(v); } };
   try { const rq = require('https').request({ host: 'api.anthropic.com', path: '/', method: 'HEAD', timeout: 6000 }, (r) => { r.resume(); fin(true); }); rq.on('timeout', () => { rq.destroy(); fin(false); }); rq.on('error', () => fin(false)); rq.end(); } catch (x) { fin(false); }
 }));
+ipcMain.handle('op:taskStopJob', (e, pre) => { pre = String(pre || ''); if (!/^ed-.+-$/.test(pre)) return 0; let n = 0; Object.keys(OP_TASKS).forEach((id) => { if (id.indexOf(pre) === 0) { try { OP_TASKS[id].kill('SIGTERM'); n++; } catch (x) {} } }); return n; });
 ipcMain.handle('op:taskStop', (e, id) => { const p = OP_TASKS[String(id)]; if (p) { try { p.kill('SIGTERM'); } catch (x) {} return true; } return false; });
 ipcMain.handle('op:hands', async (e, o) => {
   const { systemPreferences } = require('electron'); o = o || {};

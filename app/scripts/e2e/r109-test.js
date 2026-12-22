@@ -40,7 +40,7 @@ const FILE = path.join(OUT, 'r109.html'); instrument(process.argv[2] || 'dist/co
   // ---- 2) Make: no length, Ask first / Automatic
   await ev(`ui.view = 'content'; ui.ctTab = 'studio'; ui.r94Seg = 'make'; ui.r107T = 'mk'; renderView(); return 1`); await app.waitForTimeout(300); await shot('make');
   const mk = await ev(`return {len:!!document.querySelector('#r94Len, .r94-len'), md:Array.from(document.querySelectorAll('.r109-md button')).map(b => b.textContent+(b.classList.contains('is-on') ? '*' : '')).join('|')};`);
-  check('Make: no length setting; “Ask first” (on) and “Automatic”', !mk.len && mk.md==='Ask first*|Automatic', mk);
+  check('Make: no length setting; “Ask first” (on) and “Automatic”', !mk.len && /^Ask first\*\|(Automatic|\W*Auto)$/.test(mk.md), mk);
   // ---- 3) the first run: one Claude session, the log as text, nothing re-watched; Ask first → he asks
   await ev(`window.__claude = async (o) => ({ok:true, text:'Plan: open on the owner, then 4 B-roll shots, about 20 sec. Want the price on screen?', session:'S1'});
     const j = r94NewJob({title:'Flower hype', clientId:__C[1], niche:'retail', dir:'/Volumes/T/Content/K/Dec 16', brief:'flowers on sale'}); j.clips = Array.from({length:8}, (_, i) => ({path:'/Volumes/T/Content/K/Dec 16/C'+(100 + i)+'.MP4', on:true, dur:6}));
@@ -67,9 +67,9 @@ const FILE = path.join(OUT, 'r109.html'); instrument(process.argv[2] || 'dist/co
   // ---- 8) Automatic: no plan question
   await ev(`r94S().mk.r109M = null; r107S().r109M = 'ask'; ui.r107T = 'mk'; renderView(); ACTIONS.r109M(null, null, 'auto'); window.__claude = async (o) => ({ok:true, text:'Made it.', session:'S2'}); const j = r94NewJob({title:'Second', clientId:__C[1], niche:'retail', dir:'/Volumes/T/Content/K/Dec 16'}); j.clips = [{path:'/Volumes/T/Content/K/Dec 16/C100.MP4', on:true}]; r94S().jobs.push(j); j.r109M = r109Mode(j); window.__j2 = j.id; await r94Run(j); return 1`);
   const au = await ev(`const t = __tasks[__tasks.length - 1]; return {auto:/Automatic is on/.test(t.sys), def:r107S().r109M, on:document.querySelector('.r109-md .is-on') && document.querySelector('.r109-md .is-on').textContent, st:r94Job(__j2).status};`);
-  check('Automatic: he just makes it (the switch is remembered for new videos)', au.auto && au.def==='auto' && au.on==='Automatic', au);
+  check('Automatic: he just makes it (the switch is remembered for new videos)', au.auto && au.def==='auto' && /Auto/.test(au.on || ''), au);
   // ---- 9) stopping a video stops its session; the general Op sends edits to the video's chat
-  const st = await ev(`let stopped = null; operatorApp.opTaskStop = async (id) => { stopped = id; return true; }; R109.run['ed-x'] = __j2; ACTIONS.r94Cancel(null, null, __j2); delete R109.run['ed-x']; return {stopped, sys:/use video_chat/.test(aiSystem())};`);
+  const st = await ev(`let stopped = null; operatorApp.opTaskStop = async (id) => { stopped = id; return true; }; R109.run['ed-x'] = __j2; const __uc = uiConfirm; uiConfirm = async () => true; ACTIONS.r94Cancel(null, null, __j2); await new Promise(r => setTimeout(r, 30)); uiConfirm = __uc; delete R109.run['ed-x']; return {stopped, sys:/use video_chat/.test(aiSystem())};`);
   check('Stop stops his session; Op in the main chat hands edits to the video’s own session', st.stopped==='ed-x' && st.sys, st);
   check('No page errors', !errs.length, errs.slice(0, 3));
   report(); await b.close();

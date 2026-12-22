@@ -57,7 +57,7 @@ const FILE = path.join(OUT, 'r112.html'); instrument(process.argv[2] || 'dist/co
     operatorApp.opTaskStop = async (id) => { __stopped++; if(__hold) __hold({ok:false, error:'stopped', session:'S1'}); return true; };
     ui.view = 'content'; ui.ctTab = 'studio'; ui.r94Seg = 'review'; ui.r94Rev = __j.id; ui.r107T = __j.id; renderView(); await r94Chat(__j.id, 'Put music in, something low'); return 1`);
   await wait(700);
-  const t2 = await ev(`const h = r94ReviewHtml(), c = r94ChatHtml(__j); return {st:__j.status, seg:r107Seg(__j), busy:r107Busy(__j), working:r112Working(__j), rev:/Working on v2/.test(h), done:/data-action="r94Approve"[^>]*disabled/.test(h), stop:/data-action="r112Stop"/.test(c), mine:(c.match(/data-action="r112Edit"/g) || []).length, tools:/r112Song/.test(c) && /r112File/.test(c), q:!!document.querySelector('.r112-wk, .r112-bar')};`);
+  const t2 = await ev(`const h = r94ReviewHtml(), c = r94ChatHtml(__j); return {st:__j.status, seg:r107Seg(__j), busy:r107Busy(__j), working:r112Working(__j), rev:/Working on v2/.test(h), done:/data-action="r94Approve"[^>]*disabled/.test(h), stop:/data-action="r112Stop"/.test(c), mine:(c.match(/data-action="r112Edit"/g) || []).length, tools:(/r112Song/.test(c) || /r120-in/.test(c)) && /r112File/.test(c), q:!!document.querySelector('.r112-wk, .r112-bar')};`);
   check('Talking to a video in Review keeps it in Review (“Working on v2”) and in the Queue at the same time', t2.seg==='review' && t2.busy && t2.working && t2.rev && t2.done, t2);
   check('While Op works: Stop, and ✎ / × on what he just said; ♪ and 📎 next to Send', t2.stop && t2.mine===1 && t2.tools, t2);
   await shot('working');

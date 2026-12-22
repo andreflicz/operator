@@ -112,6 +112,7 @@ contextBridge.exposeInMainWorld('operatorApp', {
   fxStatus: () => ipcRenderer.invoke('fx:status'),
   fxSetup: () => ipcRenderer.invoke('fx:setup'),
   opTaskStop: (id) => ipcRenderer.invoke('op:taskStop', id),
+  opTaskStopJob: (pre) => ipcRenderer.invoke('op:taskStopJob', pre),
   onOpTask: (cb) => ipcRenderer.on('op:taskStep', (e, x) => cb(x)),
   opHands: (o) => ipcRenderer.invoke('op:hands', o),
   pathOf: (f) => { try { return require('electron').webUtils.getPathForFile(f); } catch (e) { return ''; } },

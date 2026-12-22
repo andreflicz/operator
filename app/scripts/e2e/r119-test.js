@@ -37,7 +37,7 @@ const FILE = path.join(OUT, 'r119.html'); instrument(process.argv[2] || 'dist/co
   check('“Something else” is the last numbered option of each question (no box until you click it)', q1.last.join('|')==='3Something else|3Something else' && q1.ins===0, q1);
   await app.click('.r117-q.is-open .r117-it:nth-of-type(1) .r117-o >> nth=1'); await app.waitForTimeout(150);
   await app.click('.r117-q.is-open .r117-it:nth-of-type(2) [data-action="r119Else"]'); await app.waitForTimeout(250);
-  const q2 = await ev(`const a = document.activeElement; return {focus:!!(a && a.classList.contains('r119-ein')), send:!!document.querySelector('.r117-q.is-open [data-action="r117Send"]')}`);
+  const q2 = await ev(`const a = document.activeElement; return {focus:!!(a && a.classList.contains('r119-ein')), send:!!document.querySelector('.r117-q.is-open [data-action="r117Send"]') || !!document.querySelector('.r110-chat .r120-go')}`);
   await app.keyboard.type('Building Tomorrow'); await shot('else');
   await app.keyboard.press('Enter'); await app.waitForTimeout(400);
   const q3 = await ev(`return __sent[__sent.length - 1][1]`);
@@ -121,7 +121,7 @@ const FILE = path.join(OUT, 'r119.html'); instrument(process.argv[2] || 'dist/co
   const pq = await p.evaluate(() => ({els:document.querySelectorAll('#eReview [data-qe]').length, ins:document.querySelectorAll('#eReview .eqc input').length}));
   if(pq.els){ await p.click('#eReview [data-qe] >> nth=-1'); await p.waitForTimeout(300); await p.keyboard.type('The drone shot'); await p.screenshot({path:path.join(OUT, 'r119-phone.png')}); }
   const pf = await p.evaluate(() => { const a = document.activeElement; return {focus:!!(a && a.tagName==='INPUT'), go:!!document.querySelector('#eReview .eqc .go')}; });
-  if(pf.go) await p.click('#eReview .eqc .go'); await p.waitForTimeout(800);
+  if(pf.go) await p.click('#eReview .eqc .go'); else { const rs = await p.evaluate(() => { const c = document.querySelector('#eReview .eqc input'); const r = c && c.closest('[data-rj]'); return r ? r.getAttribute('data-rj') : ''; }); if(rs) await p.click('[data-rs="'+rs+'"]'); } await p.waitForTimeout(800);
   const ps = await ev(`return __sent[__sent.length - 1][1]`);
   check('Phone: “Something else” is the last option; tap it, type, Send', pq.els >= 1 && pq.ins===0 && pf.focus && ps==='The drone shot', {pq, pf, ps, calls});
   check('No page errors (Mac + phone)', !errs.length && !perr.length, {errs:errs.slice(0, 3), perr:perr.slice(0, 3)});
