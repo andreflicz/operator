@@ -414,6 +414,17 @@
   .cjl{ margin-top:12px; display:flex; flex-direction:column; gap:8px; } .cje{ font-size:14px; line-height:1.4; white-space:pre-wrap; } .cje small{ display:block; color:var(--dim); font-size:12px; margin-bottom:2px; }
   .em.op{ position:relative; margin-left:34px; } .em.op::before{ content:''; position:absolute; left:-34px; top:2px; width:26px; height:26px; border-radius:50%; background:radial-gradient(circle at 34% 30%, #fff 0, #b9d4ff 14%, #3d63b8 48%, #0b1330 100%); box-shadow:0 0 12px rgba(120,170,255,.45); }
 .bkd{margin-top:10px}.bkh{display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px}.bkh span{color:var(--dim)}.bkt{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid rgba(255,255,255,.06)}.bkt span{display:flex;flex-direction:column}.bkt small{color:var(--dim)}.bkt.is-done b{opacity:.55}.bkt.is-late small{color:#ff8a7a}.bkt em{color:#5fd39a;font-style:normal}.edr{padding:8px 0}.edr div:first-child{display:flex;justify-content:space-between;gap:8px}.edr small{color:var(--dim)}.edr .hbar{margin-top:6px}
+  /* ---- Round 116: Edit → Videos (the shoot doc's videos with their clips) ---- */
+  .dvh{ display:flex; align-items:center; gap:10px; } .dvh h2{ margin:0; flex:1; } .dvh .chip{ flex:none; }
+  .dvs{ font-size:13px; color:var(--dim); margin:4px 0 10px; }
+  .dvr{ display:flex; align-items:center; gap:10px; width:100%; text-align:left; padding:12px 0; border-bottom:1px solid var(--line); background:none; color:var(--text); }
+  .dvr:last-child{ border-bottom:0; } .dvr b{ flex:1; font-size:15px; font-weight:600; }
+  .dst{ flex:none; font-size:12px; font-weight:600; padding:4px 9px; border-radius:999px; background:rgba(255,255,255,.06); color:var(--dim); }
+  .dst.ok{ background:rgba(52,199,89,.16); color:#6fe08f; } .dst.no{ background:rgba(255,255,255,.04); color:var(--dim); opacity:.75; }
+  .dst.on, .dst.new{ background:rgba(255,184,0,.16); color:#ffc94d; } .dst.ask, .dst.bad{ background:rgba(255,99,99,.16); color:#ff8a8a; }
+  .dvx{ padding:4px 0 14px; border-bottom:1px solid var(--line); } .dvx p{ margin:0 0 6px; font-size:14px; color:var(--dim); }
+  .dvc{ display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 10px; } .dvc span{ font-size:12px; padding:4px 8px; border-radius:8px; background:rgba(255,255,255,.06); }
+  .dvx .go{ width:100%; margin-top:10px; }
 </style></head>
 <body>
 
@@ -538,11 +549,12 @@
     <div class="seg" id="cSeg"><button data-cs="shoot" class="on">Shoot</button><button data-cs="edit">Edit</button><button data-cs="post">Post</button><button data-cs="back">Backlog</button></div>
     <div id="cShoot"><div class="shc" id="shC"></div><div id="shBody"></div></div>
     <div id="cEdit" class="hide">
-      <div class="seg" id="eSeg"><button data-es="chat" class="on">Op</button><button data-es="queue">Queue</button><button data-es="review">Review</button></div>
+      <div class="seg" id="eSeg"><button data-es="chat" class="on">Op</button><button data-es="queue">Queue</button><button data-es="review">Review</button><button data-es="vids">Videos</button></div>
       <div id="eChat"><div class="seg etabs hide" id="eTabs"></div><div class="ejob" id="eJob"></div><div class="emsgs" id="eMsgs"></div><div id="eWork"></div><div id="eSong" class="esong hide"></div>
         <div class="ein"><textarea class="say" id="eText" rows="2" placeholder="e.g. Key Food shoot Dec 18, flowers hype, 15 seconds"></textarea><div class="eact"><button class="chip hide" id="eSongB">&#9835; Song</button><button class="go" id="eGo">Send</button></div></div></div>
       <div id="eQueue" class="hide"></div>
       <div id="eReview" class="hide"></div>
+      <div id="eVids" class="hide"></div>
       <div id="eNote" class="card hide"><h2>Notes for the Algorithm</h2><textarea class="say" rows="2" id="eNoteT" placeholder="What to do, or never do, next time"></textarea><div class="row n2" style="margin-top:10px"><select class="say" id="eNoteS"></select><button class="chip" id="eNoteGo">Save note</button></div><div id="eNotes"></div></div>
     </div>
     <div id="cPost" class="hide"><div id="pForm"></div><div id="pBody"></div></div>
@@ -942,6 +954,39 @@
   function songs(q){ SONGQ = q; call('edSongs', {q:q}).then(function(d){ if(SONGQ !== q) return; var L = (d && d.songs) || []; $('eSongL').innerHTML = d && d.none ? '<p>Add your music folder on the Mac: Settings → Op → Editing assets.</p>' : L.length ? '<div class="esl">'+L.map(function(f){ return '<button data-song="'+esc(f.path)+'" data-sn="'+esc(f.name)+'">'+esc(f.name)+'</button>'; }).join('')+'</div>' : '<p>Nothing called that.</p>'; }).catch(function(){ $('eSongL').innerHTML = '<p>Update Operator on the Mac for songs.</p>'; }); }
   $('eSongB').onclick = function(){ var b = $('eSong'); if(!b.classList.contains('hide')){ b.classList.add('hide'); return; } b.innerHTML = '<input id="eSongQ" placeholder="Find a song" autocomplete="off" value="'+esc(SONGQ)+'"><div id="eSongL"><p>…</p></div>'; b.classList.remove('hide'); $('eSongQ').oninput = function(){ var q = this.value; clearTimeout(SONGT); SONGT = setTimeout(function(){ songs(q); }, 250); }; songs(SONGQ); };
   setInterval(function(){ if(document.hidden || tab !== 'Shoot' || CS !== 'edit' || !ED || !ED.r112) return; if(ED.jobs.some(function(j){ return j.working; })) loadEd(false); }, 4000);
+  // ---- Round 116: Videos: every video in the shoot doc, what's filmed (paired with its clips), Edit it ----
+  var DV = null, DVO = '', DVN = {}, showE116 = showE;
+  showE = function(s){
+    $('eVids').classList.toggle('hide', s !== 'vids');
+    if(s !== 'vids') return showE116(s);
+    ES = s; [].forEach.call(document.querySelectorAll('#eSeg button'), function(x){ x.classList.toggle('on', x.getAttribute('data-es') === s); });
+    ['eChat', 'eQueue', 'eReview', 'eNote'].forEach(function(id){ $(id).classList.add('hide'); }); loadDV();
+  };
+  function loadDV(){ return call('docVids').then(function(d){ DV = d; paintDV(); }).catch(function(e){ $('eVids').innerHTML = '<div class="card"><div class="muted">Update Operator on the Mac for this.</div></div>'; }); }
+  function paintDV(){
+    if(!DV) return; var ae = document.activeElement; if(ae && ae.tagName === 'TEXTAREA' && $('eVids').contains(ae)) return;
+    var S = DV.shoots || [];
+    $('eVids').innerHTML = S.length ? S.map(function(s){
+      var head = s.pairing ? esc(s.pairing.step)+(s.pairing.total ? ' · '+s.pairing.n+' of '+s.pairing.total : '') : s.none ? 'No footage for this day on the drive yet' : s.paired ? s.filmed+' of '+s.vids.length+' filmed'+(s.folder && s.folder !== s.day ? ' · '+esc(s.folder) : '') : 'Not paired with the clips yet';
+      return '<div class="card"><div class="dvh"><h2>'+esc(s.client)+' · '+esc(s.day)+'</h2>'+(s.pairing ? '' : '<button class="chip" data-dvp="'+esc(s.id)+'">'+(s.paired ? 'Pair again' : 'Pair')+'</button>')+'</div><div class="dvs">'+head+'</div>'+
+        s.vids.map(function(v){ var k = s.id+'|'+v.id, open = DVO === k;
+          return '<button class="dvr" data-dvo="'+esc(k)+'"><b>'+esc(v.title)+'</b>'+(v.st ? '<span class="dst '+esc(v.c)+'">'+esc(v.st)+'</span>' : '')+'</button>'+
+            (open ? '<div class="dvx">'+(v.type || v.len ? '<p>'+esc([v.type, v.len].filter(Boolean).join(' · '))+'</p>' : '')+v.lines.map(function(l){ return '<p>“'+esc(l)+'”</p>'; }).join('')+
+              (v.clips.length ? '<div class="dvc">'+v.clips.map(function(c){ return '<span>&#127902;&#65039; '+esc(c)+'</span>'; }).join('')+'</div>' : '')+
+              '<textarea class="say" rows="2" data-dvn="'+esc(k)+'" placeholder="'+(v.job ? 'Anything to change? It goes to Op' : 'Anything for this one? (optional)')+'">'+esc(DVN[k] || '')+'</textarea>'+
+              (v.job ? '<div class="row n2" style="margin-top:10px"><button class="chip" data-dvj="'+esc(v.job)+'">Open it</button><button class="chip" data-dve="'+esc(k)+'">Send</button></div>' : '<button class="go" data-dve="'+esc(k)+'">Edit it</button>')+'</div>' : '');
+        }).join('')+'</div>';
+    }).join('') : '<div class="card"><div class="muted">No shoot docs from the last two months. Add one on the Mac (Content → Shoot).</div></div>';
+  }
+  $('eVids').addEventListener('input', function(e){ var k = e.target.getAttribute && e.target.getAttribute('data-dvn'); if(k) DVN[k] = e.target.value; });
+  $('eVids').addEventListener('click', function(e){
+    var o = e.target.closest('[data-dvo]'); if(o){ var k = o.getAttribute('data-dvo'); DVO = DVO === k ? '' : k; paintDV(); return; }
+    var p = e.target.closest('[data-dvp]'); if(p){ p.disabled = true; call('docPair', {sid:p.getAttribute('data-dvp')}).then(function(r){ if(r && r.say) flash(esc(r.say)); loadDV(); }).catch(why); return; }
+    var j = e.target.closest('[data-dvj]'); if(j){ EV = j.getAttribute('data-dvj'); showE('chat'); return; }
+    var g = e.target.closest('[data-dve]'); if(g){ var key = g.getAttribute('data-dve'), q = key.split('|'), note = (DVN[key] || '').trim(); g.disabled = true; g.textContent = 'Sending…';
+      call('docEdit', {sid:q[0], vid:q[1], note:note}).then(function(r){ if(r && r.ok){ DVN[key] = ''; flash(esc(r.say || 'In the queue.')); if(r.job){ EV = r.job; } loadDV(); } else { say(esc((r && r.say) || 'It didn’t go through.')); g.disabled = false; g.textContent = 'Edit it'; } }).catch(why); return; }
+  });
+  setInterval(function(){ if(document.hidden || tab !== 'Shoot' || CS !== 'edit' || ES !== 'vids') return; loadDV(); }, 6000);
   // ---- Post ----
   function loadPost(){ return call('postList').then(paintPost).catch(why); }
   function paintPost(d){

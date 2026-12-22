@@ -1425,6 +1425,11 @@ edBridge.listen(0, '127.0.0.1', () => { OP_ED.port = edBridge.address().port; })
 // pictures older than a day go
 setInterval(() => { try { for (const n of fs.readdirSync(OP_ED_PICS)) { const f = path.join(OP_ED_PICS, n); if (Date.now() - fs.statSync(f).mtimeMs > 86400000) fs.unlinkSync(f); } } catch (x) {} }, 3600000);
 ipcMain.handle('cl:deep', (e, o) => { const f = edSafe(o && o.file); if (!f) return null; try { const k = 'deep1|' + edClipKey(f); if (o.log) return edMemPut(k, { log: o.log, at: Date.now() }); return edMemGet(k); } catch (x) { return null; } });
+// Round 116: is the internet there? (any answer from Anthropic's API counts; no answer in 6 s = no)
+ipcMain.handle('net:up', () => new Promise((res) => {
+  let done = false; const fin = (v) => { if (!done) { done = true; res(v); } };
+  try { const rq = require('https').request({ host: 'api.anthropic.com', path: '/', method: 'HEAD', timeout: 6000 }, (r) => { r.resume(); fin(true); }); rq.on('timeout', () => { rq.destroy(); fin(false); }); rq.on('error', () => fin(false)); rq.end(); } catch (x) { fin(false); }
+}));
 ipcMain.handle('op:taskStop', (e, id) => { const p = OP_TASKS[String(id)]; if (p) { try { p.kill('SIGTERM'); } catch (x) {} return true; } return false; });
 ipcMain.handle('op:hands', async (e, o) => {
   const { systemPreferences } = require('electron'); o = o || {};

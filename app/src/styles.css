@@ -13602,3 +13602,27 @@ button.r105-mu{ border:0; padding:6px 12px; color:var(--text); font-family:var(-
 .r113-svf{ display:flex; justify-content:flex-end; margin-top:6px; }
 .r113-ms .r87-ms-r > span:first-child{ min-width:84px; }
 #r113Ask .as-f{ justify-content:center; }
+
+/* ===== ROUND 116 ===== */
+.r116-ln{ display:flex; align-items:center; gap:12px; margin:10px 0 4px; padding:10px 12px; border-radius:12px; background:rgba(255,255,255,.035); border:1px solid var(--border, rgba(255,255,255,.08)); }
+.r116-lt{ flex:1; min-width:0; display:flex; flex-direction:column; gap:6px; }
+.r116-cl{ display:flex; flex-wrap:wrap; gap:6px; }
+.r116-c{ font-size:12px; padding:3px 8px; border-radius:7px; background:rgba(255,255,255,.06); color:inherit; border:0; cursor:pointer; }
+.r116-c:hover{ background:rgba(255,255,255,.12); }
+.r116-st{ display:inline-block; font-style:normal; font-size:11.5px; font-weight:600; padding:2px 8px; border-radius:999px; background:rgba(255,255,255,.06); opacity:.85; width:max-content; }
+.r98-vr .r116-st{ margin-top:4px; display:block; }
+.r116-st.is-ok{ background:rgba(52,199,89,.16); color:#6fe08f; opacity:1; }
+.r116-st.is-on, .r116-st.is-new{ background:rgba(255,184,0,.16); color:#ffc94d; opacity:1; }
+.r116-st.is-ask, .r116-st.is-bad{ background:rgba(255,99,99,.16); color:#ff8a8a; opacity:1; }
+.r116-st.is-no{ opacity:.6; }
+.r116-hd{ display:flex; align-items:center; gap:10px; margin-top:12px; font-size:13px; opacity:.85; }
+.r116-hd span{ flex:1; }
+.r116-in .r94-sh{ gap:8px; }
+.r116-card{ margin-top:10px; padding:10px 12px; border-radius:12px; background:rgba(255,255,255,.03); border:1px solid var(--border, rgba(255,255,255,.08)); }
+.r116-ch{ display:flex; align-items:center; gap:10px; padding-bottom:6px; } .r116-ch span{ font-size:13px; opacity:.75; }
+.r116-day{ display:flex; align-items:center; gap:10px; padding:8px 0; border-top:1px solid var(--border, rgba(255,255,255,.06)); }
+.r116-day .r107-rn{ flex:1; } .r116-day select{ width:180px; }
+.r116-e{ font-size:13px; opacity:.7; padding:6px 0 2px; }
+.r95c .r94-c.r107-add.r116-in{ align-items:stretch; justify-content:flex-start; gap:0; min-height:0; }
+.r116-in .r94-sh{ display:flex; align-items:center; width:100%; } .r116-in .r94-sh h3{ flex:1; }
+.r116-in .r116-card{ width:100%; box-sizing:border-box; }
