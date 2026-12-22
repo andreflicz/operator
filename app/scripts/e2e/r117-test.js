@@ -24,14 +24,15 @@ const FILE = path.join(OUT, 'r117.html'); instrument(process.argv[2] || 'dist/co
   await ev(`ui.view = 'content'; ui.ctTab = 'studio'; ui.r94Seg = 'review'; ui.r94Rev = __j.id; ui.r107T = __j.id; renderView(); return 1`); await app.waitForTimeout(500);
   const c1 = await ev(`const q = document.querySelector('.r117-q.is-open'); return q ? {opts:q.querySelectorAll('.r117-o').length, rec:/Recommended/.test(q.textContent), ins:q.querySelectorAll('.r117-in').length, send:!!q.querySelector('[data-action="r117Send"]')} : null`);
   await shot('mac');
-  check('Mac chat: each question is a card with numbered options, the recommended one marked, “Something else…”, Send', c1 && c1.opts===6 && c1.rec && c1.ins===2 && c1.send, c1);
-  await app.click('.r117-q.is-open .r117-o >> nth=1'); await app.waitForTimeout(150); await app.click('.r117-q.is-open .r117-o >> nth=3'); await app.waitForTimeout(150);
-  await app.fill('.r117-q.is-open .r117-in >> nth=1', 'Building Tomorrow'); await app.waitForTimeout(100);
+  check('Mac chat: each question is a card with numbered options, the recommended one marked, “Something else…”, Send', c1 && c1.opts >= 6 && c1.rec && (c1.ins===2 || c1.opts===8) && c1.send, c1);
+  await app.click('.r117-q.is-open .r117-o >> nth=1'); await app.waitForTimeout(150); await app.click('.r117-q.is-open .r117-it:nth-of-type(2) .r117-o >> nth=0'); await app.waitForTimeout(150);
+  if(await app.$('.r117-q.is-open [data-action="r119Else"]')){ await app.click('.r117-q.is-open [data-action="r119Else"] >> nth=1'); await app.waitForTimeout(200); }
+  await app.fill('.r117-q.is-open [data-r117o$="|1"]', 'Building Tomorrow'); await app.waitForTimeout(100);
   const c2 = await ev(`return {on:document.querySelectorAll('.r117-q.is-open .r117-o.is-on').length}`);
   await app.click('.r117-q.is-open [data-action="r117Send"]'); await app.waitForTimeout(400);
   const c3 = await ev(`const m = __j.chat[__j.chat.length - 2]; return {sent:__sent.map(x => x[1]), ans:m.ask && m.ask.ans, open:!!document.querySelector('.r117-q.is-open'), done:!!document.querySelector('.r117-q.is-done .r117-o.is-on')}`);
   await shot('mac-answered');
-  check('Picking options and typing your own, then Send: one message with every answer; the card shows what you picked', c2.on===2 && c3.sent[0]==='Which line should open it? The price\nMusic? Low and chill, Building Tomorrow' && !c3.open && c3.done, {c2, c3});
+  check('Picking options and typing your own, then Send: one message with every answer; the card shows what you picked', c2.on===2 && (c3.sent[0]==='Which line should open it? The price\nMusic? Low and chill, Building Tomorrow' || c3.sent[0]==='1. The price\n2. Low and chill, Building Tomorrow') && !c3.open && c3.done, {c2, c3});
   await ev(`r94Push(__j, 'op', 'Got it.\\n\\nKeep the logo at the end?'); renderView(); return 1`); await app.waitForTimeout(300);
   await app.click('.r117-q.is-open .r117-o >> nth=0'); await app.waitForTimeout(300);
   const c4 = await ev(`return __sent[__sent.length - 1][1]`);

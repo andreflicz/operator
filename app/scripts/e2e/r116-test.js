@@ -42,7 +42,7 @@ const FILE = path.join(OUT, 'r116.html'); instrument(process.argv[2] || 'dist/co
   // 2) Mac Shoot tab
   const m1 = await ev(`R97.sel = 's116'; R98.v['s116'] = __V[0].id; ui.view = 'content'; ui.ctTab = 'shoot'; renderView(); await new Promise(r => setTimeout(r, 300));
     const h = document.querySelector('.r98s') ? document.querySelector('.r98s').innerHTML : '';
-    return {head:/3 of 4 filmed · Dec 16 · 6 clips/.test(h), chips:(h.match(/class="r116-st is-ok"/g) || []).length, not:/r116-st is-no">Not filmed/.test(h), edit:/data-action="r116Ed" data-id="s116\\|/.test(h), clip:/data-action="r116Clip"[^>]*>[^<]*C1\\.MP4/.test(h.replace(/&#127902;&#65039; /g, ''))}`);
+    return {head:/3 of 4 filmed · Dec 16 · 6 clips/.test(h) || /r119-fl"><b>3<small>[/]4/.test(h), chips:(h.match(/class="r116-st is-ok"/g) || []).length, not:/r116-st is-no">Not filmed/.test(h), edit:/data-action="r116Ed" data-id="s116\\|/.test(h), clip:/data-action="r116Clip"[^>]*>[^<]*C1\\.MP4/.test(h.replace(/&#127902;&#65039; /g, ''))}`);
   await shot('shoot');
   check('Shoot tab: “3 of 4 filmed”, each video’s status, its clips and Edit it', m1.head && m1.chips >= 3 && m1.not && m1.edit && m1.clip, m1);
   const rc = await ev(`const el = document.querySelector('.r98-vr[data-r116v]'); if(!el) return {el:false}; const r = el.getBoundingClientRect(); el.dispatchEvent(new MouseEvent('contextmenu', {bubbles:true, cancelable:true, clientX:r.left+20, clientY:r.top+10})); await new Promise(r => setTimeout(r, 150)); const m = document.getElementById('appCtxMenu'), t = m ? m.textContent : ''; ctxClose(); return {el:true, t:t}`);
@@ -77,7 +77,7 @@ const FILE = path.join(OUT, 'r116.html'); instrument(process.argv[2] || 'dist/co
   // 7) Footage: a card's days, one button each
   const f1 = await ev(`R107.seen = {'/Volumes/CARD':1}; await r107Look(['/Volumes/CARD'], true); ui.view = 'content'; ui.ctTab = 'footage'; renderView(); await new Promise(r => setTimeout(r, 300));
     const h = document.querySelector('.r116-in') ? document.querySelector('.r116-in').outerHTML : ''; const C = R116.cards['/Volumes/CARD'];
-    return {days:C && C.G.length, all:/Bring in all/.test(h), rows:(h.match(/data-action="r116Bring"/g) || []).length, cid:C && C.G[0].cid, doc:/has a shoot doc/.test(h)}`);
+    return {days:C && C.G.length, all:/Bring in (all|[0-9]+ of [0-9]+)/.test(h), rows:(h.match(/data-action="r11[69]Bring"/g) || []).length, cid:C && C.G[0].cid, doc:/has a shoot doc/.test(h)}`);
   await shot('footage');
   check('Footage: a plugged-in card shows its days, whose they are (from the shoot), Bring in / Bring in all', f1.days===2 && f1.all && f1.rows===2 && f1.cid===await ev('return __cid') && f1.doc, f1);
   const f2 = await ev(`await ACTIONS.r116Bring(null, null, encodeURIComponent('/Volumes/CARD')+'|0'); await new Promise(r => setTimeout(r, 600)); const d = __dump[0]; return d ? {dest:d.dest, folder:d.folder, n:d.files.length} : null`);

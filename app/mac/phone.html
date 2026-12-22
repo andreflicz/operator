@@ -438,6 +438,9 @@
   .eqo[disabled]{ opacity:.55; } .eqo.on[disabled]{ opacity:1; }
   .eqi input{ width:100%; box-sizing:border-box; padding:10px 12px; border-radius:12px; background:rgba(255,255,255,.04); border:1px solid var(--line); color:var(--text); font-size:14px; }
   .eqy{ font-size:13px; color:var(--dim); }
+  .eqo, .eqo *, .eqi input{ font-family:inherit; } .eqo .t b.dim{ color:var(--dim); font-weight:500; }
+  .eqe input{ flex:1; min-width:0; padding:0; border:0; background:none; color:var(--text); font-size:14.5px; outline:none; }
+  .em, .em *{ -webkit-user-select:text; user-select:text; }
 </style></head>
 <body>
 
@@ -968,7 +971,7 @@
   $('eSongB').onclick = function(){ var b = $('eSong'); if(!b.classList.contains('hide')){ b.classList.add('hide'); return; } b.innerHTML = '<input id="eSongQ" placeholder="Find a song" autocomplete="off" value="'+esc(SONGQ)+'"><div id="eSongL"><p>…</p></div>'; b.classList.remove('hide'); $('eSongQ').oninput = function(){ var q = this.value; clearTimeout(SONGT); SONGT = setTimeout(function(){ songs(q); }, 250); }; songs(SONGQ); };
   setInterval(function(){ if(document.hidden || tab !== 'Shoot' || CS !== 'edit' || !ED || !ED.r112) return; if(ED.jobs.some(function(j){ return j.working; })) loadEd(false); }, 4000);
   // ---- Round 117: Op's questions as cards: tap an option (one question = sent), or type your own ----
-  var QS = {}, QO = {}, msgsHtml117 = msgsHtml;
+  var QS = {}, QO = {}, QE = {}, msgsHtml117 = msgsHtml;
   function qCard(j, m){
     var A = m.ask, k = j.id+'|'+m.i, open = A.open && !A.ans, S = QS[k] || {}, O = QO[k] || {}, one = A.items.length === 1 && !A.items[0].multi && A.items[0].opts.length;
     return '<div class="eqc">'+A.items.map(function(it, qi){
@@ -976,8 +979,8 @@
       var typed = A.ans ? (A.ans[qi] || []).filter(function(x){ return !it.opts.some(function(o){ return o.l === x; }); }) : [];
       return '<div class="eqi"><b class="qq">'+esc(it.q)+(it.multi ? ' <small>pick any</small>' : '')+'</b>'+it.opts.map(function(o, oi){ var on = picked.indexOf(o.l) >= 0;
         return '<button class="eqo'+(on ? ' on' : '')+'" '+(open ? 'data-qo="'+esc(k)+'|'+qi+'|'+oi+'"' : 'disabled')+'><span class="n">'+(on ? '&#10003;' : (oi + 1))+'</span><span class="t"><b>'+esc(o.l)+(o.rec ? '<em>Recommended</em>' : '')+'</b>'+(o.d ? '<small>'+esc(o.d)+'</small>' : '')+'</span></button>'; }).join('')+
-        (open ? '<input data-qi="'+esc(k)+'|'+qi+'" placeholder="'+(it.opts.length ? 'Something else…' : 'Your answer…')+'" value="'+esc(O[qi] || '')+'">' : typed.length ? '<div class="eqy">&#8617; '+esc(typed.join(', '))+'</div>' : '')+'</div>';
-    }).join('')+(open && !one ? '<button class="go" data-qs="'+esc(k)+'">Send</button>' : '')+'</div>';
+        (open ? (QE[k+'|'+qi] || O[qi] || !it.opts.length ? '<div class="eqo eqe on"><span class="n">'+(it.opts.length + 1)+'</span><input data-qi="'+esc(k)+'|'+qi+'" placeholder="'+(it.opts.length ? 'Something else' : 'Your answer')+'" value="'+esc(O[qi] || '')+'"></div>' : '<button class="eqo eqe" data-qe="'+esc(k)+'|'+qi+'"><span class="n">'+(it.opts.length + 1)+'</span><span class="t"><b class="dim">Something else</b></span></button>') : typed.length ? '<div class="eqo on" ><span class="n">&#10003;</span><span class="t"><b>'+esc(typed.join(', '))+'</b></span></div>' : '')+'</div>';
+    }).join('')+(open && (!one || Object.keys(O).some(function(q){ return String(O[q] || '').trim(); }) || Object.keys(QE).some(function(z){ return z.indexOf(k+'|')===0; })) ? '<button class="go" data-qs="'+esc(k)+'">Send</button>' : '')+'</div>';
   }
   msgsHtml = function(j){
     var toks = [], j2 = {}; for(var x in j) j2[x] = j[x];
@@ -996,9 +999,11 @@
   $('cEdit').addEventListener('keydown', function(e){ var a = e.key === 'Enter' && e.target.getAttribute && e.target.getAttribute('data-qi'); if(!a) return; e.preventDefault(); var p = a.split('|'); qSend(p[0]+'|'+p[1]); });
   $('cEdit').addEventListener('click', function(e){
     var s = e.target.closest('[data-qs]'); if(s){ qSend(s.getAttribute('data-qs')); return; }
+    var qe = e.target.closest('[data-qe]'); if(qe){ var z = qe.getAttribute('data-qe'), zp = z.split('|'), zk = zp[0]+'|'+zp[1]; QE[z] = 1; var F0 = qFind(zk); if(F0 && !F0.m.ask.items[+zp[2]].multi && QS[zk]) delete QS[zk][zp[2]]; var w = qe.closest('.eqc'); if(F0 && w){ var tmp = document.createElement('div'); tmp.innerHTML = qCard(F0.j, F0.m); w.replaceWith(tmp.firstChild); var inp = document.querySelector('[data-qi="'+z+'"]'); if(inp) inp.focus(); } return; }
     var b = e.target.closest('[data-qo]'); if(!b) return;
     var p = b.getAttribute('data-qo').split('|'), k = p[0]+'|'+p[1], qi = +p[2], oi = +p[3], F = qFind(k); if(!F) return; var it = F.m.ask.items[qi], S = QS[k] = QS[k] || {}, cur = S[qi] || [];
     cur = it.multi ? (cur.indexOf(oi) >= 0 ? cur.filter(function(x){ return x !== oi; }) : cur.concat([oi])) : [oi]; S[qi] = cur;
+    if(!it.multi){ delete QE[k+'|'+qi]; if(QO[k]) delete QO[k][qi]; }
     if(F.m.ask.items.length === 1 && !it.multi) return qSend(k);
     var box = b.closest('.eqi'); [].forEach.call(box.querySelectorAll('.eqo'), function(x, n){ var on = cur.indexOf(n) >= 0; x.classList.toggle('on', on); x.querySelector('.n').innerHTML = on ? '&#10003;' : (n + 1); });
   });

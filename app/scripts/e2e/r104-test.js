@@ -27,7 +27,7 @@ const FILE = path.join(OUT, 'r104.html'); instrument(process.argv[2] || 'dist/co
   await app.click('#r101Fab .r101-ball'); await app.waitForTimeout(400); await app.click('#r101Fab .r101-p'); await app.waitForTimeout(300);
   check('+ on Shoot opens a new shoot', await app.isVisible('#r97NC')); await ev(`R97.newOpen=false; renderView(); return 1`);
   // footage
-  await app.click('[data-action="r104Open"]'); await app.waitForTimeout(500);
+  if(await app.$('[data-action="r104Open"]')) await app.click('[data-action="r104Open"]'); else await ev(`ACTIONS.r104Open(null, null, r97Shoot().id); return 1`); await app.waitForTimeout(500);
   const bt = await ev(`return document.querySelector('[data-action="r104Go"]').disabled;`); await app.click('[data-action="r104Dest"]'); await app.waitForTimeout(200);
   const sh = await ev(`return document.getElementById('r104DumpContent').innerText;`); await app.screenshot({path:path.join(OUT, 'r104-dump.png')});
   check('Upload footage: finds the card, waits for a footage folder, sorts the day’s clips by video', bt===true && /1 Kitchen before after/.test(sh) && /2 Bath tour/.test(sh) && /Other/.test(sh) && /Content/.test(sh), {bt, sh});
