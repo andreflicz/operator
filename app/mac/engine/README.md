@@ -27,7 +27,10 @@ Work folder (`$OP_WORK`): scripts and cache for this video. Each version renders
 9. `"$OP_ED" deliver @$OP_WORK/deliver.json` with `{"video","xml","srt","script","title","notes":{"asks":[…],"changed":[…],"questions":[…],"not_checked":[…]}}`
    (full paths; title without the version number). `asks` = every request in his message, each with how this version does
    it: `[{"ask":"fix the bad cut at 5 s","done":"starts on a clean 'I' from 51.3 s (opfx edges: clean)"}]`.
-10. Reply in the old style: "vN is ready." + 2–4 short bullets of what changed + 1–2 short questions. No apologies, no essays.
+10. Reply in the old style: "vN is ready." + 2–4 short bullets of what changed + 1–2 questions. No apologies, no essays.
+    Questions go last, each as a line starting with "? " and its 2–4 options under it as "- " lines (label, then " — " a few
+    words if needed; "(recommended)" after the one you'd pick; "(pick any)" after a question with several answers).
+    He sees them as buttons, so no "Other" option.
 
 ## Clean cuts (his most repeated complaint: "you can hear what he said before")
 Vigan (and most clients) run words together. A cut that starts or ends inside running speech keeps a sliver of the word
