@@ -145,5 +145,12 @@ contextBridge.exposeInMainWorld('operatorApp', {
   znPost: (o) => ipcRenderer.invoke('zn:post', o),
   znGet: (id) => ipcRenderer.invoke('zn:get', id),
   znDelete: (id) => ipcRenderer.invoke('zn:delete', id),
-  onZnProgress: (fn) => ipcRenderer.on('zn:progress', (e, p) => fn(p))
+  onZnProgress: (fn) => ipcRenderer.on('zn:progress', (e, p) => fn(p)),
+  // Round 118: Meta (Business Manager) posting
+  onZnChanged: (fn) => ipcRenderer.on('zn:changed', (e, p) => fn(p)),
+  mtKey: (t) => ipcRenderer.invoke('mt:key', t),
+  mtForget: () => ipcRenderer.invoke('mt:forget'),
+  mtAccounts: (force) => ipcRenderer.invoke('mt:accounts', force),
+  mtRetry: (id, at) => ipcRenderer.invoke('mt:retry', id, at),
+  mtDue: () => ipcRenderer.invoke('mt:due')
 });

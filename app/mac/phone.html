@@ -313,6 +313,8 @@
   .accs button.on{ color:var(--text); border-color:var(--gold); background:rgba(255,184,107,.12); }
   .nc{ padding:12px; border-radius:12px; border:1px dashed var(--line); color:var(--dim); font-size:14px; }
   .pl{ display:block; font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); margin:14px 0 6px; }
+  .pit{ flex-wrap:wrap; } .pit > b{ flex:1; min-width:0; }
+  .perr{ display:block; width:100%; margin-top:6px; font-size:12px; color:#ffb3a8; line-height:1.4; }
   .pst{ font-size:12px; font-weight:700; padding:3px 9px; border-radius:99px; background:rgba(255,255,255,.07); color:var(--dim); }
   .pst.ok{ color:var(--green); } .pst.bad{ color:var(--red); }
   .muted{ color:var(--dim); font-size:14px; padding:6px 0; }
@@ -1038,7 +1040,7 @@
   function paintPost(d){
     if(!d) return;
     $('pBody').innerHTML = '<div class="card"><h2>Ready to post</h2>'+(d.ready.length ? d.ready.map(function(j){ return '<div class="ejobc"><b>'+esc(j.title)+'</b><span>'+esc(j.client)+(j.v ? ' · '+j.v.dur+' sec' : '')+'</span>'+(j.drive ? '<button class="chip" style="margin-top:10px;width:100%" data-pdrv="'+j.id+'">'+(j.sent ? 'Sent to Drive &#10003;' : '&#9729;&#65039; Send to Drive')+'</button>' : '<button class="chip" style="margin-top:10px;width:100%" data-pj="'+j.id+'">Post</button>')+'</div>'; }).join('') : '<div class="muted">Approved edits show up here.</div>')+'</div>'+
-      (d.posts.length ? '<div class="card"><h2>Posts</h2>'+d.posts.map(function(p){ return '<div class="item"><b>'+esc(p.title)+'<br><small style="color:var(--dim)">'+esc(p.client || '')+' · '+esc(p.date)+' '+esc(p.time || '')+'</small></b><span class="pst '+(p.status === 'Posted' ? 'ok' : p.status === 'Failed' ? 'bad' : '')+'">'+esc(p.status)+'</span></div>'; }).join('')+'</div>' : '');
+      (d.posts.length ? '<div class="card"><h2>Posts</h2>'+d.posts.map(function(p){ return '<div class="item pit"><b>'+esc(p.title)+'<br><small style="color:var(--dim)">'+esc(p.client || '')+' · '+esc(p.date)+' '+esc(p.time || '')+'</small></b><span class="pst '+(p.status === 'Posted' ? 'ok' : /^(Failed|Missed|Partly)/.test(p.status) ? 'bad' : '')+'">'+esc(p.status)+'</span>'+(p.err ? '<small class="perr">'+esc(p.err)+'</small>' : '')+(p.retry ? '<button class="chip" style="margin-top:8px;width:100%" data-prt="'+esc(p.retry)+'">Post now</button>' : '')+'</div>'; }).join('')+'</div>' : '');
     PJ = null; PJ_LIST = d.ready;
   }
   var PJ_LIST = [];
@@ -1047,14 +1049,14 @@
     PJ = {job:j.id, clientId:j.clientId, caption:(j.v && j.v.caption || '')+(j.v && j.v.tags.length ? '\n\n'+j.v.tags.join(' ') : ''), accs:[], when:'now', more:false, title:j.title};
     $('pBody').innerHTML = ''; paintPForm(); loadAccts();
   }
-  function loadAccts(){ $('pAcc') && ($('pAcc').innerHTML = '<div class="muted">Loading your Zernio accounts…</div>'); return call('postAccts', {clientId:PJ.clientId}).then(function(a){ PA = a; if(a.ok && !PJ.accs.length) PJ.accs = a.mine.map(function(x){ return x.id; }); paintPForm(); }).catch(why); }
+  function loadAccts(){ $('pAcc') && ($('pAcc').innerHTML = '<div class="muted">Loading your accounts…</div>'); return call('postAccts', {clientId:PJ.clientId}).then(function(a){ PA = a; if(a.ok && !PJ.accs.length) PJ.accs = a.mine.map(function(x){ return x.id; }); paintPForm(); }).catch(why); }
   var PICON = {instagram:'&#128248;', facebook:'&#128216;', tiktok:'&#127925;', youtube:'&#9654;&#65039;', linkedin:'&#128188;', twitter:'&#120143;', threads:'@'};
   function paintPForm(){
     if(!PJ){ $('pForm').innerHTML = ''; return; }
     var cap = $('pCap') ? $('pCap').value : PJ.caption; PJ.caption = cap;
     var chip = function(x){ return '<button class="'+(PJ.accs.indexOf(x.id) >= 0 ? 'on' : '')+'" data-pa="'+esc(x.id)+'">'+(PICON[x.platform] || '•')+' '+esc(x.name)+'</button>'; };
-    var acc = !PA ? '<div class="muted">Loading your Zernio accounts…</div>' : !PA.ok ? '<div class="nc">'+esc(PA.error)+'</div>' :
-      (PA.mine.length ? '<div class="accs">'+PA.mine.map(chip).join('')+'</div>' : '<div class="nc">'+esc(PA.client)+' isn’t connected in Zernio.</div>')+
+    var acc = !PA ? '<div class="muted">Loading your accounts…</div>' : !PA.ok ? '<div class="nc">'+esc(PA.error)+'</div>' :
+      (PA.mine.length ? '<div class="accs">'+PA.mine.map(chip).join('')+'</div>' : '<div class="nc">'+esc(PA.client)+' isn’t in your Business Manager key yet. Assign their Page to the system user, then Refresh on the Mac (Posting).</div>')+
       (PA.rest.length ? (PJ.more ? '<span class="pl">Other accounts</span><div class="accs">'+PA.rest.map(chip).join('')+'</div>' : '<button class="chip" style="margin-top:8px;width:100%" id="pMore">Link another account</button>') : '');
     $('pForm').innerHTML = '<div class="card"><h2>Post</h2><div class="shh"><b>'+esc(PJ.title)+'</b></div>'+
       '<span class="pl">Client</span><select class="jcl" id="pCli"><option value="">Me</option>'+(PA && PA.clients ? PA.clients.map(function(c){ return '<option value="'+c.id+'"'+(c.id === PJ.clientId ? ' selected' : '')+'>'+esc(c.name)+'</option>'; }).join('') : '')+'</select>'+
@@ -1066,6 +1068,7 @@
   }
   $('cPost').addEventListener('click', function(e){
     var pj = e.target.closest('[data-pj]'); if(pj){ openPost(pj.getAttribute('data-pj')); return; }
+    var prt = e.target.closest('[data-prt]'); if(prt){ if(!confirm('Post it now?')) return; prt.disabled = true; prt.textContent = 'Posting…'; call('postRetry', {id:prt.getAttribute('data-prt')}).then(function(r){ (r && r.ok ? flash : say)(r && r.ok ? 'On its way.' : esc((r && r.error) || 'Didn’t go through.'), r && r.ok); loadPost(); }).catch(why); return; }
     var pd = e.target.closest('[data-pdrv]'); if(pd){ pd.disabled = true; pd.textContent = 'Sending…'; call('postDrive', {job:pd.getAttribute('data-pdrv')}).then(function(r){ if(r && r.say) (r.ok ? flash : say)(esc(r.say), r.ok); loadPost(); }).catch(why); return; }
     if(!PJ) return;
     var a = e.target.closest('[data-pa]'); if(a){ var id = a.getAttribute('data-pa'), i = PJ.accs.indexOf(id); if(i >= 0) PJ.accs.splice(i, 1); else PJ.accs.push(id); paintPForm(); return; }
@@ -1078,7 +1081,7 @@
       e.target.disabled = true; e.target.textContent = 'Uploading from the Mac…';
       call('postSend', {job:PJ.job, clientId:PJ.clientId, accs:PJ.accs, caption:PJ.caption, when:PJ.when, date:PJ.date, time:PJ.time}).then(function(r){
         if(!r || !r.ok){ e.target.disabled = false; e.target.textContent = PJ.when === 'later' ? 'Schedule' : 'Post now'; flash((r && r.error) || 'Didn’t go through.'); return; }
-        flash(r.later ? 'Scheduled.' : 'Posted.'); PJ = null; paintPForm(); loadPost();
+        flash(r.later ? 'Scheduled.' : r.meta ? 'Uploaded. Meta finishes it in a minute or two.' : 'Posted.'); PJ = null; paintPForm(); loadPost();
       }).catch(why);
     }
   });

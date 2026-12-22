@@ -1231,6 +1231,7 @@ ipcMain.handle('ed:storageClear', async (e, o) => {
 });
 // checks posting end to end without posting: a 2 second clip goes up as a draft (drafts never publish), then it's deleted
 ipcMain.handle('zn:test', async (e, o) => {
+  if (o && (o.platforms || []).some((x) => isMeta(x.accountId))) return metaTest(o);
   const S = [], step = (t, ok, err) => { S.push({ t, ok: !!ok, err: ok ? '' : String(err || '') }); return !!ok; }, msg = (r) => (r.j && (r.j.error || r.j.message)) || r.status; let f = '', id = '';
   try {
     f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'op-zt-')), 'Operator test.mp4');
@@ -1247,6 +1248,17 @@ ipcMain.handle('zn:test', async (e, o) => {
   }
   return { ok: S.every((s) => s.ok), steps: S };
 });
+// Round 118: Meta's test: a 2 second clip; Facebook keeps it as a draft and deletes it, Instagram uploads it and never publishes
+async function metaTest(o) {
+  let f = '';
+  try {
+    f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'op-mt-')), 'Operator test.mp4');
+    const m = await edRun(['-nostdin', '-hide_banner', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=black:s=1080x1920:r=30', '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo', '-t', '4', '-c:v', 'h264_videotoolbox', '-b:v', '1M', '-pix_fmt', 'yuv420p', '-c:a', 'aac', f], 60000);
+    if (m.code !== 0) return { ok: false, steps: [{ t: 'Make a test clip', ok: false, err: String(m.err || '') }] };
+    return await metaInit().test({ file: f, accountIds: (o.platforms || []).filter((x) => isMeta(x.accountId)).map((x) => x.accountId) });
+  } catch (x) { return { ok: false, steps: [{ t: 'Posting', ok: false, err: String(x.message) }] }; }
+  finally { if (f) try { fs.rmSync(path.dirname(f), { recursive: true, force: true }); } catch (x) {} }
+}
 // ---------- Round 107: the footage library, cards, deleted edits ----------
 const FT_OUT = /^(Assets|Graphics|Finished|Ai editing|AI edits?( folder)?|Operator edits)$/i, FT_PROXY = /\/(SUB|THMBNL|AVF_INFO|MISC)\//;
 const ftRest = () => new Promise((r) => setImmediate(r));
@@ -1527,8 +1539,8 @@ function znPut(url, file, type) {
     st.pipe(rq);
   });
 }
-ipcMain.handle('zn:accounts', async () => { const r = await znReq('GET', '/v1/accounts'); return r.status === 200 ? { ok: true, accounts: (r.j && (r.j.accounts || r.j.data)) || [] } : { ok: false, status: r.status, error: (r.j && (r.j.error || r.j.message)) || 'Zernio error' }; });
-ipcMain.handle('zn:post', async (e, o) => {
+const znAccountsZ = (async () => { const r = await znReq('GET', '/v1/accounts'); return r.status === 200 ? { ok: true, accounts: (r.j && (r.j.accounts || r.j.data)) || [] } : { ok: false, status: r.status, error: (r.j && (r.j.error || r.j.message)) || 'Zernio error' }; });
+const znPostZ = (async (o) => {
   try {
     o = o || {};
     const media = [];
@@ -1550,8 +1562,67 @@ ipcMain.handle('zn:post', async (e, o) => {
     return { ok: true, id: post._id || post.id, status: post.status, platforms: post.platforms || [], results: r.j.platformResults || [] };
   } catch (x) { return { ok: false, error: String(x.message) }; }
 });
-ipcMain.handle('zn:get', async (e, id) => { const r = await znReq('GET', '/v1/posts/' + encodeURIComponent(id)); const post = r.j && (r.j.post || r.j.data || r.j); return r.status === 200 ? { ok: true, status: post.status, platforms: post.platforms || [] } : { ok: false, status: r.status }; });
-ipcMain.handle('zn:delete', async (e, id) => { const r = await znReq('DELETE', '/v1/posts/' + encodeURIComponent(id)); return { ok: r.status >= 200 && r.status < 300, status: r.status, error: r.j && (r.j.error || r.j.message) }; });
+const znGetZ = (async (id) => { const r = await znReq('GET', '/v1/posts/' + encodeURIComponent(id)); const post = r.j && (r.j.post || r.j.data || r.j); return r.status === 200 ? { ok: true, status: post.status, platforms: post.platforms || [] } : { ok: false, status: r.status }; });
+const znDeleteZ = (async (id) => { const r = await znReq('DELETE', '/v1/posts/' + encodeURIComponent(id)); return { ok: r.status >= 200 && r.status < 300, status: r.status, error: r.j && (r.j.error || r.j.message) }; });
+// ---------- Round 118: Facebook + Instagram go straight to Meta (Business Manager system user), Zernio only for the rest ----------
+let META = null, metaAwake = null;
+function metaInit() {
+  if (META) return META;
+  let mod; try { mod = require(path.join(RES, 'meta.js')); } catch (e) { mod = require('./helpers/meta.js'); }
+  META = mod.makeMeta({
+    dataDir: DATA_DIR,
+    log: (t) => { try { console.log(t); } catch (e) {} },
+    onChange: (v) => { try { win && !win.isDestroyed() && win.webContents.send('zn:changed', v); } catch (e) {} },
+    onProgress: (p) => { try { win && !win.isDestroyed() && win.webContents.send('zn:progress', p); } catch (e) {} },
+    notify: (title, body) => { try { const { Notification } = require('electron'); if (Notification.isSupported()) new Notification({ title, body, silent: false }).show(); } catch (e) {} },
+    keepAwake: (on) => { if (on && metaAwake == null) metaAwake = powerSaveBlocker.start('prevent-app-suspension'); if (!on && metaAwake != null) { try { powerSaveBlocker.stop(metaAwake); } catch (e) {} metaAwake = null; } }
+  });
+  setInterval(() => { META.tick().catch(() => {}); }, 30000);
+  setTimeout(() => { META.tick().catch(() => {}); }, 8000);
+  try { require('electron').powerMonitor.on('resume', () => setTimeout(() => { META.tick().catch(() => {}); }, 15000)); } catch (e) {}
+  return META;
+}
+app.whenReady().then(() => { try { metaInit(); } catch (e) { console.log('meta init ' + e.message); } });
+const isMeta = (id) => /^meta:/.test(String(id || ''));
+// the accounts: Meta's Pages + Instagram first, then Zernio's other platforms (Facebook / Instagram never through Zernio)
+ipcMain.handle('zn:accounts', async () => {
+  const M = metaInit(), hasZ = !!znKey(), [m, z] = await Promise.all([M.hasKey() ? M.accounts() : Promise.resolve({ ok: false, noKey: true }), hasZ ? znAccountsZ() : Promise.resolve({ ok: false, status: 401 })]);
+  const accs = [].concat(m.ok ? m.accounts.filter((a) => a.canPost) : [], z.ok ? (z.accounts || []).filter((a) => !/^(facebook|instagram)$/i.test(String(a.platform || ''))).map((a) => Object.assign({}, a, { provider: 'zernio' })) : []);
+  const meta = { key: M.hasKey(), ok: !!m.ok, who: m.who || '', error: m.ok ? '' : (m.noKey ? '' : m.error || ''), viewOnly: m.ok ? m.accounts.filter((a) => !a.canPost).map((a) => a.displayName) : [] };
+  if (!meta.key && !hasZ) return { ok: false, status: 401, error: 'no posting key', meta };
+  if (!m.ok && !z.ok) return { ok: false, status: m.noKey ? 401 : 0, error: meta.error || z.error || 'Couldn’t reach Meta', meta };
+  return { ok: true, accounts: accs, meta, zernio: hasZ ? { ok: !!z.ok, error: z.ok ? '' : z.error || '' } : null };
+});
+ipcMain.handle('zn:post', async (e, o) => {
+  try {
+    o = o || {};
+    const P = o.platforms || [], mp = P.filter((x) => isMeta(x.accountId)), zp = P.filter((x) => !isMeta(x.accountId));
+    let at = null;
+    if (!o.publishNow && o.scheduledFor) { at = Date.parse(o.scheduledFor); if (!isFinite(at)) return { ok: false, error: 'Pick a day and time' }; }
+    let m = null, z = null;
+    if (mp.length) { m = await metaInit().post({ file: o.file, caption: o.content, title: o.title, accountIds: mp.map((x) => x.accountId), at }); if (!m.ok) return { ok: false, error: m.error }; }
+    if (zp.length) { z = await znPostZ(Object.assign({}, o, { platforms: zp })); if (!z.ok) return m ? Object.assign({}, m, { warn: 'Zernio: ' + z.error }) : z; }
+    if (m && z) return { ok: true, id: m.id + '|' + z.id, status: m.status, platforms: m.platforms.concat(z.platforms || []), mac: m.mac || [] };
+    return m || z;
+  } catch (x) { return { ok: false, error: String(x.message) }; }
+});
+const stJoin = (a, b) => (a === b ? a : /fail/.test(a + b) ? (/publish/.test(a + b) ? 'partial' : 'failed') : /missed/.test(a + b) ? 'missed' : /publish/.test(a) && /publish/.test(b) ? 'published' : 'scheduled');
+ipcMain.handle('zn:get', async (e, id) => {
+  id = String(id || ''); if (!/^mt_/.test(id)) return znGetZ(id);
+  const [mid, zid] = id.split('|'), m = await metaInit().get(mid); if (!zid) return m;
+  const z = await znGetZ(zid); if (!m.ok || !z.ok) return m.ok ? m : z;
+  return { ok: true, status: stJoin(m.status, String(z.status || '')), platforms: m.platforms.concat(z.platforms || []) };
+});
+ipcMain.handle('zn:delete', async (e, id) => {
+  id = String(id || ''); if (!/^mt_/.test(id)) return znDeleteZ(id);
+  const [mid, zid] = id.split('|'), m = await metaInit().cancel(mid), z = zid ? await znDeleteZ(zid) : { ok: true };
+  return { ok: m.ok && z.ok, error: m.error || z.error };
+});
+ipcMain.handle('mt:key', async (e, t) => metaInit().setToken(t));
+ipcMain.handle('mt:forget', () => metaInit().forget());
+ipcMain.handle('mt:accounts', (e, force) => metaInit().accounts(!!force));
+ipcMain.handle('mt:retry', (e, id, at) => metaInit().retry(String(id || '').split('|')[0], at || null));
+ipcMain.handle('mt:due', () => metaInit().macDue());
 ipcMain.handle('ed:status', () => ({ ready: edReady() }));
 ipcMain.handle('ed:get', () => edGet());
 ipcMain.handle('ed:pickFolder', async () => {
