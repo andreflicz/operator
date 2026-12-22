@@ -1146,6 +1146,61 @@ ipcMain.handle('cl:finish', (e, o) => {
     return { ok: true, path: path.join(to, n + ext) };
   } catch (x) { return { ok: false, error: String(x.message) }; }
 });
+// ---------- Round 115: clients who post their own videos get them in Google Drive (Drive for desktop syncs the folder) ----------
+const CLOUD = path.join(HOME, 'Library', 'CloudStorage');
+function drvRoots() { try { return fs.readdirSync(CLOUD).filter((d) => /^GoogleDrive-/.test(d)).map((d) => path.join(CLOUD, d)); } catch (x) { return []; } }
+function drvSafe(p) { const f = path.resolve(String(p || '')); return drvRoots().some((r) => f === r || f.startsWith(r + path.sep)) && !/\/\.[^/]/.test(f.slice(CLOUD.length)) ? f : null; }
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+// his habit: two-month folders ("Nov-Dec", "Dec-Jan"). Use the one that starts with this month, else one that has it, else make "<this>-<next>"
+function drvMonth(dir, d) {
+  const m = MON[d.getMonth()], n = MON[(d.getMonth() + 1) % 12]; let L = []; try { L = fs.readdirSync(dir).filter((x) => { try { return fs.statSync(path.join(dir, x)).isDirectory(); } catch (y) { return false; } }); } catch (x) {}
+  const re = (k) => new RegExp('(^|[^a-z])' + k.toLowerCase(), 'i');
+  return L.find((x) => re(m).test(x.split(/[-–\s]/)[0])) || L.find((x) => re(m).test(x)) || (m + '-' + n);
+}
+ipcMain.handle('cl:driveFind', (e, o) => {
+  const roots = drvRoots(); if (!roots.length) return { ok: false, error: 'Google Drive for desktop isn’t on this Mac' };
+  const words = String(o && o.client || '').toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !/^(the|and|llc|inc|corp|co)$/.test(w));
+  const hits = [];
+  for (const r of roots) {
+    const my = path.join(r, 'My Drive'); let L = []; try { L = fs.readdirSync(my); } catch (x) { continue; }
+    for (const d of L) {
+      const f = path.join(my, d); let st; try { st = fs.statSync(f); } catch (x) { continue; } if (!st.isDirectory()) continue;
+      const lo = d.toLowerCase(), sc = words.filter((w) => lo.includes(w)).length; if (!sc) continue;
+      let sub = ''; try { sub = fs.readdirSync(f).find((x) => /^videos?$/i.test(x)) || ''; } catch (x) {}
+      hits.push({ path: sub ? path.join(f, sub) : f, score: sc * 2 + (sub ? 1 : 0) + (/files/i.test(d) ? 1 : 0) });
+    }
+  }
+  hits.sort((a, b) => b.score - a.score);
+  return { ok: true, best: hits[0] ? hits[0].path : '', root: path.join(roots[0], 'My Drive'), all: hits.slice(0, 6).map((h) => h.path) };
+});
+ipcMain.handle('cl:driveSend', (e, o) => {
+  const f = edSafe(o && o.file), dir = drvSafe(o && o.dir);
+  if (!f || !fs.existsSync(f)) return { ok: false, error: 'the video isn’t there' };
+  if (!dir || !fs.existsSync(dir)) return { ok: false, error: 'that Google Drive folder isn’t there' };
+  try {
+    const to = path.join(dir, drvMonth(dir, new Date())), ext = path.extname(f), b = edClean(o.name, 70).replace(/^[. ]+/, '').trim() || 'Video'; fs.mkdirSync(to, { recursive: true });
+    let n = b, k = 1, out = '';
+    while (fs.existsSync(path.join(to, n + ext))) { if (fs.statSync(path.join(to, n + ext)).size === fs.statSync(f).size) { out = path.join(to, n + ext); break; } n = b + ' ' + (++k); }
+    if (!out) { out = path.join(to, n + ext); const t = path.join(to, '.' + n + '.part'); try { fs.copyFileSync(f, t); fs.renameSync(t, out); } catch (x) { try { fs.rmSync(t, { force: true }); } catch (y) {} throw x; } }
+    const cap = String(o.caption || '').trim(); if (cap) fs.writeFileSync(path.join(to, n + ' caption.txt'), cap + '\n', 'utf8');
+    return { ok: true, path: out, folder: to };
+  } catch (x) { return { ok: false, error: String(x.message) }; }
+});
+// the Drive link of a synced file or folder (Drive for desktop puts its id on the file once it has uploaded it)
+ipcMain.handle('cl:driveLink', (e, o) => {
+  const f = drvSafe(o && o.path); if (!f || !fs.existsSync(f)) return { ok: false, error: 'not in Google Drive' };
+  try {
+    const id = execFileSync('/usr/bin/xattr', ['-p', 'com.google.drivefs.item-id#S', f], { timeout: 4000 }).toString().trim();
+    if (!/^[\w-]{10,}$/.test(id)) return { ok: false, error: 'not uploaded yet' };
+    return { ok: true, id, url: fs.statSync(f).isDirectory() ? 'https://drive.google.com/drive/folders/' + id : 'https://drive.google.com/file/d/' + id + '/view' };
+  } catch (x) { return { ok: false, error: 'not uploaded yet' }; }
+});
+ipcMain.handle('cl:pickDrive', async (e, o) => {
+  const roots = drvRoots(), def = drvSafe(o && o.start) || (roots[0] ? path.join(roots[0], 'My Drive') : HOME);
+  const r = await dialog.showOpenDialog(win, { title: 'Their Google Drive folder', defaultPath: def, properties: ['openDirectory', 'createDirectory'] });
+  if (r.canceled || !r.filePaths[0]) return null; const p = r.filePaths[0];
+  return drvSafe(p) ? { path: p } : { error: 'Pick a folder inside Google Drive' };
+});
 // find a folder or file by its name (Spotlight; drives it doesn't cover are looked through a few folders deep), or check a path
 ipcMain.handle('cl:find', async (e, o) => {
   const one = (p) => { try { const s = fs.statSync(p); return { path: p, dir: s.isDirectory(), size: s.size }; } catch (x) { return null; } }, bad = (p) => !edSafe(p) || /\/(Library|Ai editing|node_modules)(\/|$)|\.app(\/|$)/.test(p);

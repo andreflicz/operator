@@ -37,6 +37,25 @@ fn = (function(base){ return function(){ const r = base.apply(this, arguments); 
 - Op's tools: push to `OP_TOOLS`, handle in an `opRunTool` wrapper. Phone calls: wrap `r72PhoneCall(name, args)`.
 - Frames: since R83 `requestAnimationFrame` is one scheduler (idle = 1 fps, asleep = waits); keep cancel working.
 
+## On Andre's Mac (where rounds are built now)
+This repo is a Claude Code project: open Claude Code in `~/Documents/operator-repo` and type `/round` to build a round
+from his App updates notes (the skill is in `.claude/skills/round/`). No Node/npm here, so:
+- His notes: `cd app && python3 scripts/updates.py` (notes newer than the last round's commit; `--all`, `--since
+  2026-12-20T22:48`, `--json`). It reads the installed app's storage read-only.
+- Tests: `T=new bash scripts/mac-test/rt.sh dist/command-center-2.html r114 r113` (the installed Operator.app runs as Node,
+  `scripts/mac-test/index.js` stands in for Playwright and drives Chrome). Regressions:
+  `bash scripts/mac-test/compare.sh HEAD r113 r112 …` (prints NEWFAIL / NEWSTOP only). `SOFT=1` logs a missing step and
+  carries on. Never run tests while `mac-build.py` runs (load makes them time out).
+- Mac build: `python3 scripts/mac-build.py ~/Downloads/Operator-<last>-arm64.zip <scratch folder>`, then copy the new zip to
+  `~/Downloads`. He installs with `bash ~/Downloads/install-operator.sh ~/Downloads/Operator-X.Y.Z-arm64.zip`.
+- Video editor engine: `app/mac/engine` (opfx; README.md = the editor's manual, RULES.md = his editing rules). Test it with
+  the app's Python: `~/Library/Application Support/Operator/Editor/py/bin/python`, `OP_FOOTAGE` and `OP_FX_CACHE` set
+  (never run it with the repo as the working folder: it makes a `_cache` there). Real edit sessions:
+  `~/.claude/projects/-Volumes-T9/*.jsonl`; their memory: `~/.claude/projects/-Volumes-T9/memory`.
+- Push: git here has no GitHub sign-in yet, so `git push` fails; commit anyway and tell him (he runs `gh auth login`).
+- The "No Mac here" notes below are from the cloud container days: here you CAN check real Mac things (the installed app,
+  his files, his drives), but never change his own folders or footage.
+
 ## A round, step by step
 1. `cd app`, create `src/js/32zXX-rNN.js` (+ add to manifest.json), CSS block at the end of styles.css.
 2. `python3 scripts/build.py`

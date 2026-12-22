@@ -80,3 +80,4 @@ r109Tool = (function(base){ return async function(q){
   return {text:r.text.replace(/\.\s*Now reply.*$/, '.')+(next ? ' If his message asked for more than one version, make the next one now: render it into OP_OUT="'+next+'", check it, and deliver it too. Otherwise reply to him in the short style and stop.' : ' Now reply to him in the short style and stop.')};
 }; })(r109Tool);
 window.r109Tool = r109Tool;   // main.js calls it from outside the page's closure (Round 110 lesson)
+

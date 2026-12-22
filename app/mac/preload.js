@@ -95,6 +95,7 @@ contextBridge.exposeInMainWorld('operatorApp', {
   stGet: (o) => ipcRenderer.invoke('st:get', o),
   stMine: () => ipcRenderer.invoke('st:mine'),
   clFinish: (o) => ipcRenderer.invoke('cl:finish', o),
+  clDriveFind: (o) => ipcRenderer.invoke('cl:driveFind', o), clDriveSend: (o) => ipcRenderer.invoke('cl:driveSend', o), clDriveLink: (o) => ipcRenderer.invoke('cl:driveLink', o), clPickDrive: (o) => ipcRenderer.invoke('cl:pickDrive', o),
   clFind: (o) => ipcRenderer.invoke('cl:find', o),
   edStorage: (o) => ipcRenderer.invoke('ed:storage', o),
   ftDirs: (o) => ipcRenderer.invoke('ft:dirs', o),

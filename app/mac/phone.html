@@ -946,7 +946,7 @@
   function loadPost(){ return call('postList').then(paintPost).catch(why); }
   function paintPost(d){
     if(!d) return;
-    $('pBody').innerHTML = '<div class="card"><h2>Ready to post</h2>'+(d.ready.length ? d.ready.map(function(j){ return '<div class="ejobc"><b>'+esc(j.title)+'</b><span>'+esc(j.client)+(j.v ? ' · '+j.v.dur+' sec' : '')+'</span><button class="chip" style="margin-top:10px;width:100%" data-pj="'+j.id+'">Post</button></div>'; }).join('') : '<div class="muted">Approved edits show up here.</div>')+'</div>'+
+    $('pBody').innerHTML = '<div class="card"><h2>Ready to post</h2>'+(d.ready.length ? d.ready.map(function(j){ return '<div class="ejobc"><b>'+esc(j.title)+'</b><span>'+esc(j.client)+(j.v ? ' · '+j.v.dur+' sec' : '')+'</span>'+(j.drive ? '<button class="chip" style="margin-top:10px;width:100%" data-pdrv="'+j.id+'">'+(j.sent ? 'Sent to Drive &#10003;' : '&#9729;&#65039; Send to Drive')+'</button>' : '<button class="chip" style="margin-top:10px;width:100%" data-pj="'+j.id+'">Post</button>')+'</div>'; }).join('') : '<div class="muted">Approved edits show up here.</div>')+'</div>'+
       (d.posts.length ? '<div class="card"><h2>Posts</h2>'+d.posts.map(function(p){ return '<div class="item"><b>'+esc(p.title)+'<br><small style="color:var(--dim)">'+esc(p.client || '')+' · '+esc(p.date)+' '+esc(p.time || '')+'</small></b><span class="pst '+(p.status === 'Posted' ? 'ok' : p.status === 'Failed' ? 'bad' : '')+'">'+esc(p.status)+'</span></div>'; }).join('')+'</div>' : '');
     PJ = null; PJ_LIST = d.ready;
   }
@@ -975,6 +975,7 @@
   }
   $('cPost').addEventListener('click', function(e){
     var pj = e.target.closest('[data-pj]'); if(pj){ openPost(pj.getAttribute('data-pj')); return; }
+    var pd = e.target.closest('[data-pdrv]'); if(pd){ pd.disabled = true; pd.textContent = 'Sending…'; call('postDrive', {job:pd.getAttribute('data-pdrv')}).then(function(r){ if(r && r.say) (r.ok ? flash : say)(esc(r.say), r.ok); loadPost(); }).catch(why); return; }
     if(!PJ) return;
     var a = e.target.closest('[data-pa]'); if(a){ var id = a.getAttribute('data-pa'), i = PJ.accs.indexOf(id); if(i >= 0) PJ.accs.splice(i, 1); else PJ.accs.push(id); paintPForm(); return; }
     var w = e.target.closest('[data-pw]'); if(w){ PJ.when = w.getAttribute('data-pw'); if(PJ.when === 'later' && !PJ.date){ var t = new Date(Date.now() + 864e5); PJ.date = t.toISOString().slice(0, 10); } paintPForm(); return; }
