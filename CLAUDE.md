@@ -52,7 +52,7 @@ from his App updates notes (the skill is in `.claude/skills/round/`). No Node/np
   the app's Python: `~/Library/Application Support/Operator/Editor/py/bin/python`, `OP_FOOTAGE` and `OP_FX_CACHE` set
   (never run it with the repo as the working folder: it makes a `_cache` there). Real edit sessions:
   `~/.claude/projects/-Volumes-T9/*.jsonl`; their memory: `~/.claude/projects/-Volumes-T9/memory`.
-- Push: git here has no GitHub sign-in yet, so `git push` fails; commit anyway and tell him (he runs `gh auth login`).
+- Push: gh (in ~/.local/bin) is signed in as andreflicz and git uses it, so `git -c push.negotiate=true push origin main` works.
 - The "No Mac here" notes below are from the cloud container days: here you CAN check real Mac things (the installed app,
   his files, his drives), but never change his own folders or footage.
 
