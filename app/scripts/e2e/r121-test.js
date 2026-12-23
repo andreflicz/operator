@@ -101,7 +101,7 @@ const FILE = path.join(OUT, 'r121.html'); instrument(process.argv[2] || 'dist/co
   const c2 = await ev(`return {rows:[...document.querySelectorAll('.r120-ql .r94-q .r94-qw > b')].map(b => b.textContent), tabs:[...document.querySelectorAll('.r107-th [data-action="r107T"]')].map(b => b.textContent.trim()), head:document.querySelector('.r120-qh > span').textContent}`);
   await shot('client');
   await ev(`ui.r121Cli = ''; renderView(); return 1`);
-  check('Studio: a client picker in the tab row; picking one leaves only that client’s videos (tabs and Queue)', c1.sel && c1.opts[0]==='All clients' && c1.rows.indexOf('Queued c0') >= 0 && c2.rows.join()==='Queued c1' && !c2.tabs.some(t => /Why I am on site|Kitchen money/.test(t)) && /^1 video$/.test(c2.head), {c1, c2});
+  check('Studio: a client picker in the tab row; picking one leaves only that client’s videos (tabs and Queue)', c1.sel && c1.opts[0]==='All clients' && c1.rows.indexOf('Queued c0') >= 0 && c2.rows.join()==='Queued c1' && !c2.tabs.some(t => /Why I am on site|Kitchen money/.test(t)) && /^1 video( · done around .+)?$/.test(c2.head), {c1, c2});
 
   // 6) ad sets + Make's shoot docs by client
   await ev(`const g = {ov:{}, videos:[{id:'vAd', title:'Ad', type:'ad', len:'30s', script:[], shots:[], notes:'Hooks: Hooks in order: 1. Homeowner call-out · 2. On site every day · 3. Last contractor · 4. No surprises · 5. The question\\nOffer: Free 3D design. On screen: "FREE 3D design"\\nPrice lock. On screen: "Your quote is your price."\\nFree upgrade. On screen: "FREE heated floor"\\nCTA: CTA 1 · CTA 2 · CTA 3'}], broll:[], interview:[], reminders:[], ideas:[]};

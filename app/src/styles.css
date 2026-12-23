@@ -13854,3 +13854,8 @@ button.r105-mu{ border:0; padding:6px 12px; color:var(--text); font-family:var(-
 .r121-ib:hover{ background:rgba(var(--ink), .07); }
 .r121-ib svg{ width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linejoin:round; }
 .r121-ib:first-of-type svg path[d^="M8"]{ fill:currentColor; stroke:none; }
+
+/* ===== ROUND 122 ===== */
+.r122-eta{ font-style:normal; color:var(--text-muted); font-weight:500; }
+.r121-qr.r122-room{ flex-wrap:wrap; }
+.r121-qr.r122-room em{ color:#F87171; }

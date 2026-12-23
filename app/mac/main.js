@@ -678,7 +678,10 @@ ipcMain.handle('dump:start', async (e, o) => {
   dumpBusy = true; dumpStop = false; let i = 0, bytes = 0, copied = 0, skipped = 0, last = 0, part = '';
   try {
     const F = []; for (const f of (o.files || []).slice(0, 5000)) { const p = edSafe(f.path); if (!p || !DUMP_RE.test(p)) continue; const s = fs.statSync(p); F.push({ p, size: s.size, at: s.atime, mt: s.mtime, sub: clean(f.sub) }); }
-    const total = F.reduce((a, f) => a + f.size, 0), st = fs.statfsSync(dest); if (st.bavail * st.bsize < total + 1e9) return { ok: false, error: 'Not enough room there: this needs ' + Math.ceil(total / 1e9) + ' GB.' };
+    const total = F.reduce((a, f) => a + f.size, 0), st = fs.statfsSync(dest), free = st.bavail * st.bsize;
+    // (R122) only what isn't already there counts, and the answer says how much room there is
+    const need = F.reduce((a, f) => { try { const t = path.join(dir, f.sub, path.basename(f.p)); if (fs.existsSync(t) && fs.statSync(t).size === f.size) return a; } catch (x) {} return a + f.size; }, 0);
+    if (free < need + 1e9) return { ok: false, room: true, need, free, error: 'Not enough room there: this needs ' + Math.ceil(need / 1e9) + ' GB and ' + Math.floor(free / 1e9) + ' GB is free.' };
     const say = (name, force) => { if (!force && Date.now() - last < 300) return; last = Date.now(); try { win && win.webContents.send('dump:progress', { i, n: F.length, bytes, total, name }); } catch (x) {} };
     for (const f of F) {
       i++; const d = path.join(dir, f.sub), ext = path.extname(f.p), nm = path.basename(f.p, ext); fs.mkdirSync(d, { recursive: true }); let to = path.join(d, nm + ext), k = 1, there = false;
