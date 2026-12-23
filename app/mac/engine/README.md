@@ -95,7 +95,7 @@ if __name__ == '__main__':               # everything else goes under here (opfx
   · `punch` (quick zoom in) · `zoomout`. Whips/zoomout get a whoosh automatically.
 - `cam=(zoom, cx, cy)` fixed framing (cx, cy = the point kept in the centre, 0–1) · `keys=[(frame, zoom, cx, cy), …]`
   eased moves (frames relative to the shot) · `push=.012` slow drift in (0 = none; never more than .02) · `still=1` no
-  stamp shake · `stab=1` steady a handheld B-roll clip (light, never warps) · `speed=.5` slow-mo (59.94 footage) ·
+  stamp shake · `stab=1` steady a handheld B-roll clip (light) · `stab=2` strong (walking / handheld; look at it after) · `speed=.5` slow-mo (59.94 footage) ·
   `scene=fn(img, f, x)` draw on the clip before the camera (a blur box over a licence plate) · `over=fn(out, f, x)` after.
 - A picture file (png/jpg/heic) works as a shot too: `(s[3], '/path/photo.jpg', 0, dict(keys=[(0, 1, .5, .5), (40, 1.08, .5, .5)]))`.
 - `E.shots(vis, jump=1.13)`: a jump cut inside one talking take alternates normal / 1.13 framing. `jump=1` = no change.
@@ -126,6 +126,8 @@ if __name__ == '__main__':               # everything else goes under here (opfx
   Start the song where it hits (look at its loudness with `opfx islands`), not at 0 when the intro is quiet.
 
 ## Finding footage
+- `opfx best CLIP [len]`: the 3 steadiest sharp stretches of a clip with what to do (as is, stab=1, stab=2, slow-mo).
+  Use the best 1–3 s of a shot, not the whole clip.
 - `"$OP_ED" footage '{}'` lists every clip of this client (all shoots, B-roll folders, older shoots) with what Op logged
   about it. The log is a map: look at the frames yourself before using a shot.
 - `"$OP_ED" assets '{}'`: the client's logo, fonts, colours, LUT, finished videos to match.

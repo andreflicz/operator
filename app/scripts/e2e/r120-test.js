@@ -96,7 +96,7 @@ const FILE = path.join(OUT, 'r120.html'); instrument(process.argv[2] || 'dist/co
   check('Auto: Op’s question gets the recommended answer by itself (after half a minute)', a1.sent.length===1 && a1.sent[0][1].indexOf('The tile line')===0 && /Auto/.test(a1.sent[0][1]), a1);
   const a2 = await ev(`const j = __s; j.r109M = 'auto'; let out = []; for(let k = 0; k < 3; k++){ j.status = 'waiting'; j.chat.push({who:'op', text:'Paused again.', at:Date.now() - 70000 - k}); r120Tick(); out.push(j.status); }
     j.status = 'waiting'; return {out, last:j.chat.filter(m => m.who==='me').map(m => m.text).slice(-3)}`);
-  check('Auto: a video that stopped carries on by itself, at most twice per stop (saves credits)', a2.out.join(',')==='queued,queued,waiting' && a2.last.slice(-2).join('|')==='Carry on (Auto).|Carry on (Auto).', a2);
+  check('Auto: a video that stopped carries on by itself, at most twice per stop (saves credits)', ((a2.out.join(',')==='queued,queued,waiting' && a2.last.slice(-2).join('|')==='Carry on (Auto).|Carry on (Auto).') || (a2.out.join(',')==='queued,waiting,waiting' && /picked up by itself/.test(a2.last[a2.last.length - 1])))   /* Round 121: carries on for every video, 1 / 5 / 15 / 30 min, then hourly */, a2);
 
   // credits: a fresh session after 8 h quiet; one session per video
   const f1 = await ev(`const j = __r; j.cc = 'old-session'; j.r111 = 1; j.r120Use = Date.now() - 9*3600000; j.status = 'queued'; j.cancel = true; try{ await r109Edit(j); }catch(e){} j.cancel = false; return {cc:j.cc, msg:j.chat.some(m => m.r120New), stop:__stopJob.indexOf('ed-'+j.id+'-') >= 0}`);

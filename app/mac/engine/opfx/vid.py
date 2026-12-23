@@ -61,7 +61,7 @@ class Edit:
         """vis: [(frame, 'T' | clip | picture, in_s, opts)] -> shots. 'T' = the talking cut under it (split at its audio cuts;
         a jump cut inside one take alternates zoom 1 / jump unless opts has keys or jump=1).
         opts: tr (cut|dis|wipe|L|R|U|punch|zoomout), cam (zoom, cx, cy), keys [(frame, zoom, cx, cy)], push (0–.04),
-        stab (1 = steady it), speed (.4–1 slow-mo), g (gamma), still (1 = never shake), scene / over (fn(img, f, x))"""
+        stab (1 = light, 2 = strong for walking / handheld), speed (.4–1 slow-mo), g (gamma), still (1 = never shake), scene / over (fn(img, f, x))"""
         out = []
         for k, (f0, what, tin, o) in enumerate(vis):
             f1 = vis[k+1][0] if k+1 < len(vis) else s.T
@@ -69,7 +69,7 @@ class Edit:
             if what != 'T':
                 if os.path.splitext(what)[1].lower() in ('.png', '.jpg', '.jpeg', '.heic', '.webp'):
                     out.append(dict(o, n=f1-f0, src=(what, 0), broll=1, pic=1, gen=(lambda n, p=what: picture(p, 1440, 2560, n)))); continue
-                out.append(dict(o, n=f1-f0, src=(what, tin), broll=1, gen=(lambda n, c=what, t=tin, o=o: (lambda q: stab(list(q)) if o.get('stab') else q)(read(c, t, n, 1440, 2560, o.get('g', 1.17), o.get('speed', 1)))))); continue
+                out.append(dict(o, n=f1-f0, src=(what, tin), broll=1, gen=(lambda n, c=what, t=tin, o=o: (lambda q: stab(list(q), **({'rad': 40, 'z': 1.16} if o.get('stab') == 2 else {})) if o.get('stab') else q)(read(c, t, n, 1440, 2560, o.get('g', 1.17), o.get('speed', 1)))))); continue
             f = f0; j = 0
             while f < f1:
                 i, clip, t = s.src(f); k_ = i

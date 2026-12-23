@@ -81,7 +81,7 @@ const FILE = path.join(OUT, 'r116.html'); instrument(process.argv[2] || 'dist/co
   await shot('footage');
   check('Footage: a plugged-in card shows its days, whose they are (from the shoot), Bring in / Bring in all', f1.days===2 && f1.all && f1.rows===2 && f1.cid===await ev('return __cid') && f1.doc, f1);
   const f2 = await ev(`await ACTIONS.r116Bring(null, null, encodeURIComponent('/Volumes/CARD')+'|0'); await new Promise(r => setTimeout(r, 600)); const d = __dump[0]; return d ? {dest:d.dest, folder:d.folder, n:d.files.length} : null`);
-  check('One click copies that day into the client’s folder (their Dec 16)', f2 && f2.dest==='/Volumes/T9/Content/Batusha' && f2.folder==='Dec 16' && f2.n===2, f2);
+  check('One click copies that day into the client’s folder (their Dec 16)', f2 && f2.dest==='/Volumes/T9/Content/Batusha' && /^Dec 16(\/Card A)?$/.test(f2.folder)   /* Round 121: Client → Date → Card */ && f2.n===2, f2);
 
   // phone page: Edit → Videos
   const ctx = await b.newContext({viewport:{width:390, height:844}, deviceScaleFactor:2}); const p = await ctx.newPage(); const perr = []; p.on('pageerror', (e) => perr.push(e.message));

@@ -160,6 +160,23 @@ def steady(clip, start=0, dur=None, fps=8):
         if b > a: out.append(dict(t=round(start+s, 1), shake=round(float(J[a:b].mean()), 1), pan=round(float(V[a:b].mean()*fps), 0), sharp=round(float(np.mean(sh[a:b])), 0)))
     return out
 
+def best(clip, length=2.0, start=0, dur=None):
+    "the steadiest sharp stretches of a clip: [(in, out, shake, sharp, note)], best first (from steady())"
+    R = steady(clip, start, dur)
+    if not R: return []
+    q = eng.probe(clip); fps = q.get('fps') or 0; fps = float(__import__('fractions').Fraction(fps)) if isinstance(fps, str) else float(fps or 0)
+    med = float(np.median([r['sharp'] for r in R])) or 1; n = max(1, int(round(length))); out = []
+    for i in range(0, max(1, len(R)-n+1)):
+        W = R[i:i+n]; sh = float(np.mean([w['shake'] for w in W])); sp_ = float(np.mean([w['sharp'] for w in W])); pan = float(np.mean([w['pan'] for w in W]))
+        score = sh + (0 if sp_ >= .8*med else 2.5) + (.5 if pan > 40 else 0)
+        out.append((score, W[0]['t'], W[0]['t']+n, round(sh, 1), round(sp_), pan))
+    out.sort(); pick = []
+    for x in out:
+        if all(x[2] <= p[1] or x[1] >= p[2] for p in pick): pick.append(x)
+        if len(pick) == 3: break
+    slow = fps >= 47
+    return [dict(t_in=p[1], t_out=p[2], shake=p[3], sharp=p[4], note=('steady' if p[3] < 2 else 'stab=1' if p[3] < 4 else 'stab=2, then look') + (', sharp' if p[4] >= .8*med else ', soft') + (', can slow to speed=.5' if slow else '')) for p in pick]
+
 # ---------- the voice cleaner (Apple's voice isolation, like Premiere's "Voice" setting): removes room echo
 def vox_paths(clip):
     k = eng.key(clip); return dict(raw=_c('vox', k+'.raw.wav'), iso=_c('vox', k+'.iso.wav'), mix=_c('vox', k+'.mix.wav'), cue=_c('vox', k+'.cue.wav'))

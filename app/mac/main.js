@@ -1260,12 +1260,12 @@ async function metaTest(o) {
   finally { if (f) try { fs.rmSync(path.dirname(f), { recursive: true, force: true }); } catch (x) {} }
 }
 // ---------- Round 107: the footage library, cards, deleted edits ----------
-const FT_OUT = /^(Assets|Graphics|Finished|Ai editing|AI edits?( folder)?|Operator edits)$/i, FT_PROXY = /\/(SUB|THMBNL|AVF_INFO|MISC)\//;
+const FT_OUT = /^(Assets|Graphics|Finished|Ai editing|AI edits?( folder)?|Operator edits|All B-roll)$/i, FT_PROXY = /\/(SUB|THMBNL|AVF_INFO|MISC)\//;
 const ftRest = () => new Promise((r) => setImmediate(r));
 // every video under a folder, without freezing the app on a slow drive
 async function ftWalk(root, max, re) {
   const out = [], walk = async (d, n) => { if (n > 6 || out.length >= max) return; let L = []; try { L = await fs.promises.readdir(d, { withFileTypes: true }); } catch (x) { return; }
-    for (const x of L) { if (x.name.startsWith('.') || out.length >= max) continue; const f = path.join(d, x.name); if (x.isDirectory()) { if (!FT_OUT.test(x.name)) await walk(f, n + 1); } else if ((re || ED_VIDS).test(x.name)) out.push(f); } };
+    for (const x of L) { if (x.name.startsWith('.') || x.isSymbolicLink() || out.length >= max) continue; const f = path.join(d, x.name); if (x.isDirectory()) { if (!FT_OUT.test(x.name)) await walk(f, n + 1); } else if ((re || ED_VIDS).test(x.name)) out.push(f); } };
   await walk(root, 0); return out;
 }
 async function ftFacts(L) {
@@ -1311,6 +1311,34 @@ ipcMain.handle('ft:sort', (e, o) => {
   const d = edSafe(o && o.dir), root = edSafe(o && o.root), moved = []; if (!d || !root || !d.startsWith(root + path.sep) || !fs.existsSync(d)) return { ok: false, moved };
   const to = path.join(d, 'B-roll'); (o.files || []).forEach((f) => { f = edSafe(f); if (!f || !f.startsWith(d + path.sep) || f.startsWith(to + path.sep) || !ED_VIDS.test(f)) return; try { fs.mkdirSync(to, { recursive: true }); const b = path.basename(f), t = path.join(to, b); if (fs.existsSync(t)) return; fs.renameSync(f, t); moved.push([f, t]); const s = path.basename(b, path.extname(b)) + 'M01.XML', a = path.join(path.dirname(f), s); if (fs.existsSync(a) && !fs.existsSync(path.join(to, s))) fs.renameSync(a, path.join(to, s)); } catch (x) {} });
   return { ok: true, moved };
+});
+// ---------- Round 121: a copy, checked (files and size on the card vs in the folder); the client's B-roll, all in one place ----------
+ipcMain.handle('dump:verify', async (e, o) => {
+  const d = edSafe(o && o.dir), src = { n: 0, bytes: 0 }, dst = { n: 0, bytes: 0 }, missing = [];
+  for (const f of (o && o.files || []).slice(0, 5000)) {
+    const p = edSafe(f.path); let s = null; try { s = p && fs.statSync(p); } catch (x) {}
+    const size = s ? s.size : Number(f.size || 0); src.n++; src.bytes += size;
+    const ext = path.extname(f.path || ''), nm = path.basename(f.path || '', ext); let got = 0;
+    if (d) for (let k = 1; k < 6; k++) { const t = path.join(d, k === 1 ? nm + ext : nm + ' (' + k + ')' + ext); try { const z = fs.statSync(t).size; if (z === size) { got = z; break; } } catch (x) { if (k > 1) break; } }
+    if (got) { dst.n++; dst.bytes += got; } else missing.push(path.basename(f.path || ''));
+    await ftRest();
+  }
+  return { ok: !!d, src, dst, missing: missing.slice(0, 50), complete: src.n > 0 && src.n === dst.n && src.bytes === dst.bytes };
+});
+ipcMain.handle('dump:has', (e, o) => { let n = 0; for (const f of (o && o.paths || []).slice(0, 50)) { const p = edSafe(f); try { if (p && fs.existsSync(p)) n++; } catch (x) {} } return n; });
+ipcMain.handle('ed:readText', (e, o) => { const f = edSafe(o && o.file); if (!f || !/\.(srt|json|md|txt)$/i.test(f)) return null; try { if (fs.statSync(f).size > 3e6) return null; return fs.readFileSync(f, 'utf8'); } catch (x) { return null; } });
+const FT_TOPICS = [['Van and logo', /\b(van|truck|logo|sign|hoodie|shirt|branded)\b/i], ['Kitchens', /kitchen|cabinet|counter ?top|stove|range hood|fridge|backsplash|island/i], ['Bathrooms', /bath|shower|tub|toilet|vanity|niche/i], ['Basements', /basement/i], ['Outside', /exterior|outside|roof|siding|front of the house|street|driveway|yard|porch|facade/i], ['Crew at work', /worker|crew|\bguys?\b|drill|\bsaw\b|cutting|install|measur|demo|hammer|tape|level|sanding|painting|tiling|grout/i]];
+// every clip the scan called B-roll, linked (never moved or copied) into <client>/All B-roll/<what it shows>/<shoot> <clip>
+ipcMain.handle('ft:broll', async (e, o) => {
+  const d = edSafe(o && o.dir); if (!d || !fs.existsSync(d)) return { ok: false, n: 0 }; const all = path.join(d, 'All B-roll'); let n = 0, made = 0;
+  for (const f of await ftWalk(d, 20000)) {
+    if (f.startsWith(all + path.sep)) continue; let t = null; try { t = edMemGet('note|' + edClipKey(f)); } catch (x) {} const text = t && t.text || ''; if (!/^B-roll:/.test(text)) continue; n++;
+    const topic = (FT_TOPICS.find((x) => x[1].test(text)) || ['Other'])[0], shoot = path.relative(d, path.dirname(f)).split(path.sep).filter((x) => x && x !== 'B-roll').join(' ').replace(/[:/\\]/g, ' ').trim();
+    const to = path.join(all, topic, (shoot ? shoot + ' ' : '') + path.basename(f));
+    try { if (!fs.existsSync(to)) { fs.mkdirSync(path.dirname(to), { recursive: true }); fs.symlinkSync(f, to); made++; } } catch (x) {}
+    if (n % 40 === 0) await ftRest();
+  }
+  return { ok: true, n, made, dir: all };
 });
 // edits that are on the drives but not in the app any more
 ipcMain.handle('ft:lost', async (e, o) => {

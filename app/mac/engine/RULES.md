@@ -42,9 +42,13 @@
 
 ## B-roll
 - B-roll runs OVER the voice and shows exactly what is being said. Never a silent montage in the middle.
-- Only steady, sharp clips: find the naturally steady part (`opfx steady`), light stabilising only (never warping), raw
-  beats warped. Never "camera being put away" shots. Slight handheld is fine for hype.
-- He films a lot: search every shoot of this client before settling. Stock is fine only when nothing good exists.
+- Crisp footage, always (Dec 22: "there's steady footage of mostly everything… be versatile… make sure you are getting
+  crisp footage"). Be versatile about how: find the steady part and use only that bit (`opfx best CLIP`), slow a short
+  bit down (speed=.5, only on 50/60 fps footage: `opfx probe`), steady it (stab=1 light, stab=2 strong for walking /
+  handheld), or pick another shot. Then look at it in the render: if it wobbles, bends, jitters or is soft, it's out.
+  Never "camera being put away" shots. Slight handheld is fine for hype.
+- He films a lot: search every shoot of this client before settling, and go looking again when a shot isn't good enough
+  (`"$OP_ED" footage`, <client>/All B-roll is sorted by what it shows). Stock is fine only when nothing good exists.
 - Never B-roll that makes the client's work look bad. No other people's licence plates or phone numbers; blur anything
   unflattering. People who didn't want to be filmed: brief.
 - Don't repeat: not many shots of the same subject, not two shots from one clip unless it's a cool quick-cut moment.
