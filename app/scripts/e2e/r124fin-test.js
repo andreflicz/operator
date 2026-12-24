@@ -1,0 +1,43 @@
+// Round 124: the finished copies on disk (mac/main.js, "ed:finish"), run for real in a throwaway folder.
+const fs = require('fs'), os = require('os'), path = require('path');
+const { check, report } = require('./common');
+const src = fs.readFileSync(path.join(__dirname, '../../mac/main.js'), 'utf8');
+const cut = (a, b) => { const i = src.indexOf(a); if (i < 0) throw new Error('not in main.js: ' + a); return src.slice(i, src.indexOf(b, i) + b.length); };
+const code = cut('const ED_VIDS = ', '\n') + cut('function edClean(', '\n') + cut('function finFree(', '\n') + cut('function finTidy(', '\n') + cut("ipcMain.handle('ed:finish'", '\n});') + cut("ipcMain.handle('ed:revealFirst'", '\n');
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'opfin-')), H = {}, shown = [];
+new Function('fs', 'path', 'HOME', 'edSafe', 'ipcMain', 'shell', code)(fs, path, tmp, (p) => p && path.resolve(String(p)).startsWith(tmp + path.sep) ? path.resolve(String(p)) : '', { handle: (n, f) => { H[n] = f; } }, { showItemInFolder: (f) => shown.push(f) });
+const fin = (o) => H['ed:finish'](null, o), rel = (f) => path.relative(tmp, f || ''), read = (f) => { try { return fs.readFileSync(f, 'utf8'); } catch (e) { return null; } };
+const tree = (d) => fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }).flatMap((x) => x.isDirectory() ? tree(path.join(d, x.name)) : [rel(path.join(d, x.name))]).sort() : [];
+const AI = path.join(tmp, 'Ai editing'), ver = (t, v, body) => { const f = path.join(AI, 'Batusha Corp/2026-12-16', t, 'v' + v, t + ' v' + v + '.mp4'); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, body); return f; };
+(async () => {
+  const B = { client: 'Batusha Corp', day: '2026-12-16' }, F = path.join(AI, 'Finished/Batusha Corp/2026-12-16');
+  const v3 = ver('Rooms', 3, 'rooms three'), a = await fin(Object.assign({ from: [v3], home: v3, name: '01 Rank it - Rooms' }, B));
+  check('A done video is copied to Ai editing / Finished / client / date / 01 Name; the version stays', a.ok && rel(a.path) === 'Ai editing/Finished/Batusha Corp/2026-12-16/01 Rank it - Rooms.mp4' && read(a.path) === 'rooms three' && read(v3) === 'rooms three', a);
+  const v4 = ver('Rooms', 4, 'rooms four!'), b = await fin(Object.assign({ from: [v4], home: v4, name: '01 Rank it - Rooms', was: a.path, wasV: 3 }, B));
+  check('A newer version takes its place; the one before moves to Older, nothing is lost', b.ok && b.path === a.path && read(b.path) === 'rooms four!' && read(path.join(F, 'Older/01 Rank it - Rooms v3.mp4')) === 'rooms three' && b.older === path.join(F, 'Older/01 Rank it - Rooms v3.mp4'), { b, t: tree(AI) });
+  fs.writeFileSync(path.join(F, '02 Ad.mp4'), 'his own file'); const ad = ver('Ad', 7, 'ad seven'), c = await fin(Object.assign({ from: [ad], home: ad, name: '02 Ad' }, B));
+  check('A file that was already there is never written over', c.ok && rel(c.path).endsWith('02 Ad (2).mp4') && read(path.join(F, '02 Ad.mp4')) === 'his own file' && read(c.path) === 'ad seven', c);
+  const d = await fin(Object.assign({ from: [b.path], home: v4, name: 'Batusha Corp 01 Rank it: Rooms/v4', was: b.path, move: true }, B));
+  check('Renaming moves the same file (signs a Mac can’t have in a name are dropped)', d.ok && path.basename(d.path) === 'Batusha Corp 01 Rank it Rooms v4.mp4' && read(d.path) === 'rooms four!' && !fs.existsSync(b.path), d);
+  const e = await fin({ from: [d.path], home: v4, client: 'Batusha Corp', day: 'Dec 16', name: 'Rooms', was: d.path, move: true }), e2 = await fin({ from: [e.path], home: v4, client: 'Batusha Corp', day: 'Dec 16', name: 'rooms', was: e.path, move: true });
+  check('Another day format: it moves folders; a change of capitals only is just that', e.ok && rel(e.path) === 'Ai editing/Finished/Batusha Corp/Dec 16/Rooms.mp4' && e2.ok && fs.readdirSync(path.dirname(e2.path)).join() === 'rooms.mp4' && fs.existsSync(path.join(F, '02 Ad.mp4')), { e, e2, t: tree(AI) });
+  const back = await fin(Object.assign({ from: [e2.path], home: v4, name: '01 Rooms', was: e2.path, move: true }, B));
+  check('The day folder that got empty is tidied away; one with files in it stays', back.ok && !fs.existsSync(path.join(AI, 'Finished/Batusha Corp/Dec 16')) && fs.existsSync(path.join(F, 'Older')), tree(AI));
+  const gone = path.join(AI, 'Batusha Corp/2026-12-16/Site/v21/Site v21.mp4'), hand = path.join(tmp, 'Content/Batusha/Finished/Site.mp4'); fs.mkdirSync(path.dirname(hand), { recursive: true }); fs.writeFileSync(hand, 'site final');
+  const f = await fin(Object.assign({ from: [gone, hand], home: gone, name: '03 Site' }, B));
+  check('The version was moved out by hand: the finished copy he has stands in, and stays where it is', f.ok && f.from === hand && read(f.path) === 'site final' && read(hand) === 'site final', f);
+  const g = await fin(Object.assign({ from: [gone], home: gone, name: '04 Site' }, B)), g2 = await fin(Object.assign({ from: [gone], home: gone, name: 'x', was: path.join(F, 'nope.mp4'), move: true }, B)), g3 = await fin(Object.assign({ from: ['/etc/hosts'], home: '/etc/hosts', name: 'x' }, B));
+  check('Nothing there, or a file it may not touch: it says so and leaves nothing behind', !g.ok && g.gone && !g2.ok && !g3.ok && !tree(AI).some((x) => /\.part$|04 Site|\/x/.test(x)), { g, g2, g3 });
+  const out = await fin(Object.assign({ from: [v4], home: v4, name: '05 Rooms', was: hand, wasV: 1 }, B));
+  check('Only files inside Finished are ever moved', out.ok && read(hand) === 'site final', tree(tmp));
+  const r1 = await H['ed:revealFirst'](null, [gone, f.path]), r2 = await H['ed:revealFirst'](null, [gone]);
+  check('Finder shows the first of the files that’s still there', r1 === f.path && shown.join() === f.path && r2 === false, { r1, r2 });
+  // ---- an edit's session ends with the app (its own only) ----
+  const cp = require('child_process'), ends = cut('function procList(', '\n') + cut('function procEnd(', '\n}\n') + cut('function opLeft(', '\n'), P = new Function('execFileSync', 'path', ends + 'return { procList, procEnd, opLeft };')(cp.execFileSync, path), work = path.join(tmp, 'Op-work'), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const run = (f) => cp.spawn('/bin/bash', ['-c', 'sleep 41 & sleep 42', 'claude', '-p', '--append-system-prompt-file', f], { stdio: 'ignore' }), one = run(path.join(work, 'op-edit-ed-a1-17.txt')), other = run('/Users/x/notes/op-edit-plan.txt'); await wait(250);
+  const L = P.procList(), left = P.opLeft(L, work), kids = L.filter((p) => p.up === one.pid).map((p) => p.id), n = P.procEnd(left, L); await wait(400); const now = P.procList().filter((p) => !/<defunct>/.test(p.cmd)).map((p) => p.id);
+  check('Sessions left from before are found by the app’s own folder and end with everything they started; others are left alone', left.join() === String(one.pid) && kids.length >= 1 && n === kids.length + 1 && !kids.some((k) => now.includes(k)) && !now.includes(one.pid) && now.includes(other.pid), { left, one: one.pid, kids, n });
+  P.procEnd([other.pid]);
+  fs.rmSync(tmp, { recursive: true, force: true });
+  report();
+})().catch((e) => { check('ran', false, String(e && e.stack || e)); fs.rmSync(tmp, { recursive: true, force: true }); report(); });

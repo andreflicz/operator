@@ -511,6 +511,33 @@ ipcMain.handle('ed:outDir', (e, o) => {
     return { ok: true, dir: out, v: v, root: root, freeGB: free };
   } catch (x) { return { ok: false, error: String(x.message) }; }
 });
+// Round 124: finished videos, all in one place: "<drive>/Ai editing/Finished/<Client>/<video date>/01 Name.mp4". It's a copy:
+// the version it came from stays where it is. was = the copy this video had before: when a newer version takes its place, the
+// one before moves into "Older" next to it (nothing is ever deleted or written over); move = only the name changed.
+function finFree(dir, name, ext) { let f = path.join(dir, name + ext), k = 2; while (fs.existsSync(f)) f = path.join(dir, name + ' (' + (k++) + ')' + ext); return f; }
+function finTidy(d, base) { try { if (!d.startsWith(base + path.sep)) return; const L = fs.readdirSync(d), junk = (n) => n === '.DS_Store' || n.startsWith('._'); if (!L.every(junk)) return; L.forEach((n) => fs.unlinkSync(path.join(d, n))); fs.rmdirSync(d); } catch (x) {} }
+ipcMain.handle('ed:finish', async (e, o) => {
+  let part = '';
+  try {
+    o = o || {}; const src = (o.from || []).map(edSafe).filter(Boolean).find((f) => ED_VIDS.test(f) && fs.existsSync(f)); if (!src) return { ok: false, gone: true, error: 'the video isn’t there' };
+    const home = edSafe(o.home || src) || src, m = home.match(/^(.*?\/Ai editing)\//), v = home.match(/^\/Volumes\/[^/]+/), root = m ? m[1] : path.join(v ? v[0] : path.join(HOME, 'Movies'), 'Ai editing');
+    const cl = (x, n) => edClean(x, n).replace(/^[. ]+/, '').trim(), base = path.join(root, 'Finished'), dir = path.join(base, cl(o.client, 50) || 'Me', cl(o.day, 40) || 'No date'), name = cl(o.name, 90) || 'Video', ext = path.extname(src);
+    const was = o.was && edSafe(o.was) && path.resolve(String(o.was)).startsWith(base + path.sep) && fs.existsSync(o.was) ? path.resolve(String(o.was)) : '';
+    fs.mkdirSync(dir, { recursive: true });
+    if (was && (o.move || src === was)) {   // same video, new name
+      if (path.dirname(was) === dir && path.basename(was, path.extname(was)) === name) return { ok: true, path: was, from: src };
+      const same = path.join(dir, name + path.extname(was)), to = same.toLowerCase() === was.toLowerCase() ? same : finFree(dir, name, path.extname(was)); await fs.promises.rename(was, to); finTidy(path.dirname(was), base); return { ok: true, path: to, from: src };
+    }
+    if (o.move) return { ok: false, gone: true, error: 'the finished copy isn’t there' };
+    part = path.join(dir, '.' + name + ext + '.part'); const size = fs.statSync(src).size;
+    await fs.promises.copyFile(src, part); if (fs.statSync(part).size !== size) throw new Error('the copy didn’t finish');
+    let older = ''; if (was) { const old = path.join(path.dirname(was), 'Older'); fs.mkdirSync(old, { recursive: true }); older = finFree(old, path.basename(was, path.extname(was)) + (o.wasV ? ' v' + Number(o.wasV) : ''), path.extname(was)); await fs.promises.rename(was, older); }
+    const to = finFree(dir, name, ext); await fs.promises.rename(part, to); part = '';
+    return { ok: true, path: to, from: src, older };
+  } catch (x) { if (part) try { fs.rmSync(part, { force: true }); } catch (y) {} return { ok: false, error: String(x.message).slice(0, 200) }; }
+});
+// show the first of these that's still there
+ipcMain.handle('ed:revealFirst', (e, L) => { const f = (L || []).map(edSafe).filter(Boolean).find((x) => fs.existsSync(x)); if (!f) return false; shell.showItemInFolder(f); return f; });
 // a brief or script as a document: text, Word, RTF, Pages (macOS textutil reads them) or a PDF (sent to Op as is)
 ipcMain.handle('ed:pickDoc', async () => {
   const r = await dialog.showOpenDialog(win, { title: 'The brief or script', properties: ['openFile'], filters: [{ name: 'Documents', extensions: ['txt', 'md', 'markdown', 'docx', 'doc', 'rtf', 'pages', 'pdf', 'html'] }] });
@@ -1025,7 +1052,7 @@ ipcMain.handle('tp:share', (e, o) => {
   } catch (x) { return { ok: false, error: String(x && x.message || x) }; }
 });
 // ---------- Round 105: a folder per client (B-roll, Assets, Graphics), every font on the Mac, free stock ----------
-const CL_SUB = ['B-roll', 'Assets', 'Graphics', 'Finished'], CL_NEED = ['B-roll', 'Assets', 'Finished'], CL_IMG = /\.(png|jpe?g|webp)$/i, CL_PIC = /\.(png|jpe?g|webp|heic|tiff?|arw|cr3|dng|nef)$/i;
+const CL_SUB = ['B-roll', 'Assets', 'Graphics', 'Finished'], CL_NEED = ['B-roll', 'Assets'], CL_IMG = /\.(png|jpe?g|webp)$/i, CL_PIC = /\.(png|jpe?g|webp|heic|tiff?|arw|cr3|dng|nef)$/i;
 function clWalk(dirs, re, skip, max) {
   const out = [], seen = new Set(); const walk = (d, root, n) => { if (n > 6 || out.length >= max || seen.has(d)) return; seen.add(d); let L = []; try { L = fs.readdirSync(d, { withFileTypes: true }); } catch (x) { return; }
     L.forEach((x) => { if (x.name.startsWith('.')) return; const f = path.join(d, x.name); if (x.isDirectory()) { if (!skip || !skip.test(x.name)) walk(f, root, n + 1); } else if (re.test(x.name) && out.length < max) out.push({ path: f, name: x.name, folder: path.relative(path.dirname(root), d) }); }); };
@@ -1253,7 +1280,7 @@ function aiSub(d) { try { return fs.readdirSync(d, { withFileTypes: true }).filt
 // folders (Round 123); anything in keep (the newest of each video, every version of a video in Review, what's waiting to post) stays
 function aiOld(keep) {
   const K = (keep || []).map((k) => path.resolve(String(k))), out = [], kept = (v) => K.some((k) => k === v || k.startsWith(v + path.sep));
-  aiRoots().forEach((r) => aiSub(r).forEach((c) => aiSub(c).forEach((dt) => aiSub(dt).forEach((t) => {
+  aiRoots().forEach((r) => aiSub(r).filter((c) => path.basename(c) !== 'Finished').forEach((c) => aiSub(c).forEach((dt) => aiSub(dt).forEach((t) => {
     const nm = path.basename(t); if (/^phone previews$/i.test(nm)) { if (!kept(t)) out.push(t); return; }
     const S = aiSub(t), V = S.filter((v) => /^v\d+$/.test(path.basename(v))).sort((a, b) => Number(path.basename(b).slice(1)) - Number(path.basename(a).slice(1)));
     V.slice(1).forEach((v) => { if (!kept(v)) out.push(v); });
@@ -1293,8 +1320,8 @@ ipcMain.handle('st:map', async (e, o) => {
   const others = []; for (const d of (o && o.roots || []).map(edSafe).filter(Boolean)) { const look = (x, n) => { aiSub(x).forEach((y) => { const b = path.basename(y); if (/^(ai edits?( folder)?)$/i.test(b)) others.push(y); else if (n < 1 && !/^(Ai editing|Assets|Graphics|Finished|B-roll|All B-roll)$/i.test(b)) look(y, n + 1); }); }; look(d, 0); }
   const D = {}; for (const r of R) Object.assign(D, await duMap(r)); const at = (d) => D[d] || 0;
   const [m, ch, to, ot, oth] = await Promise.all([memSplit(), Promise.all(chats.map(duOf)), Promise.all(tools.map(duOf)), Promise.all(oldTools.map(duOf)), Promise.all(others.map(duOf))]);
-  const all = sum(R.map(at)), cache = sum(caches.map((c) => at(c) - at(path.join(c, 'tmp')))), ol = sum(old.map(at)), tm = sum(tmp.map(at));
-  const r = { ok: true, at: Date.now(), mem: ED_MEM, scans: m.scan, pics: m.mac, roots: R, all, old: ol, oldN: old.length, temp: tm, tempN: tmp.length, cache, caches, newest: Math.max(0, all - ol - tm - cache),
+  const fins = R.map((r) => path.join(r, 'Finished')).filter((d) => fs.existsSync(d)), fin = sum(fins.map(at)), all = sum(R.map(at)), cache = sum(caches.map((c) => at(c) - at(path.join(c, 'tmp')))), ol = sum(old.map(at)), tm = sum(tmp.map(at));
+  const r = { ok: true, at: Date.now(), mem: ED_MEM, scans: m.scan, pics: m.mac, roots: R, all, old: ol, oldN: old.length, temp: tm, tempN: tmp.length, cache, caches, fin, fins, newest: Math.max(0, all - ol - tm - cache - fin),
     chats: { bytes: sum(ch), dirs: chats }, tools: { bytes: sum(to), dirs: tools }, oldTools: oldTools.map((d, i) => ({ dir: d, bytes: ot[i] })), others: others.map((d, i) => ({ dir: d, bytes: oth[i] })) };
   stLast = { at: Date.now(), r }; return r;
 });
@@ -1431,6 +1458,14 @@ let edAwake = null;
 ipcMain.handle('ed:awake', (e, on) => { if (on && edAwake == null) edAwake = powerSaveBlocker.start('prevent-app-suspension'); if (!on && edAwake != null) { try { powerSaveBlocker.stop(edAwake); } catch (x) {} edAwake = null; } return edAwake != null; });
 // ---------- Round 108: Op can do anything on the Mac (a Claude Code run with the shell, files, the web, and his hands) ----------
 const OP_HAND = path.join(RES, 'op-hand'), OP_TASKS = {};
+// Round 124: an edit's Claude Code session ends with the app. (After a restart the old one kept going on its own, next to the
+// one that picked the edit up again: twice the usage, two hands on one video.) Only sessions this app started, with what they started.
+function procList() { try { return execFileSync('/bin/ps', ['-Awwo', 'pid=,ppid=,command='], { maxBuffer: 3e7, timeout: 5000 }).toString('utf8').split('\n').map((l) => { const m = l.match(/^\s*(\d+)\s+(\d+)\s+(.*)$/); return m ? { id: Number(m[1]), up: Number(m[2]), cmd: m[3] } : null; }).filter(Boolean); } catch (x) { return []; } }
+function procEnd(ids, L) {
+  const all = [], walk = (id) => { if (!id || id === process.pid || all.includes(id)) return; all.push(id); L.forEach((p) => { if (p.up === id) walk(p.id); }); }; L = L || procList(); ids.forEach(walk);
+  all.forEach((id) => { try { process.kill(id, 'SIGTERM'); } catch (x) {} }); return all.length;
+}
+function opLeft(L, work) { return L.filter((p) => p.id !== process.pid && p.cmd.includes(work + path.sep + 'op-edit-') && /claude/.test(p.cmd) && / -p /.test(p.cmd)).map((p) => p.id); }
 function opTaskSys(o) {
   const name = String(o.name || 'him').slice(0, 40), H = '"' + OP_HAND + '"';
   return 'You are Op, working directly on ' + name + '’s Mac for him, through the Operator app. Do the whole job you’re given. Don’t ask questions you can answer yourself: look things up on the Mac. Be quick: use the shell when you can, and the screen only when an app has to be clicked.\n' +
@@ -1440,6 +1475,29 @@ function opTaskSys(o) {
     'Before you delete or trash anything, send a message or an email, post or schedule anything, buy or pay for anything, or change a password or an account: stop there, do nothing more, and end your answer with one line: ASK: <what you’re about to do, in plain words>. You’ll be told yes or no.\n' +
     'When you’re done, answer in one to three short, plain sentences: what you did, and where things are. No headings, no lists unless they help.';
 }
+// Round 124: what a run used, in tokens (fresh = sent for the first time, again = re-read from the cache, out = written)
+function ccTok(j) {
+  const o = { fresh: 0, again: 0, out: 0 }, M = j && j.modelUsage, L = M && Object.keys(M).length ? Object.values(M).map((m) => [(m.inputTokens || 0) + (m.cacheCreationInputTokens || 0), m.cacheReadInputTokens || 0, m.outputTokens || 0]) : j && j.usage ? [[(j.usage.input_tokens || 0) + (j.usage.cache_creation_input_tokens || 0), j.usage.cache_read_input_tokens || 0, j.usage.output_tokens || 0]] : [];
+  L.forEach((x) => { o.fresh += x[0]; o.again += x[1]; o.out += x[2]; }); return o;
+}
+// his Claude plan: what's used now and this week. Claude Code answers /usage by itself (no tokens, nothing kept)
+function ccUsageParse(t) {
+  const L = []; String(t || '').split('\n').forEach((l) => { const m = l.trim().match(/^Current (session|week)(?: \(([^)]+)\))?: (\d+(?:\.\d+)?)% used(.*)$/i); if (!m) return; const r = m[4].match(/resets ([^(·]+)/i); L.push({ k: m[1].toLowerCase(), name: m[2] || '', pct: Number(m[3]), reset: r ? r[1].trim() : '' }); });
+  return L;
+}
+let ccUse = null, ccUseP = null;
+ipcMain.handle('cc:usage', (e, o) => {
+  if (ccUse && Date.now() - ccUse.at < (o && o.fresh ? 20000 : 5 * 60000)) return ccUse; if (ccUseP) return ccUseP;
+  ccUseP = new Promise((res) => {
+    const bin = ccFind(); if (!bin) return res({ ok: false, error: 'Claude Code isn’t installed on this Mac.' });
+    const work = path.join(app.getPath('userData'), 'Op-work'); try { fs.mkdirSync(work, { recursive: true }); } catch (x) {}
+    const p = spawn(bin, ['-p', '/usage', '--output-format', 'json', '--no-session-persistence', '--strict-mcp-config', '--max-turns', '1'], { cwd: work, env: Object.assign({}, process.env, { PATH: ccEnvPath() }), stdio: ['ignore', 'pipe', 'ignore'] });
+    let out = '', t = setTimeout(() => { try { p.kill('SIGKILL'); } catch (x) {} }, 45000);
+    p.stdout.on('data', (d) => { out += d; }); p.on('error', () => { clearTimeout(t); res({ ok: false, error: 'Couldn’t ask Claude Code.' }); });
+    p.on('close', () => { clearTimeout(t); let txt = ''; try { txt = String(JSON.parse(out).result || ''); } catch (x) {} const L = ccUsageParse(txt); if (L.length) { ccUse = { ok: true, at: Date.now(), L }; res(ccUse); } else res({ ok: false, error: 'Claude Code didn’t say.' }); });
+  }).finally(() => { ccUseP = null; });
+  return ccUseP;
+});
 function opTaskLabel(b) {
   const x = b.input || {}, c = String(x.command || '');
   if (b.name === 'Bash') {
@@ -1459,6 +1517,7 @@ ipcMain.handle('op:task', (e, o) => new Promise((res) => {
   const sf = path.join(work, o.sys ? 'op-edit-' + id.replace(/[^\w-]/g, '') + '.txt' : 'op-task.txt'); fs.writeFileSync(sf, o.sys ? String(o.sys) : opTaskSys(o));
   const args = ['-p', '--output-format', 'stream-json', '--verbose', '--model', ccModel(o.model || 'sonnet'), '--append-system-prompt-file', sf, '--allowedTools', o.tools ? String(o.tools) : 'Bash,Read,Write,Edit,Glob,Grep,WebSearch,WebFetch', '--disallowedTools', 'Bash(rm:*),Bash(sudo:*),Bash(rm -rf:*)', '--add-dir', HOME, '--add-dir', '/Volumes', '--strict-mcp-config', '--max-turns', String(o.turns || 120)];
   if (o.resume) args.push('--resume', String(o.resume));
+  const pre = (id.match(/^(ed-.+-)\d+$/) || [])[1], twin = pre ? Object.keys(OP_TASKS).filter((k) => k !== id && k.startsWith(pre)) : []; if (twin.length) procEnd(twin.map((k) => OP_TASKS[k].pid));   // (the page was reloaded in the middle of this video's edit)
   let buf = '', err = '', session = o.resume || '', last = '', done = false;
   const send = (x) => { try { e.sender.send('op:taskStep', Object.assign({ id }, x)); } catch (y) {} };
   const cwd = o.cwd && fs.existsSync(String(o.cwd)) ? String(o.cwd) : work;
@@ -1469,7 +1528,7 @@ ipcMain.handle('op:task', (e, o) => new Promise((res) => {
     let j = null; try { j = JSON.parse(l); } catch (x) { return; }
     if (j.session_id) session = j.session_id;
     if (j.type === 'assistant' && j.message) (j.message.content || []).forEach((b) => { if (b.type === 'tool_use') send({ step: opTaskLabel(b) }); else if (b.type === 'text' && b.text && b.text.trim()) { last = b.text.trim(); send({ say: last.slice(0, 400) }); } });
-    if (j.type === 'result') { done = true; const txt = String(j.result || last || '').trim(), m = txt.match(/(?:^|\n)\s*ASK:\s*([^\n]+)\s*$/); res({ ok: j.subtype === 'success' || !!m, text: m ? txt.slice(0, m.index).trim() : txt, ask: m ? m[1].trim() : '', session, cost: j.total_cost_usd || 0, error: j.subtype === 'success' ? '' : String(j.subtype || 'stopped') }); }
+    if (j.type === 'result') { done = true; const txt = String(j.result || last || '').trim(), m = txt.match(/(?:^|\n)\s*ASK:\s*([^\n]+)\s*$/); res({ ok: j.subtype === 'success' || !!m, text: m ? txt.slice(0, m.index).trim() : txt, ask: m ? m[1].trim() : '', session, cost: j.total_cost_usd || 0, tok: ccTok(j), error: j.subtype === 'success' ? '' : String(j.subtype || 'stopped') }); }
   };
   p.stdout.on('data', (d) => { buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { const l = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (l) line(l); } });
   p.stderr.on('data', (d) => { err += d; if (err.length > 8000) err = err.slice(-8000); });
@@ -2058,7 +2117,7 @@ ipcMain.handle('op:importFile', () => importData());
 app.on('second-instance', () => showWin());
 app.on('activate', () => showWin());
 app.on('before-quit', () => { quitting = true; });
-app.on('will-quit', () => { globalShortcut.unregisterAll(); stopHelpers(); modStop(); try { if (hookOk) require('uiohook-napi').uIOhook.stop(); } catch (e) {} });
+app.on('will-quit', () => { try { const T = Object.values(OP_TASKS).map((p) => p.pid); if (T.length) procEnd(T); } catch (e) {} globalShortcut.unregisterAll(); stopHelpers(); modStop(); try { if (hookOk) require('uiohook-napi').uIOhook.stop(); } catch (e) {} });
 // (before anything opens the page's storage)
 let how = null;
 if (app.hasSingleInstanceLock()) { stopOldLauncher(); try { how = migrateFromChrome(); } catch (e) { log('move-in failed', e.message); } }
@@ -2067,6 +2126,7 @@ app.whenReady().then(() => {
   session.defaultSession.setPermissionRequestHandler((wc, perm, cb) => cb(['media', 'notifications', 'clipboard-read', 'clipboard-sanitized-write', 'fullscreen', 'speaker-selection', 'idle-detection'].includes(perm)));
   session.defaultSession.setPermissionCheckHandler((wc, perm) => ['media', 'notifications', 'clipboard-read', 'clipboard-sanitized-write', 'fullscreen', 'speaker-selection'].includes(perm));
   startHelpers();
+  try { const L = procList(), left = opLeft(L, path.join(app.getPath('userData'), 'Op-work')); if (left.length) { procEnd(left, L); log('ended ' + left.length + ' edit session(s) left from before'); } } catch (e) {}
   appMenu();
   createWindow();
   tray = new Tray(trayIcon()); trayRefresh();

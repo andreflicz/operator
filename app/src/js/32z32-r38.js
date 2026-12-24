@@ -309,7 +309,8 @@ function opColorApply(){
   let css;
   if(c==='rainbow'){
     const sel = moods ? ':root:not([data-op-mood])' : ':root';
-    css = sel+'{ animation:opRainbow 14s steps(84) infinite; --op-ink:#5a4a8a; }';
+    // (steps count per color, and there are 6: 14 each = 84 a round, 6 a second. It was 84 each: the whole page restyled 36 times a second)
+    css = sel+'{ animation:opRainbow 14s steps(14) infinite; --op-ink:#5a4a8a; }';
   } else {
     css = (c==='#ffffff' ? '' : ':root:not([data-op-mood]){ '+opColorVars(c)+' }')+(moods ? '' : ':root[data-op-mood]{ '+opColorVars(c).replace(/;/g, ' !important;')+' }');
   }

@@ -96,8 +96,9 @@ const FILE = path.join(OUT, 'r121.html'); instrument(process.argv[2] || 'dist/co
 
   // 5) Studio by client
   await ev(`ui.r94Seg = 'queue'; ui.r107T = 'main'; const q1 = mk({title:'Queued c0', status:'queued', queuedAt:Date.now()}); const q2 = mk({title:'Queued c1', status:'queued', clientId:__c1.id, queuedAt:Date.now() + 1}); renderView(); return 1`); await app.waitForTimeout(400);
-  const c1 = await ev(`const s = document.querySelector('.r121-tr .r121-cf'); return {sel:!!s, opts:s ? [...s.options].map(o => o.textContent) : [], rows:[...document.querySelectorAll('.r120-ql .r94-q .r94-qw > b')].map(b => b.textContent)}`);
-  await app.selectOption('.r121-cf', await ev(`return __c1.id`)); await app.waitForTimeout(400);
+  // (Round 124: the picker is a row of client buttons inside the switcher)
+  const c1 = await ev(`const s = document.querySelector('.r121-tr .r121-cf'), w = [...document.querySelectorAll('[data-action="r124Cli"]')]; return {sel:!!s || w.length > 2, opts:s ? [...s.options].map(o => o.textContent) : w.map(o => o.textContent.replace(/^All$/, 'All clients')), rows:[...document.querySelectorAll('.r120-ql .r94-q .r94-qw > b')].map(b => b.textContent)}`);
+  if(!await ev(`const w = document.querySelector('[data-action="r124Cli"][data-id="'+__c1.id+'"]'); if(w) w.click(); return !!w`)) await app.selectOption('.r121-cf', await ev(`return __c1.id`)); await app.waitForTimeout(400);
   const c2 = await ev(`return {rows:[...document.querySelectorAll('.r120-ql .r94-q .r94-qw > b')].map(b => b.textContent), tabs:[...document.querySelectorAll('.r107-th [data-action="r107T"]')].map(b => b.textContent.trim()), head:document.querySelector('.r120-qh > span').textContent}`);
   await shot('client');
   await ev(`ui.r121Cli = ''; renderView(); return 1`);

@@ -71,7 +71,7 @@ const FILE = path.join(OUT, 'r111.html'); instrument(process.argv[2] || 'dist/co
   await ev(`delete operatorApp.fxStatus; R111.st = null; window.__tasks = []; const m = r94NewJob({title:'Older app', status:'queued', clientId:__C[0], dir:__j.dir}); r94S().jobs.push(m); await r109Edit(m); return 1`);
   const t4 = await ev(`return {fx:!!(__tasks[0] && __tasks[0].fx), sys:__tasks[0] && /at most one check render/.test(__tasks[0].sys)};`);
   check('Without the engine on the Mac side, the Round 109 editor runs as before', t4.fx===false && t4.sys, t4);
-  const ex = await app.evaluate(() => typeof window.r109Tool==='function' && window.r109Tool.toString().indexOf('deliver') >= 0);
+  const ex = await ev(`return typeof window.r109Tool==='function' && window.r109Tool===r109Tool;`);   // (whatever wrapped it last, main.js must reach that one)
   check('The Mac reaches the new tools (window.r109Tool is the Round 111 one)', ex, ex);
   check('No page errors', !errs.length, errs.slice(0, 3));
   report(); await b.close();

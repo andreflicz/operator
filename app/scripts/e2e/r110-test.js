@@ -40,18 +40,20 @@ const FILE = path.join(OUT, 'r110.html'); instrument(process.argv[2] || 'dist/co
     window.__a = mk('Flowers hype', 'review'); window.__b = mk('Price drop', 'waiting'); window.__d = mk('Old one', 'done'); S.mk.title = '';
     ui.view = 'content'; ui.ctTab = 'studio'; ui.r94Seg = 'make'; ui.r107T = null; renderView(); return 1`);
   await app.waitForTimeout(400);
-  const tb = await ev(`return {tabs:[...document.querySelectorAll('.r110-tabs > button')].map(b => b.textContent.trim()), on:(document.querySelector('.r110-tabs .is-on') || {}).textContent, grp:!!document.querySelector('.r108-g'), brief:!!document.querySelector('#r94Brief'), go:(document.querySelector('.r94-make') || {}).textContent, newT:OP_TOOLS.some(t => t.name==='new_thread'), sys:/new_thread/.test(r108Sys(r107Main()))};`);
+  // (Round 124: the row of tabs is one switcher: Op, the open videos by client, then the last done ones under “Done”)
+  const R124 = await ev(`return typeof r124Groups==='function'`); await ev(`window.__tabs = () => { const L = [...document.querySelectorAll('.r110-tabs > button')].map(b => b.textContent.trim()); return L.length ? L : [...document.querySelectorAll('.r124-row span')].map(b => b.textContent.trim()); }; window.__on = () => (document.querySelector('.r110-tabs .is-on') || document.querySelector('.r124-cur b') || {}).textContent; return 1`);
+  const tb = await ev(`return {tabs:__tabs(), on:__on(), grp:!!document.querySelector('.r108-g'), brief:!!document.querySelector('#r94Brief'), go:(document.querySelector('.r94-make') || {}).textContent, newT:OP_TOOLS.some(t => t.name==='new_thread'), sys:/new_thread/.test(r108Sys(r107Main()))};`);
   await shot('make');
-  check('Left side: Op, then the videos still going (no “New video” tab, nothing finished)', JSON.stringify(tb.tabs)===JSON.stringify(['Op', 'Price drop', 'Flowers hype']) && !tb.grp, tb);
+  check('Left side: Op, then the videos still going (no “New video” tab, nothing finished)', JSON.stringify(tb.tabs)===JSON.stringify(R124 ? ['Op', 'Flowers hype', 'Price drop', 'Old one'] : ['Op', 'Price drop', 'Flowers hype']) && !tb.grp, tb);
   check('On Make the chat is Op; the right side has the brief and “Make this video”', tb.on==='Op' && tb.brief && tb.go==='Make this video', tb);
   check('Op doesn’t open threads by himself any more', !tb.newT && !tb.sys, tb);
   // ---- 3) Make on the right → the new video gets its own tab, open
   await ev(`const S = r94S(); S.mk.clientId = __C[1]; S.mk.dir = '/Volumes/T/Content/K/Dec 16'; S.mk.clips = [{path:S.mk.dir+'/C100.MP4', name:'C100.MP4', on:true}]; window.r94Work = async () => 1; renderView(); return 1`);
   await app.fill('#r94Brief', 'Why fresh flowers sell');
   await ev(`ACTIONS.r94Make(); return 1`); await app.waitForTimeout(300);
-  const mv = await ev(`const j = r94S().jobs[r94S().jobs.length - 1]; return {t:j.title, brief:j.brief, cur:r107Thread().id===j.id, tabs:[...document.querySelectorAll('.r110-tabs > button')].map(b => b.textContent.trim()), on:(document.querySelector('.r110-tabs .is-on') || {}).textContent};`);
+  const mv = await ev(`const j = r94S().jobs[r94S().jobs.length - 1]; return {t:j.title, brief:j.brief, cur:r107Thread().id===j.id, tabs:__tabs(), on:__on()};`);
   await shot('made');
-  check('Make this video: it shows up as a tab next to Op and its chat opens', mv.brief==='Why fresh flowers sell' && mv.cur && mv.tabs[1]===mv.t && mv.on===mv.t, mv);
+  check('Make this video: it shows up as a tab next to Op and its chat opens', mv.brief==='Why fresh flowers sell' && mv.cur && (R124 ? mv.tabs.indexOf(mv.t) > 0 : mv.tabs[1]===mv.t) && mv.on===mv.t, mv);
   // ---- 3b) Ask first: the version stops in Review (no automatic remake); Automatic keeps Remakes
   const af = await ev(`const j = r94S().jobs[r94S().jobs.length - 1]; ui.r94Seg = 'make'; ui.r107T = null; renderView(); const a = {auto:j.auto, rm:!!document.querySelector('.r108-rm')}; r107S().r109M = 'auto'; renderView(); a.rmAuto = !!document.querySelector('.r108-rm'); r107S().r109M = 'ask'; renderView(); return a;`);
   check('Ask first: nothing is remade by itself (each version waits in Review); Remakes only shows in Automatic', af.auto===null && !af.rm && af.rmAuto, af);
@@ -62,8 +64,8 @@ const FILE = path.join(OUT, 'r110.html'); instrument(process.argv[2] || 'dist/co
   const md = await ev(`const h = opSettingsHtml(); const a = /Video editor/.test(h) && /Opus 5.5/.test(h); await r109App().opTask({id:'ed-x-1', model:'opus'}); const m1 = __tasks[__tasks.length - 1].model; ACTIONS.r110Ed(null, null, 'sonnet'); await r109App().opTask({id:'ed-x-2', model:'opus'}); const m2 = __tasks[__tasks.length - 1].model; await r109App().opTask({id:'mac-1', model:'opus'}); const m3 = __tasks[__tasks.length - 1].model; ACTIONS.r110Ed(null, null, 'opus'); return {a, m1, m2, m3};`);
   check('Settings → Op → Video editor: Opus 5.5 or Sonnet 5.5, and the edit sessions use it', md.a && md.m1==='opus' && md.m2==='sonnet' && md.m3==='opus', md);
   // ---- 4) a finished video opened from Review shows while it's open; clicking Op goes back
-  const fin = await ev(`ACTIONS.r107T(null, null, __d.id); const a = [...document.querySelectorAll('.r110-tabs > button')].map(b => b.textContent.trim()); ACTIONS.r107T(null, null, 'main'); return {a, cur:r107Thread().id};`);
-  check('A finished video shows as a tab while it’s open; Op goes back to Op', fin.a.indexOf('Old one') > 0 && fin.cur==='main', fin);
+  const fin = await ev(`ACTIONS.r107T(null, null, __d.id); const a = __tabs(), on = __on(); ACTIONS.r107T(null, null, 'main'); return {a, on, cur:r107Thread().id};`);
+  check('A finished video shows as a tab while it’s open; Op goes back to Op', fin.a.indexOf('Old one') > 0 && fin.on==='Old one' && fin.cur==='main', fin);
   check('No page errors', !errs.length, errs.slice(0, 3));
   report(); await b.close();
 })();

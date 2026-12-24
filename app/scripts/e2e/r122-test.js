@@ -41,8 +41,8 @@ const FILE = path.join(OUT, 'r122.html'); instrument(process.argv[2] || 'dist/co
     const A = r109App(); await A.opTask({id:'ed-'+j.id+'-'+Date.now(), task:'x'}); await A.opTask({id:'ed-'+j.id+'-'+(Date.now()+1), task:'y'}); await A.opTask({id:'other-1', task:'z'});
     const same = r109App()===A, ft = typeof A.ftLib==='function';
     ui.view='content'; ui.ctTab='studio'; ui.r94Seg='review'; ui.r94Rev=j.id; ui.r107T=j.id; renderView(); await new Promise(r => setTimeout(r, 400));
-    const el = document.querySelector('.r122-took'); return {id:j.id, calls:__calls.filter(c => c[0]==='task').slice(-3), isW:A!==operatorApp, c:j.r122, same, ft, txt:el ? el.textContent : ''}`);
-  check('Each video keeps what it took (runs, minutes, plan cost); Review shows it in one line by the client', c1.c && c1.c.n===2 && Math.abs(c1.c.cost - 3.5) < 0.01 && c1.same && c1.ft && /min · about \$3\.5 of plan/.test(c1.txt), c1);
+    const el = document.querySelector('.r122-took'); return {id:j.id, calls:__calls.filter(c => c[0]==='task').slice(-3), isW:A!==operatorApp, c:j.r122, same, ft, r124:typeof R124!=='undefined', txt:el ? el.textContent : ''}`);
+  check('Each video keeps what it took (runs, minutes, plan cost); Review shows it in one line by the client', c1.c && c1.c.n===2 && Math.abs(c1.c.cost - 3.5) < 0.01 && c1.same && c1.ft && (/min · about \$3\.5 of plan/.test(c1.txt) || (c1.r124 && /· 1 min$/.test(c1.txt) && !/\$/.test(c1.txt))), c1);   // (Round 124: no dollars)
   await shot('1-took');
 
   // 4) Done → next
