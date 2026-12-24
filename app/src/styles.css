@@ -13859,3 +13859,45 @@ button.r105-mu{ border:0; padding:6px 12px; color:var(--text); font-family:var(-
 .r122-eta{ font-style:normal; color:var(--text-muted); font-weight:500; }
 .r121-qr.r122-room{ flex-wrap:wrap; }
 .r121-qr.r122-room em{ color:#F87171; }
+
+/* ===== ROUND 123 ===== */
+/* Review: Folder next to Script / Shots */
+.r121-mt.r123-fd{ display:inline-flex; align-items:center; gap:6px; padding:0 12px 0 10px; }
+.r123-fd svg, .r123-pl svg, .r123-ic svg, .r123-fs svg{ width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linejoin:round; flex:none; }
+/* a path in Op's message = a small folder button */
+.r123-pl{ display:inline-flex; align-items:center; gap:5px; vertical-align:baseline; margin:0 2px; padding:2px 9px 2px 7px; border-radius:999px; border:1px solid rgba(var(--ink), .14); background:rgba(var(--ink), .05); color:var(--text); font:inherit; font-size:12.5px; font-weight:600; cursor:pointer; }
+.r123-pl:hover{ border-color:rgba(var(--ink), .3); }
+/* Settings → Your data → Your files */
+.r123-sto .r123-ld{ padding:10px 0; color:var(--text-dim); font-size:13px; }
+.r123-g{ margin-top:8px; }
+.r123-g + .r123-g{ margin-top:18px; }
+.r123-gh{ display:flex; align-items:baseline; justify-content:space-between; padding:0 0 6px; }
+.r123-gh b{ font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.08em; color:var(--text-dim); }
+.r123-gh em{ font-style:normal; font-size:12px; font-weight:700; color:var(--text-dim); }
+.r123-r{ display:grid; grid-template-columns:minmax(0, 1fr) 84px 112px 98px; align-items:center; gap:10px; min-height:42px; padding:4px 0; border-top:1px solid rgba(var(--ink), .06); }
+.r123-r b{ font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.r123-r em{ font-style:normal; font-size:13px; font-weight:700; text-align:right; font-variant-numeric:tabular-nums; }
+.r123-tag{ justify-self:start; font-size:11px; font-weight:700; padding:3px 9px; border-radius:99px; background:rgba(var(--ink), .07); color:var(--text-muted); }
+.r123-tag.is-safe{ background:rgba(126,240,192,.14); color:#7ef0c0; }
+html[data-theme="light"] .r123-tag.is-safe{ background:rgba(26,147,103,.12); color:#1A9367; }
+.r123-act{ display:grid; grid-template-columns:30px 62px; align-items:center; justify-content:end; gap:6px; }
+.r123-act > .r123-ic{ grid-column:1; } .r123-act > .btn{ grid-column:2; }
+.r123-act .r123-ic{ width:30px; height:30px; display:inline-grid; place-items:center; }
+.r123-act .btn{ min-width:62px; }
+/* the Shoot header: Footage next to Filmed */
+.r98-st.r123-fs{ border:0; background:none; padding:4px 10px; margin:-4px -10px; border-radius:12px; color:inherit; font:inherit; cursor:pointer; max-width:220px; }
+.r98-st.r123-fs:hover{ background:rgba(var(--ink), .06); }
+.r98-st.r123-fs b{ display:flex; align-items:center; gap:6px; max-width:200px; font-size:16px; line-height:24px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.r98-st.r123-fs b svg{ width:17px; height:17px; }
+.r98-st.r123-fs.is-none b{ color:var(--accent); }
+/* the picker */
+.r123-pl-list{ display:flex; flex-direction:column; gap:6px; max-height:52vh; overflow:auto; margin:4px 0 2px; }
+.r123-pr{ display:grid; grid-template-columns:24px minmax(0, 1fr); grid-template-rows:auto auto; column-gap:12px; align-items:center; text-align:left; padding:10px 12px; border-radius:12px; border:1px solid rgba(var(--ink), .1); background:rgba(var(--ink), .03); color:var(--text); font:inherit; cursor:pointer; }
+.r123-pr:hover{ border-color:rgba(var(--ink), .22); }
+.r123-pr.is-on{ border-color:var(--accent); background:var(--accent-dim); }
+.r123-pr .r123-ck{ grid-row:1 / span 2; width:22px; height:22px; border-radius:7px; border:1.5px solid rgba(var(--ink), .3); display:grid; place-items:center; font-style:normal; font-size:13px; font-weight:800; }
+.r123-pr.is-on .r123-ck{ background:var(--accent); border-color:var(--accent); color:#1a1206; }
+.r123-pr b{ font-size:14px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.r123-pr em{ font-style:normal; font-size:12px; color:var(--text-dim); }
+.r123-pe{ padding:18px 4px; color:var(--text-dim); font-size:13px; }
+.r123-pf{ display:flex; align-items:center; gap:8px; }

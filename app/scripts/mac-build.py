@@ -35,7 +35,7 @@ for off, p, v in files:
 assert hit == mine, mine - hit
 j = json.dumps(h, separators=(',', ':'), ensure_ascii=False).encode(); pad = -len(j) % 4; pay = 4+len(j)+pad
 open(asar, 'wb').write(struct.pack('<4I', 4, pay+4, pay, len(j))+j+b'\0'*pad+data)
-ent['hash'] = hashlib.sha256(j).hexdigest(); pl['CFBundleShortVersionString'] = pl['CFBundleVersion'] = ver; plistlib.dump(pl, open(info, 'wb'), sort_keys=False)
+ent['hash'] = hashlib.sha256(j).hexdigest(); pl['CFBundleShortVersionString'] = pl['CFBundleVersion'] = ver; ext = json.load(open(os.path.join(MAC, 'package.json'))).get('build', {}).get('mac', {}).get('extendInfo', {}); [pl.__setitem__(k, v) for k, v in ext.items() if k.startswith('NS') and k.endswith('UsageDescription')]; plistlib.dump(pl, open(info, 'wb'), sort_keys=False)
 
 # Resources/app: what stage.js puts there
 put = lambda a, n, x=False: (shutil.copy(a, os.path.join(R, 'app', n)), x and os.chmod(os.path.join(R, 'app', n), 0o755))

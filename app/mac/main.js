@@ -671,29 +671,57 @@ ipcMain.handle('dump:scan', async (e, o) => {
   return { files: out.sort((a, b) => a.at - b.at) };
 });
 async function dumpSame(a, b, size) { const P = async (f) => { const h = await fs.promises.open(f, 'r'), n = Math.min(size, 4194304), x = Buffer.alloc(n), y = Buffer.alloc(n); try { await h.read(x, 0, n, 0); await h.read(y, 0, n, size - n); } finally { await h.close(); } return [x, y]; }; const [p, q] = [await P(a), await P(b)]; return p[0].equals(q[0]) && p[1].equals(q[1]); }
-ipcMain.handle('dump:stop', () => { dumpStop = true; return true; });
+ipcMain.handle('dump:stop', () => { dumpStop = true; return dumpFinderOn ? { finder: true } : true; });
+// ---------- Round 123: Finder does the copy (his "regular file transfer"): every clip with the camera's side files
+// (C2061.MP4 + C2061M01.XML), same names and dates, never over a file that's there. Nothing else runs after it. ----------
+let dumpFinderOn = false;
+const DUMP_SIDE = /\.(xml|thm|xmp)$/i;
+function dumpSides(p, cache) {
+  const d = path.dirname(p), b = path.basename(p, path.extname(p)).toLowerCase();
+  if (!cache[d]) { try { cache[d] = fs.readdirSync(d).filter((n) => !n.startsWith('.') && DUMP_SIDE.test(n)); } catch (x) { cache[d] = []; } }
+  return cache[d].filter((n) => { const s = n.toLowerCase(), base = s.slice(0, s.length - path.extname(s).length); return base.startsWith(b) && /^(m\d\d)?$/.test(base.slice(b.length)); }).map((n) => path.join(d, n));
+}
+const DUMP_AS = 'on run argv\nset d to (POSIX file (item 1 of argv)) as alias\nset L to {}\nrepeat with i from 2 to count of argv\nset end of L to ((POSIX file (item i of argv)) as alias)\nend repeat\nwith timeout of 172800 seconds\ntell application "Finder" to duplicate L to d\nend timeout\nreturn "ok"\nend run';
+function dumpFinder(dest, files) {
+  return new Promise((res) => {
+    let p, err = ''; try { p = spawn('/usr/bin/osascript', ['-e', DUMP_AS, dest].concat(files), { stdio: ['ignore', 'pipe', 'pipe'] }); } catch (x) { return res({ ok: false, err: String(x.message) }); }
+    p.stderr.on('data', (d) => { err += d; }); p.on('error', (x) => res({ ok: false, err: String(x.message) })); p.on('close', (c) => res({ ok: c === 0, err: err.trim() }));
+  });
+}
+function dumpFinderErr(err) {
+  if (/-1743|not authori[sz]ed|not allowed to send/i.test(err)) { try { shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_Automation'); } catch (x) {} return 'Operator needs your OK to use Finder: System Settings → Privacy & Security → Automation → Operator → turn on Finder. Then press Try again.'; }
+  if (/-128|cancel/i.test(err)) return 'Stopped in Finder. What was already copied is fine.';
+  if (/-15267|already exists/i.test(err)) return 'Finder found a file with the same name there and stopped. Nothing was replaced.';
+  return 'Finder couldn’t copy it: ' + String(err || 'no answer').replace(/^.*execution error:\s*/i, '').slice(0, 200);
+}
 ipcMain.handle('dump:start', async (e, o) => {
-  if (dumpBusy) return { ok: false, error: 'Already uploading.' }; const dest = dumpDest(o.dest); if (!dest || !fs.existsSync(dest)) return { ok: false, error: 'The footage folder isn’t there. Is the drive plugged in?' };
+  if (dumpBusy) return { ok: false, error: 'Already copying.' }; const dest = dumpDest(o.dest); if (!dest || !fs.existsSync(dest)) return { ok: false, error: 'The footage folder isn’t there. Is the drive plugged in?' };
   const clean = (s) => String(s || '').split('/').map((x) => x.replace(/[:\\\u0000-\u001f]/g, ' ').replace(/^\.+/, '').trim()).filter(Boolean).join('/'), dir = path.join(dest, clean(o.folder));
-  dumpBusy = true; dumpStop = false; let i = 0, bytes = 0, copied = 0, skipped = 0, last = 0, part = '';
+  dumpBusy = true; dumpStop = false; let tick = null;
   try {
-    const F = []; for (const f of (o.files || []).slice(0, 5000)) { const p = edSafe(f.path); if (!p || !DUMP_RE.test(p)) continue; const s = fs.statSync(p); F.push({ p, size: s.size, at: s.atime, mt: s.mtime, sub: clean(f.sub) }); }
-    const total = F.reduce((a, f) => a + f.size, 0), st = fs.statfsSync(dest), free = st.bavail * st.bsize;
-    // (R122) only what isn't already there counts, and the answer says how much room there is
-    const need = F.reduce((a, f) => { try { const t = path.join(dir, f.sub, path.basename(f.p)); if (fs.existsSync(t) && fs.statSync(t).size === f.size) return a; } catch (x) {} return a + f.size; }, 0);
+    const F = [], seen = new Set(), cache = {};
+    const add = (p, sub) => { if (seen.has(p)) return; seen.add(p); let s; try { s = fs.statSync(p); } catch (x) { return; } if (s.isFile()) F.push({ p, size: s.size, sub }); };
+    for (const f of (o.files || []).slice(0, 5000)) { const p = edSafe(f.path); if (!p || !DUMP_RE.test(p)) continue; const sub = clean(f.sub); add(p, sub); dumpSides(p, cache).forEach((q) => add(q, sub)); }
+    const todo = [], clash = []; let skipped = 0;
+    F.forEach((f) => { const to = path.join(dir, f.sub, path.basename(f.p)); let z = -1; try { z = fs.statSync(to).size; } catch (x) {} if (z === f.size) skipped++; else if (z >= 0) clash.push(path.basename(f.p)); else todo.push(Object.assign(f, { to })); });
+    const need = todo.reduce((a, f) => a + f.size, 0), st = fs.statfsSync(dest), free = st.bavail * st.bsize;
     if (free < need + 1e9) return { ok: false, room: true, need, free, error: 'Not enough room there: this needs ' + Math.ceil(need / 1e9) + ' GB and ' + Math.floor(free / 1e9) + ' GB is free.' };
-    const say = (name, force) => { if (!force && Date.now() - last < 300) return; last = Date.now(); try { win && win.webContents.send('dump:progress', { i, n: F.length, bytes, total, name }); } catch (x) {} };
-    for (const f of F) {
-      i++; const d = path.join(dir, f.sub), ext = path.extname(f.p), nm = path.basename(f.p, ext); fs.mkdirSync(d, { recursive: true }); let to = path.join(d, nm + ext), k = 1, there = false;
-      while (fs.existsSync(to)) { if (fs.statSync(to).size === f.size && await dumpSame(f.p, to, f.size)) { there = true; break; } to = path.join(d, nm + ' (' + (++k) + ')' + ext); }
-      say(path.basename(f.p), true); if (there) { skipped++; bytes += f.size; continue; }
-      part = to + '.part'; const rd = fs.createReadStream(f.p, { highWaterMark: 4194304 }); rd.on('data', (b) => { bytes += b.length; say(path.basename(f.p)); if (dumpStop) rd.destroy(new Error('Stopped. What was already copied is fine.')); });
-      await require('stream/promises').pipeline(rd, fs.createWriteStream(part));
-      if (fs.statSync(part).size !== f.size || !(await dumpSame(f.p, part, f.size))) throw new Error(path.basename(f.p) + ' didn’t copy right. Try again.');
-      fs.utimesSync(part, f.at, f.mt); fs.renameSync(part, to); part = ''; copied++;
+    const say = () => { let b = 0, i = 0; todo.forEach((f) => { try { const z = fs.statSync(f.to).size; b += Math.min(z, f.size); if (z === f.size) i++; } catch (x) {} }); try { win && win.webContents.send('dump:progress', { i, n: todo.length, bytes: b, total: need, name: 'Finder is copying', finder: true }); } catch (x) {} };
+    if (todo.length) {
+      const G = {}; todo.forEach((f) => { (G[f.sub] = G[f.sub] || []).push(f.p); });
+      dumpFinderOn = true; say(); tick = setInterval(say, 1000);
+      for (const sub of Object.keys(G)) {
+        const d = path.join(dir, sub); fs.mkdirSync(d, { recursive: true });
+        for (let k = 0; k < G[sub].length; k += 1500) { const r = await dumpFinder(d, G[sub].slice(k, k + 1500)); if (!r.ok) return { ok: false, error: dumpFinderErr(r.err), finder: true, dir: todo.some((f) => fs.existsSync(f.to)) ? dir : '' }; }
+      }
+      clearInterval(tick); tick = null; say();
     }
-    return { ok: true, dir, copied, skipped };
-  } catch (x) { if (part) try { fs.rmSync(part, { force: true }); } catch (y) {} return { ok: false, error: String(x.message || x), dir: copied ? dir : '' }; } finally { dumpBusy = false; }
+    // checked: every file has all its bytes, and its start and end match the card
+    const bad = []; for (const f of todo) { let ok = false; try { ok = fs.statSync(f.to).size === f.size && await dumpSame(f.p, f.to, f.size); } catch (x) {} if (!ok) bad.push(path.basename(f.p)); }
+    if (bad.length) return { ok: false, error: bad.length + ' file' + (bad.length === 1 ? '' : 's') + ' didn’t copy all the way (' + bad.slice(0, 3).join(', ') + (bad.length > 3 ? '…' : '') + '). Try again.', dir, finder: true };
+    if (clash.length) return { ok: false, error: clash.length + ' file' + (clash.length === 1 ? ' has' : 's have') + ' the same name as a different file already there (' + clash.slice(0, 3).join(', ') + (clash.length > 3 ? '…' : '') + '). Nothing was replaced: sort those by hand.', dir, clash, finder: true };
+    return { ok: true, dir, copied: todo.length, skipped, finder: true };
+  } catch (x) { return { ok: false, error: String(x.message || x), dir: '' }; } finally { if (tick) clearInterval(tick); dumpFinderOn = false; dumpBusy = false; }
 });
 // Op opens an app, a file or a site he was asked to (never something that would run as a program)
 ipcMain.handle('op:open', async (e, o) => {
@@ -1220,16 +1248,61 @@ ipcMain.handle('st:mine', () => { const d = path.join(HOME, 'Downloads'); try { 
 // what the AI edits take up: every "Ai editing" folder, the older versions inside, and what Op remembers about the clips
 const duOf = async (d) => { if (!fs.existsSync(d)) return 0; const r = await edRunBin('/usr/bin/du', ['-sk', d], 120000); return (parseInt(r.out, 10) || 0) * 1024; };
 function aiRoots() { const L = [path.join(HOME, 'Movies')]; try { fs.readdirSync('/Volumes').forEach((v) => { const p = path.join('/Volumes', v); if (!fs.lstatSync(p).isSymbolicLink()) L.push(p); }); } catch (x) {} return L.map((r) => path.join(r, 'Ai editing')).filter((r) => { try { return fs.lstatSync(r).isDirectory(); } catch (x) { return false; } }); }
+function aiSub(d) { try { return fs.readdirSync(d, { withFileTypes: true }).filter((x) => x.isDirectory() && !x.name.startsWith('.')).map((x) => path.join(d, x.name)); } catch (x) { return []; } }
+// older versions: every vN but the newest of each video, plus the old project's "Older versions" and "Phone previews"
+// folders (Round 123); anything in keep (the newest of each video, every version of a video in Review, what's waiting to post) stays
 function aiOld(keep) {
-  const K = (keep || []).map((k) => path.resolve(String(k))), out = [], sub = (d) => { try { return fs.readdirSync(d, { withFileTypes: true }).filter((x) => x.isDirectory() && !x.name.startsWith('.')).map((x) => path.join(d, x.name)); } catch (x) { return []; } };
-  aiRoots().forEach((r) => sub(r).forEach((c) => sub(c).forEach((dt) => sub(dt).forEach((t) => { const V = sub(t).filter((v) => /^v\d+$/.test(path.basename(v))).sort((a, b) => Number(path.basename(b).slice(1)) - Number(path.basename(a).slice(1))); V.slice(1).forEach((v) => { if (!K.some((k) => k === v || k.startsWith(v + path.sep))) out.push(v); }); }))));
+  const K = (keep || []).map((k) => path.resolve(String(k))), out = [], kept = (v) => K.some((k) => k === v || k.startsWith(v + path.sep));
+  aiRoots().forEach((r) => aiSub(r).forEach((c) => aiSub(c).forEach((dt) => aiSub(dt).forEach((t) => {
+    const nm = path.basename(t); if (/^phone previews$/i.test(nm)) { if (!kept(t)) out.push(t); return; }
+    const S = aiSub(t), V = S.filter((v) => /^v\d+$/.test(path.basename(v))).sort((a, b) => Number(path.basename(b).slice(1)) - Number(path.basename(a).slice(1)));
+    V.slice(1).forEach((v) => { if (!kept(v)) out.push(v); });
+    S.filter((v) => /^older versions$/i.test(path.basename(v))).forEach((v) => { if (!kept(v)) out.push(v); });
+  }))));
   return out;
 }
-ipcMain.handle('ed:storage', async (e, o) => { const old = aiOld(o && o.keep), R = aiRoots(), [a, b, c] = await Promise.all([Promise.all(R.map(duOf)), Promise.all(old.map(duOf)), duOf(ED_MEM)]), sum = (L) => L.reduce((x, y) => x + y, 0); return { ok: true, edits: sum(a), old: sum(b), oldN: old.length, cache: c }; });
+// leftovers: an edit's temp files, failed tries and tools it downloaded, and the shared cache's temp folder
+function aiTemp() {
+  const out = []; aiRoots().forEach((r) => aiSub(r).forEach((c) => { const t = path.join(c, '_cache', 'tmp'); if (fs.existsSync(t)) out.push(t); aiSub(c).forEach((dt) => aiSub(dt).forEach((v) => ['tmp', 'tools', 'fails'].forEach((n) => { const t2 = path.join(v, '_work', n); if (fs.existsSync(t2)) out.push(t2); }))); }));
+  return out;
+}
+// what Op remembers about clips: scans (Claude wrote them: a clip's log or its one-line note, these cost the plan) are
+// never cleared. Only what the Mac makes again by itself goes: pictures of a clip, transcripts, sharpness checks, file facts.
+function memMac(v) { return !!v && typeof v === 'object' && (typeof v.img === 'string' || Array.isArray(v.words) || Array.isArray(v.rows) || (typeof v.file === 'string' && v.size !== undefined && v.dur !== undefined)) && v.log === undefined && v.text === undefined; }
+async function memSplit() {
+  const o = { scan: { n: 0, bytes: 0 }, mac: { n: 0, bytes: 0 }, files: [] }; let L = [], k = 0; try { L = await fs.promises.readdir(ED_MEM); } catch (x) { return o; }
+  for (const f of L) {
+    if (!f.endsWith('.json')) continue; const p = path.join(ED_MEM, f); let s, v = null; try { s = await fs.promises.stat(p); v = JSON.parse(await fs.promises.readFile(p, 'utf8')); } catch (x) { continue; }
+    if (memMac(v)) { o.mac.n++; o.mac.bytes += s.size; o.files.push(p); } else { o.scan.n++; o.scan.bytes += s.size; }
+    if (++k % 150 === 0) await new Promise((r) => setImmediate(r));
+  }
+  return o;
+}
+ipcMain.handle('ed:storage', async (e, o) => { const old = aiOld(o && o.keep), R = aiRoots(), [a, b, m] = await Promise.all([Promise.all(R.map(duOf)), Promise.all(old.map(duOf)), memSplit()]), sum = (L) => L.reduce((x, y) => x + y, 0); return { ok: true, edits: sum(a), old: sum(b), oldN: old.length, cache: m.mac.bytes, scans: m.scan.n }; });
+// Round 123: one map of everything Op keeps, where it is, and what's safe to clear
+// one du pass per folder gives the size of every folder inside it (40 du's at once on an exFAT drive took 2 minutes)
+async function duMap(root) { const M = {}; if (!fs.existsSync(root)) return M; const r = await edRunBin('/usr/bin/du', ['-k', root], 600000); String(r.out || '').split('\n').forEach((l) => { const i = l.indexOf('\t'); if (i > 0) M[l.slice(i + 1)] = (parseInt(l.slice(0, i), 10) || 0) * 1024; }); return M; }
+let stLast = null;
+ipcMain.handle('st:map', async (e, o) => {
+  if (o && !o.fresh && stLast && Date.now() - stLast.at < 10 * 60000) return stLast.r;
+  const sum = (L) => L.reduce((x, y) => x + y, 0), R = aiRoots(), old = aiOld(o && o.keep), tmp = aiTemp(), caches = [];
+  R.forEach((r) => aiSub(r).forEach((c) => { const k = path.join(c, '_cache'); if (fs.existsSync(k)) caches.push(k); }));
+  const vols = [...new Set(R.map((r) => path.dirname(r)))], chats = vols.map((v) => path.join(HOME, '.claude', 'projects', v.replace(/[^A-Za-z0-9]/g, '-'))).filter((d) => fs.existsSync(d));
+  const tools = [path.join(FX_DIR, 'py'), ED_BIN, ED_MODELS, path.join(HOME, '.cache', 'huggingface')].filter((d) => fs.existsSync(d));
+  const oldTools = []; try { fs.readdirSync('/Volumes').forEach((v) => { const t = path.join('/Volumes', v, 'tools'); if (fs.existsSync(path.join(t, 'bin', 'ffmpeg'))) oldTools.push(t); }); } catch (x) {}
+  const others = []; for (const d of (o && o.roots || []).map(edSafe).filter(Boolean)) { const look = (x, n) => { aiSub(x).forEach((y) => { const b = path.basename(y); if (/^(ai edits?( folder)?)$/i.test(b)) others.push(y); else if (n < 1 && !/^(Ai editing|Assets|Graphics|Finished|B-roll|All B-roll)$/i.test(b)) look(y, n + 1); }); }; look(d, 0); }
+  const D = {}; for (const r of R) Object.assign(D, await duMap(r)); const at = (d) => D[d] || 0;
+  const [m, ch, to, ot, oth] = await Promise.all([memSplit(), Promise.all(chats.map(duOf)), Promise.all(tools.map(duOf)), Promise.all(oldTools.map(duOf)), Promise.all(others.map(duOf))]);
+  const all = sum(R.map(at)), cache = sum(caches.map((c) => at(c) - at(path.join(c, 'tmp')))), ol = sum(old.map(at)), tm = sum(tmp.map(at));
+  const r = { ok: true, at: Date.now(), mem: ED_MEM, scans: m.scan, pics: m.mac, roots: R, all, old: ol, oldN: old.length, temp: tm, tempN: tmp.length, cache, caches, newest: Math.max(0, all - ol - tm - cache),
+    chats: { bytes: sum(ch), dirs: chats }, tools: { bytes: sum(to), dirs: tools }, oldTools: oldTools.map((d, i) => ({ dir: d, bytes: ot[i] })), others: others.map((d, i) => ({ dir: d, bytes: oth[i] })) };
+  stLast = { at: Date.now(), r }; return r;
+});
 ipcMain.handle('ed:storageClear', async (e, o) => {
-  let n = 0, left = 0;
-  if (o && o.what === 'cache') { let L = []; try { L = fs.readdirSync(ED_MEM).filter((f) => f.endsWith('.json')); } catch (x) {} L.forEach((f) => { const p = path.join(ED_MEM, f); try { if (fs.statSync(p).size < 2000) { const v = JSON.parse(fs.readFileSync(p, 'utf8')); if (v && typeof v.text === 'string' && Object.keys(v).length === 1) return; } } catch (x) {} try { fs.rmSync(p, { force: true }); n++; } catch (x) { left++; } }); return { ok: true, n, left }; }
+  let n = 0, left = 0; stLast = null;
+  if (o && o.what === 'cache') { const m = await memSplit(); m.files.forEach((p) => { try { fs.rmSync(p, { force: true }); n++; } catch (x) { left++; } }); return { ok: true, n, left }; }
   if (o && o.what === 'old') { for (const d of aiOld(o.keep)) { try { await shell.trashItem(d); n++; } catch (x) { left++; } } return { ok: true, n, left }; }
+  if (o && o.what === 'temp') { for (const d of aiTemp()) { try { await shell.trashItem(d); n++; } catch (x) { left++; } } return { ok: true, n, left }; }
   return { ok: false };
 });
 // checks posting end to end without posting: a 2 second clip goes up as a draft (drafts never publish), then it's deleted
@@ -1276,6 +1349,8 @@ async function ftFacts(L) {
   for (const f of L) { try { const s = await fs.promises.stat(f); o.n++; o.size += s.size; if (s.mtimeMs > o.last) o.last = s.mtimeMs; if (!o.first || s.mtimeMs < o.first) o.first = s.mtimeMs; const t = edMemGet('note|' + path.basename(f) + '|' + s.size + '|' + Math.round(s.mtimeMs / 2000)); if (t) { if (edMemGet('deep1|' + path.basename(f) + '|' + s.size + '|' + Math.round(s.mtimeMs / 2000))) o.noted++; if (/^B-roll:/.test(t.text || '')) { o.broll++; if (/\/B-roll\//.test(f)) o.sorted++; } } } catch (x) {} if (++k % 40 === 0) await ftRest(); }
   return o;
 }
+// Round 123: a footage folder for a shoot doc, picked by hand
+ipcMain.handle('ft:pickDir', async () => { const r = await dialog.showOpenDialog(win, { title: 'Pick the footage for this shoot doc', buttonLabel: 'Use this folder', properties: ['openDirectory', 'multiSelections'] }); return r.canceled ? [] : r.filePaths.map(edSafe).filter(Boolean); });
 ipcMain.handle('ft:dirs', (e, o) => { const d = edSafe(o && o.root); if (!d || !fs.existsSync(d)) return { ok: false, dirs: [] }; try { return { ok: true, dirs: fs.readdirSync(d, { withFileTypes: true }).filter((x) => x.isDirectory() && !x.name.startsWith('.')).map((x) => x.name) }; } catch (x) { return { ok: false, dirs: [] }; } });
 ipcMain.handle('ft:sub', (e, o) => { const d = edSafe(o && o.dir); if (!d || !fs.existsSync(d)) return { ok: false }; try { CL_NEED.forEach((s) => fs.mkdirSync(path.join(d, s), { recursive: true })); return Object.assign(clInfo(d), { id: o.id }); } catch (x) { return { ok: false, error: String(x.message) }; } });
 ipcMain.handle('ft:lib', async (e, o) => {

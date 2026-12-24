@@ -121,6 +121,8 @@ contextBridge.exposeInMainWorld('operatorApp', {
   opHands: (o) => ipcRenderer.invoke('op:hands', o),
   pathOf: (f) => { try { return require('electron').webUtils.getPathForFile(f); } catch (e) { return ''; } },
   edStorageClear: (o) => ipcRenderer.invoke('ed:storageClear', o),
+  stMap: (o) => ipcRenderer.invoke('st:map', o),
+  ftPickDir: () => ipcRenderer.invoke('ft:pickDir'),
   znTest: (o) => ipcRenderer.invoke('zn:test', o),
   ntfySend: (o) => ipcRenderer.invoke('ntfy:send', o),
   phoneLogin: (o) => ipcRenderer.invoke('phone:login', o),
