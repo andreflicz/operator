@@ -1,0 +1,21 @@
+# Round 126 (4.57.0): Studio, the gaps
+
+No notes this time. He asked: "check over the app, and make everything better. Studio is the most important part … fill in
+missing gaps in Studio" (then two more passes over the whole app: Rounds 127 and 128). So this round comes from an audit of
+his own Studio data and chats (read-only copy), not from a list.
+
+| Found in his data | What changed |
+|---|---|
+| "API Error: Output blocked by content filtering policy", "API Error: Can't reach the API server", "Connection refused" came back as **Op's reply** in four videos. The session "succeeded" with an error text, so nothing retried and he typed "Try again." / "Carry on." | An error is never a reply: the Mac side reports it as failed (`mac/main.js` op:task) and the app checks too. A hiccup on Claude's side is retried twice by itself in the same session; the internet case goes to the Round 116 wait; under Auto it also picks itself up later. When it does stop, the reason is plain ("Claude is overloaded right now", "Your Claude plan hit its limit (it resets at 3am)"). |
+| Op's replies in the Op chat were one blob: every line break was stripped (the voice path's text cleaner), so bullets and a table read as "… Christmas. - **Fresh:** … \| JJS \| Batusha \|". One reply after a big request was just "Done." | Text turns keep their lines. Op is told: short lines, "- " lists, never a table, always end with what it did and what's next. If it still says nothing, the app lists what went to the editor ("Sent to the editor: - **Fresh:** in line"). Old one-line replies got their list lines back (once). |
+| A video Op started from the chat used the **Make draft**. When the editor asked something instead of queuing, the draft kept that chat, and the next "new" video inherited it: "Walk the store" (Key Foods) carried two messages about "I am not like everybody else" (Brothers Mechanical). Several videos asked for at once also shared that one draft. | "New" from the Op chat is a clean draft. It carries on the same draft only when Op started it in that thread within 45 minutes (his answer to the editor's question). His own half-written Make draft is put aside and comes back. An abandoned Op draft's chat is kept aside in the data, not shown. Video tools from one reply run one after the other. |
+| 42 rules waiting on Algorithm → To approve, most of them the same rule again (seven versions of "Key Foods videos: 10-15 seconds…"); 8 approved rules that all say "voice cuts must sound clean". Rules could only be "every video" or a niche, so "Key Foods videos: …" was filed as every video. | The same rule shows once ("Said 3 times"); Add adds the fullest wording and clears its twins (42 → 21 rows on his data). A rule he already has isn't suggested again. **Rules per client**: a rule that names a client is filed under that client ("Only Key Foods Yonkers" in the Edit picker), reaches only that client's videos, and sits under Niches → Clients. Approved repeats: **Merge 8 repeats** (keeps the fullest, Undo). |
+| Videos used another client's footage ("You used brothers mechanical files … only use from one client", twice). The app had the clip list of every version and each client's folder, and said nothing. | Review shows "5 clips are from Brothers Mechanical's footage" with **They're fine** (remembered for that video) and **Swap them** (tells the editor which files). The editor is told whose footage the video is, which folders belong to other clients, and that a card can hold two clients. Misfiled footage is still allowed when it clearly is that client's. |
+| "Send the song name / it's in my mac recent downloads" | The editor looks for a named song itself first: newest audio in ~/Downloads, ~/Music, then the sound folders. |
+| Make always opened on "Me (personal brand)" | A fresh Make starts on the client of his last video. |
+| "Videos you make wait here and get edited one at a time." (two at once since R125) | Gone. |
+
+Not verified here: a real API error mid-edit (tested with a stand-in session); the client-footage flag depends on each
+client's folder being set on Footage (all five are).
+
+Files: `src/js/32z9zu-r126.js`, ROUND 126 CSS block, `mac/main.js` (op:task: is_error = failed), `scripts/e2e/r126-test.js` (18 checks).

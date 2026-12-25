@@ -14025,3 +14025,11 @@ body[data-r125-seg] .r107-main .r94-sh h3{ color:color-mix(in srgb, var(--r125) 
 .r125-fly.is-queue{ border-color:#22D3EE; box-shadow:0 10px 30px rgba(34,211,238,.3); } .r125-fly.is-review{ border-color:#34D399; box-shadow:0 10px 30px rgba(52,211,153,.3); }
 /* not in front: nothing animates */
 html.r125-away *, html.r125-away *::before, html.r125-away *::after{ animation-play-state:paused !important; }
+
+/* ===== ROUND 126 ===== */
+.r126-x{ font-style:normal; font-weight:650; color:#F5B84B; }
+.r126-h3{ display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.r126-h3 .btn{ text-transform:none; letter-spacing:0; }
+.r126-mx{ display:flex; align-items:center; gap:10px; margin:0 0 14px; padding:10px 12px 10px 14px; border-radius:14px; background:rgba(245,184,75,.09); border:1px solid rgba(245,184,75,.32); font-size:13.5px; }
+.r126-mx i{ width:8px; height:8px; border-radius:50%; background:#F5B84B; flex:none; }
+.r126-mx b{ font-weight:600; min-width:0; }

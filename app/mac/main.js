@@ -1530,7 +1530,7 @@ ipcMain.handle('op:task', (e, o) => new Promise((res) => {
     let j = null; try { j = JSON.parse(l); } catch (x) { return; }
     if (j.session_id) session = j.session_id;
     if (j.type === 'assistant' && j.message) (j.message.content || []).forEach((b) => { if (b.type === 'tool_use') send({ step: opTaskLabel(b) }); else if (b.type === 'text' && b.text && b.text.trim()) { last = b.text.trim(); send({ say: last.slice(0, 400) }); } });
-    if (j.type === 'result') { done = true; const txt = String(j.result || last || '').trim(), m = txt.match(/(?:^|\n)\s*ASK:\s*([^\n]+)\s*$/); res({ ok: j.subtype === 'success' || !!m, text: m ? txt.slice(0, m.index).trim() : txt, ask: m ? m[1].trim() : '', session, cost: j.total_cost_usd || 0, tok: ccTok(j), error: j.subtype === 'success' ? '' : String(j.subtype || 'stopped') }); }
+    if (j.type === 'result') { done = true; const txt = String(j.result || last || '').trim(), m = txt.match(/(?:^|\n)\s*ASK:\s*([^\n]+)\s*$/); const bad = !!j.is_error && !m; res({ ok: (j.subtype === 'success' && !bad) || !!m, text: bad ? '' : (m ? txt.slice(0, m.index).trim() : txt), ask: m ? m[1].trim() : '', session, cost: j.total_cost_usd || 0, tok: ccTok(j), error: bad ? (txt || 'Claude had a problem').slice(0, 400) : (j.subtype === 'success' ? '' : String(j.subtype || 'stopped')) }); }
   };
   p.stdout.on('data', (d) => { buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { const l = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (l) line(l); } });
   p.stderr.on('data', (d) => { err += d; if (err.length > 8000) err = err.slice(-8000); });
