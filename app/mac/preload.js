@@ -63,6 +63,7 @@ contextBridge.exposeInMainWorld('operatorApp', {
   // Round 94
   edOutDir: (o) => ipcRenderer.invoke('ed:outDir', o),
   edPickDoc: () => ipcRenderer.invoke('ed:pickDoc'),
+  cdSave: (o) => ipcRenderer.invoke('cd:save', o), cdRead: (o) => ipcRenderer.invoke('cd:read', o), cdDel: (o) => ipcRenderer.invoke('cd:del', o), cdGdoc: (o) => ipcRenderer.invoke('cd:gdoc', o),
   dumpVols: () => ipcRenderer.invoke('dump:vols'),
   dumpPickDest: () => ipcRenderer.invoke('dump:pickDest'),
   dumpScan: (o) => ipcRenderer.invoke('dump:scan', o),

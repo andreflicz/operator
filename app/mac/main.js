@@ -550,6 +550,66 @@ ipcMain.handle('ed:pickDoc', async () => {
     return { name, path: f, text: out.slice(0, 200000) };
   } catch (x) { return { name, error: String(x.message).slice(0, 200) }; }
 });
+// ---- Round 134: a client's documents (research, brand, offers). The text lives in Operator's own folder, one file each. ----
+const CD_DIR = path.join(app.getPath('userData'), 'ClientDocs');
+const cdSafe = (x) => String(x || '').replace(/[^\w-]/g, '').slice(0, 40);
+const cdFile = (o, ext) => { const c = cdSafe(o && o.cid), i = cdSafe(o && o.id); return c && i ? path.join(CD_DIR, c, i + (ext || '.txt')) : ''; };
+ipcMain.handle('cd:save', (e, o) => {
+  try {
+    const f = cdFile(o, o && o.pdf ? '.pdf' : '.txt'); if (!f) return { ok: false, error: 'no name' }; fs.mkdirSync(path.dirname(f), { recursive: true });
+    if (o.pdf) fs.writeFileSync(f, Buffer.from(String(o.pdf), 'base64')); else fs.writeFileSync(f, String(o.text || '').slice(0, 1500000), 'utf8');
+    return { ok: true, file: f };
+  } catch (x) { return { ok: false, error: String(x.message).slice(0, 200) }; }
+});
+ipcMain.handle('cd:read', (e, o) => { try { const f = cdFile(o); return f && fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : ''; } catch (x) { return ''; } });
+ipcMain.handle('cd:del', (e, o) => { for (const x of ['.txt', '.pdf']) { try { const f = cdFile(o, x); if (f && fs.existsSync(f)) fs.unlinkSync(f); } catch (y) {} } return { ok: true }; });
+// a Google Doc: its text through Google's own "download as text", signed in once in a small window of Operator's own
+const cdDocId = (u) => { const m = String(u || '').match(/\/document\/(?:u\/\d+\/)?d\/([\w-]{20,})/) || String(u || '').match(/^([\w-]{25,})$/); return m ? m[1] : ''; };
+function cdFetch(id) {
+  return new Promise((res) => {
+    try {
+      const { net, session } = require('electron'), ses = session.fromPartition('persist:opgdocs');
+      const rq = net.request({ url: 'https://docs.google.com/document/d/' + id + '/export?format=txt', session: ses, useSessionCookies: true, redirect: 'follow' });
+      const t = setTimeout(() => { try { rq.abort(); } catch (x) {} res({ ok: false, error: 'Google took too long' }); }, 45000);
+      rq.on('response', (r) => {
+        const bufs = []; r.on('data', (d) => bufs.push(d));
+        r.on('end', () => {
+          clearTimeout(t); const type = String(r.headers['content-type'] || ''), disp = String(r.headers['content-disposition'] || ''), body = Buffer.concat(bufs).toString('utf8');
+          if (r.statusCode === 200 && /text\/plain/.test(type)) { let title = ''; const m = disp.match(/filename\*=UTF-8''([^;]+)/i) || disp.match(/filename="([^"]+)"/i); if (m) { try { title = decodeURIComponent(m[1]).replace(/\.txt$/i, ''); } catch (x) { title = m[1]; } } return res({ ok: true, text: body.replace(/^\uFEFF/, '').slice(0, 1500000), title }); }
+          res({ ok: false, signin: r.statusCode === 401 || r.statusCode === 403 || /text\/html/.test(type), error: r.statusCode === 404 ? 'Google can’t find that document' : 'not signed in' });
+        });
+      });
+      rq.on('error', (x) => { clearTimeout(t); res({ ok: false, error: String(x.message).slice(0, 160) }); });
+      rq.end();
+    } catch (x) { res({ ok: false, error: String(x.message).slice(0, 160) }); }
+  });
+}
+function cdSignIn(id) {
+  return new Promise((res) => {
+    let done = false; const w = new BrowserWindow({ width: 520, height: 720, parent: win, title: 'Sign in to Google (once) so Operator can read your documents', webPreferences: { partition: 'persist:opgdocs', contextIsolation: true, nodeIntegration: false } });
+    // (Google refuses sign-in to browsers that call themselves Electron)
+    w.webContents.setUserAgent('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15');
+    const fin = (ok) => { if (done) return; done = true; try { if (!w.isDestroyed()) w.close(); } catch (x) {} res(ok); };
+    w.webContents.on('did-navigate', (e, url) => { if (/^https:\/\/docs\.google\.com\/document\//.test(url)) setTimeout(() => fin(true), 600); });
+    w.on('closed', () => fin(false));
+    w.loadURL('https://docs.google.com/document/d/' + id + '/edit').catch(() => {});
+  });
+}
+ipcMain.handle('cd:gdoc', async (e, o) => {
+  try {
+    let id = cdDocId(o && o.url), title = '';
+    if (o && o.pick) {
+      const root = drvRoots()[0], r = await dialog.showOpenDialog(win, { title: 'A Google Doc from your Drive', defaultPath: root ? path.join(root, 'My Drive') : undefined, properties: ['openFile'], filters: [{ name: 'Google Docs', extensions: ['gdoc'] }] });
+      if (r.canceled || !r.filePaths[0]) return null;
+      try { id = String(JSON.parse(fs.readFileSync(r.filePaths[0], 'utf8')).doc_id || ''); title = path.basename(r.filePaths[0]).replace(/\.gdoc$/i, ''); } catch (x) { return { ok: false, error: 'that isn’t a Google Doc' }; }
+    }
+    if (!id) return { ok: false, error: 'that isn’t a Google Docs link' };
+    let r = await cdFetch(id);
+    if (!r.ok && r.signin) { const ok = await cdSignIn(id); if (!ok) return { ok: false, error: 'You closed the Google window before the document opened', title }; r = await cdFetch(id); }
+    if (!r.ok) return { ok: false, error: r.error, title };
+    return { ok: true, text: r.text, title: title || r.title || 'Google Doc', gid: id };
+  } catch (x) { return { ok: false, error: String(x.message).slice(0, 200) }; }
+});
 // write a text file (Premiere XML, captions) into "<clips folder>/Operator edits/"
 ipcMain.handle('ed:writeEdit', (e, o) => {
   try {
