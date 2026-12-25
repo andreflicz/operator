@@ -1209,6 +1209,20 @@ async function stFetch(url, headers, ms) {
   }
   throw new Error('too many redirects');
 }
+// Round 143: what a public web page says (a link he pastes for the Script writer). Public https pages only (stFetch checks).
+ipcMain.handle('web:text', async (e, o) => {
+  try {
+    let url = String(o && o.url || '').trim().replace(/^http:\/\//i, 'https://'); if (!/^https:\/\/[^\s]+$/i.test(url) || url.length > 2000) return { ok: false, error: 'not a link' };
+    const r = await stFetch(url, null, 20000), type = String(r.headers.get('content-type') || ''); if (type && !/text\/html|text\/plain|xhtml/i.test(type)) return { ok: false, error: 'no words to read there' };
+    const raw = (await r.text()).slice(0, 1500000);
+    const dec = (t) => String(t || '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;|&#x27;/gi, "'").replace(/&#(\d{2,6});/g, (m, n) => { try { return String.fromCodePoint(Number(n)); } catch (x) { return ' '; } });
+    const meta = (n) => { const tags = raw.match(/<meta\b[^>]*>/gi) || []; for (const t of tags) { if (!new RegExp('(?:property|name)\\s*=\\s*["\']' + n + '["\']', 'i').test(t)) continue; const c = t.match(/content\s*=\s*"([^"]*)"/i) || t.match(/content\s*=\s*'([^']*)'/i); if (c && c[1].trim()) return dec(c[1]).trim(); } return ''; };
+    const title = (meta('og:title') || dec((raw.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || '')).replace(/\s+/g, ' ').trim(), desc = meta('og:description') || meta('description');
+    const body = dec(raw.replace(/<(script|style|noscript|svg|nav|footer|header|form)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<!--[\s\S]*?-->/g, ' ').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+    const text = [title, desc, body].filter(Boolean).join('\n').slice(0, 7000);
+    return text.replace(/\s/g, '').length > 40 ? { ok: true, title: title.slice(0, 200), text } : { ok: false, error: 'nothing to read there' };
+  } catch (x) { return { ok: false, error: String((x && x.message) || 'could not read it') }; }
+});
 const stTxt = (s) => String(s || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim().slice(0, 120);
 async function stPexels(q, video) {
   const key = stKey(); if (!key) return []; const j = await (await stFetch('https://api.pexels.com/' + (video ? 'videos' : 'v1') + '/search?orientation=portrait&per_page=6&query=' + encodeURIComponent(q), { Authorization: key })).json();
@@ -1939,7 +1953,7 @@ ipcMain.handle('ed:swap', async (e, o) => {
   let dur = 0; try { dur = (await edProbe(out)).dur || 0; } catch (x) {}
   return { ok: true, video: out, shots: j.shots, dur };
 });
-ipcMain.handle('ed:hear', async (e, o) => {
+async function edHearDo(o) {
   let b; try { b = Buffer.from(String(o && o.b64 || ''), 'base64'); } catch (x) { b = null; } if (!b || b.length < 800 || b.length > 3e7) return { ok: false, error: 'Nothing was recorded.' };
   const f = path.join(os.tmpdir(), 'op-hear-' + Date.now() + '.webm'), w = f.replace(/\.webm$/, '.wav');
   try {
@@ -1949,7 +1963,8 @@ ipcMain.handle('ed:hear', async (e, o) => {
     let text = ''; String(r.out).split('\n').forEach((l) => { try { const j = JSON.parse(l); if (j && typeof j.text === 'string') text = j.text; } catch (x) {} });
     return text.trim() ? { ok: true, text: text.trim() } : { ok: false, error: 'I didn’t catch that.' };
   } catch (x) { return { ok: false, error: String(x.message) }; } finally { try { fs.rmSync(f, { force: true }); fs.rmSync(w, { force: true }); } catch (x) {} }
-});
+}
+ipcMain.handle('ed:hear', (e, o) => edHearDo(o));
 // He presses "Move to <client>'s folder" on clips that were filed under another client. A rename on the same drive: nothing is
 // copied or deleted, nothing is ever overwritten, and the camera's sidecar file (C0001M01.XML) goes along.
 ipcMain.handle('ft:move', (e, o) => {
@@ -2446,7 +2461,7 @@ function phoneStart() {
     }
     if (!u.pathname.startsWith('/api/')) return send(404, { error: 'not found', hint: 'Operator serves / for the page and /t/<tag> for a tag.' });
     // what this build can do, so an error can explain itself instead of going quiet
-    if (u.pathname === '/api/version') return send(200, { ok: true, app: app.getVersion(), tags: true, routes: ['state', 'lockin', 'lockout', 'break', 'ask', 'task', 'tag', 'tags', 'runtag', 'speak', 'today', 'meals', 'meal', 'weigh', 'quick', 'taskdone', 'standard', 'call', 'version'] });
+    if (u.pathname === '/api/version') return send(200, { ok: true, app: app.getVersion(), tags: true, routes: ['state', 'lockin', 'lockout', 'break', 'ask', 'task', 'tag', 'tags', 'runtag', 'speak', 'today', 'meals', 'meal', 'weigh', 'quick', 'taskdone', 'standard', 'call', 'hear', 'version'] });
     // ---- Round 96.1: sign in with a username + password (so the one public link works anywhere) ----
     // Through Tailscale Funnel every request comes from 127.0.0.1 with a Tailscale-Funnel-Request header: those
     // need the long token a login gives; the 6-digit code only works on your own network / tailnet.
@@ -2477,6 +2492,8 @@ function phoneStart() {
     return phoneApi(req, res, u, send);
   });
   function phoneApi(req, res, u, send) {
+    // Round 143: a voice note from the phone's mic button comes back as text (the same ears as the Mac's mic button)
+    if (u.pathname === '/api/hear') { let b = ''; req.on('data', (c) => { b += c; if (b.length > 12e6) req.destroy(); }); req.on('end', async () => { let x = {}; try { x = JSON.parse(b || '{}'); } catch (e) {} try { send(200, await edHearDo({ b64: String(x.b64 || '') })); } catch (e) { send(200, { ok: false, error: 'The Mac couldn’t hear that.' }); } }); return; }
     let body = '';
     req.on('data', (c) => { body += c; if (body.length > 200000) req.destroy(); });   // (a worker sends back whole scripts)
     req.on('end', async () => {

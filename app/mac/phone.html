@@ -414,6 +414,14 @@
   .gsecs{ display:flex; gap:8px; overflow-x:auto; margin:4px 0 14px; max-width:100%; scrollbar-width:none; } .gsecs::-webkit-scrollbar{ display:none; }
   .gsecs button{ flex:none; border:0; border-radius:999px; padding:11px 15px; font-family:inherit; font-size:14.5px; font-weight:600; line-height:1; color:inherit; background:rgba(255,255,255,.08); } .gsecs button.on{ background:#fff; color:#111; } .gsecs small{ opacity:.6; margin-left:3px; }
   textarea.fld{ resize:none; height:auto; min-height:92px; padding:13px 14px; font-size:16px; font-family:inherit; line-height:1.4; }
+  /* ---- Round 143: mic beside every text box, make scripts, a version tag in the queue ---- */
+  .mic{ display:block; position:relative; z-index:2; width:40px; height:40px; margin:-48px 8px 8px auto; padding:0; border:0; border-radius:50%; background:rgba(255,255,255,.1); color:inherit; font-size:18px; line-height:40px; text-align:center; -webkit-tap-highlight-color:transparent; }
+  .mic.inrow{ flex:none; width:50px; height:50px; margin:0; line-height:50px; }
+  .mic.rec{ background:#ef4444; animation:micp 1.1s ease-in-out infinite; } .mic.busy{ opacity:.45; }
+  @keyframes micp{ 0%,100%{ box-shadow:0 0 0 0 rgba(239,68,68,.5); } 50%{ box-shadow:0 0 0 9px rgba(239,68,68,0); } }
+  textarea.hasmic{ padding-right:56px; }
+  .emk{ margin-top:14px; padding-top:14px; border-top:1px solid rgba(255,255,255,.08); } .emk > b{ display:block; margin-bottom:10px; } .emk textarea{ margin-top:10px; }
+  .ever{ font-style:normal; font-size:12px; font-weight:650; opacity:.6; margin-left:4px; }
   /* ---- Round 100: shoots, calendar, client journals, Op's chats ---- */
   .shc .shadd{ flex:none; width:44px; font-size:22px; font-weight:400; }
   .shnone .muted{ font-size:15px; }
@@ -913,10 +921,10 @@
     $('eJob').innerHTML = '<b>'+esc(d.client)+'</b> · '+esc(d.niche)+' · '+(d.len ? d.len+' sec' : 'any length')+(d.footage ? '<br>&#128193; '+esc(d.footage) : '')+(ED.engine ? '' : '<br>The editing engine isn’t set up on the Mac yet.');
     $('eMsgs').innerHTML = d.chat.length || d.busy ? msgsHtml(d) : '<div class="em op">Tell me what to edit. Like: “Key Food shoot from Dec 18, flowers hype, 15 seconds.” I find the footage on the drive and put it in the queue.</div>';
     var q = ED.jobs.filter(function(j){ return ['queued', 'planning', 'rendering', 'failed', 'waiting'].indexOf(j.status) >= 0; });
-    if(!$('eQueue').contains(document.activeElement)) $('eQueue').innerHTML = '<div class="card">'+(q.length ? q.map(function(j){ return '<div class="ejobc"><b>'+esc(j.title || 'Edit')+'</b><span>'+esc(j.client)+' · '+esc(j.stage)+'</span><div class="bar"><i style="width:'+Math.round(j.prog*100)+'%"></i></div>'+(j.status === 'queued' ? '<button class="chip" style="margin-top:10px;width:100%" data-ec="'+j.id+'">Take it out</button>' : '')+(j.status === 'waiting' ? '<div class="emsgs" data-rm="'+j.id+'" style="margin-top:10px">'+msgsHtml({id:j.id, chat:j.chat.slice(-2), busy:j.busy})+'</div><textarea class="say" rows="2" data-rt="'+j.id+'" placeholder="Answer Op"></textarea><button class="chip" style="margin-top:8px;width:100%" data-rs="'+j.id+'">Send</button>' : '')+'</div>'; }).join('') : '<div class="muted">Nothing in the queue.</div>')+'</div>';
+    if(!$('eQueue').contains(document.activeElement)) $('eQueue').innerHTML = '<div class="card">'+(q.length ? q.map(function(j){ return '<div class="ejobc"><b>'+esc(j.title || 'Edit')+(j.n && j.status !== 'waiting' ? ' <i class="ever">v'+(j.n + 1)+'</i>' : '')+'</b><span>'+esc(j.client)+' · '+esc(j.stage)+'</span><div class="bar"><i style="width:'+Math.round(j.prog*100)+'%"></i></div>'+(j.status === 'queued' ? '<button class="chip" style="margin-top:10px;width:100%" data-ec="'+j.id+'">Take it out</button>' : '')+(j.status === 'waiting' ? '<div class="emsgs" data-rm="'+j.id+'" style="margin-top:10px">'+msgsHtml({id:j.id, chat:j.chat.slice(-2), busy:j.busy})+'</div><textarea class="say" rows="2" data-rt="'+j.id+'" placeholder="Answer Op"></textarea><button class="chip" style="margin-top:8px;width:100%" data-rs="'+j.id+'">Send</button>' : '')+'</div>'; }).join('') : '<div class="muted">Nothing in the queue.</div>')+'</div>';
     var qc = $('eQueue').querySelector('.card'); if(qc && !qc.querySelector('h2')) qc.insertAdjacentHTML('afterbegin', '<h2>Queue</h2>');
-    if(qc && ED.auto && !qc.querySelector('.eauto')) qc.querySelector('h2').insertAdjacentHTML('afterend', '<div class="eauto'+(ED.auto.on ? ' on' : '')+'"><div><b>'+esc((ED.auto && ED.auto.name) || 'Editor')+'</b>'+(ED.auto.on && ED.auto.line ? '<span>'+esc(ED.auto.line)+'</span>' : '')+'</div><button class="chip" data-eauto="'+(ED.auto.on ? '0' : '1')+'">'+(ED.auto.on ? 'Turn off' : 'Turn on')+'</button></div>');
-    if(qc && ED.workers && !qc.querySelector('.ewk')){ var ea = qc.querySelector('.eauto'); (ea || qc.querySelector('h2')).insertAdjacentHTML('afterend', lightsHtml()+postsHtml()+ED.workers.filter(function(w){ return w.id !== 'edit'; }).map(function(w){ return '<div class="eauto ewk'+(w.on ? ' on' : '')+'"><div><b>'+esc(w.name)+'</b><span>'+esc(w.line || '')+'</span></div><button class="chip" data-ewk="'+w.id+'" data-on="'+(w.on ? '0' : '1')+'">'+(w.on ? 'Turn off' : 'Turn on')+'</button></div>'; }).join('')+bdHtml()+(ED.note ? '<div class="enote"><b>Daily report</b><p>'+esc(ED.note.text)+'</p></div>' : '')+briefsHtml()); }
+    if(qc && ED.auto && !qc.querySelector('.eauto')) qc.insertAdjacentHTML('beforeend', '<div class="eauto'+(ED.auto.on ? ' on' : '')+'"><div><b>'+esc((ED.auto && ED.auto.name) || 'Editor')+'</b>'+(ED.auto.on && ED.auto.line ? '<span>'+esc(ED.auto.line)+'</span>' : '')+'</div><button class="chip" data-eauto="'+(ED.auto.on ? '0' : '1')+'">'+(ED.auto.on ? 'Turn off' : 'Turn on')+'</button></div>');
+    if(qc && ED.workers && !qc.querySelector('.ewk')){ var ea = qc.querySelector('.eauto'); (ea || qc.lastElementChild).insertAdjacentHTML('afterend', mkHtml()+lightsHtml()+postsHtml()+ED.workers.filter(function(w){ return w.id !== 'edit'; }).map(function(w){ return '<div class="eauto ewk'+(w.on ? ' on' : '')+'"><div><b>'+esc(w.name)+'</b><span>'+esc(w.line || '')+'</span></div><button class="chip" data-ewk="'+w.id+'" data-on="'+(w.on ? '0' : '1')+'">'+(w.on ? 'Turn off' : 'Turn on')+'</button></div>'; }).join('')+bdHtml()+(ED.note ? '<div class="enote"><b>Daily report</b><p>'+esc(ED.note.text)+'</p></div>' : '')+briefsHtml()); }
     if(full || !$('eReview').innerHTML){
       var rv = ED.jobs.filter(function(j){ return j.status === 'review'; });
       $('eReview').innerHTML = rv.length ? rv.map(function(j){
@@ -970,16 +978,57 @@
     $('eWork').innerHTML = workBar(j);
     $('eSongB').classList.toggle('hide', EV === 'main');
     $('eText').placeholder = EV === 'main' ? 'Message Op' : 'What to change';
-    // Review: a video Op is working on stays here (it's in the Queue too)
     if(!$('eReview').contains(document.activeElement)){
-      var R = ED.jobs.filter(function(x){ return x.rev && x.status !== 'review'; });
-      R.forEach(function(x){ if(!$('eReview').querySelector('[data-rj="'+x.id+'"]')){ var e = $('eReview').querySelector('.muted'); if(e) e.closest('.card').remove(); $('eReview').insertAdjacentHTML('afterbegin', '<div class="card" data-rj="'+esc(x.id)+'"><h2>'+esc(x.client)+' · v'+x.n+'</h2><div class="shh"><b>'+esc(x.title)+'</b><em>'+(x.v ? x.v.dur+' sec' : '')+'</em></div>'+(x.v && x.v.video ? '<video class="evid" controls playsinline preload="metadata" src="/api/video?c='+encodeURIComponent(code)+'&p='+encodeURIComponent(x.v.video)+'"></video>' : '')+workBar(x)+'<div class="emsgs" data-rm="'+esc(x.id)+'">'+msgsHtml({id:x.id, chat:x.chat.slice(-4), busy:false})+'</div><textarea class="say" rows="2" data-rt="'+esc(x.id)+'" placeholder="Anything else? It goes in next"></textarea><div class="row n2" style="margin-top:10px"><button class="chip" data-rs="'+esc(x.id)+'">Send</button></div></div>'); } });
+      // (Round 143) a video Op is making again belongs in the Queue: its card leaves Review, and a new one to review gets its card
+      var gone = false; $('eReview').querySelectorAll('[data-rj]').forEach(function(c){ var x = edJob(c.getAttribute('data-rj')); if(!x || x.status !== 'review'){ c.remove(); gone = true; } });
+      if(gone || ED.jobs.some(function(x){ return x.status === 'review' && !$('eReview').querySelector('[data-rj="'+x.id+'"]'); })){ $('eReview').innerHTML = ''; paintEd0(true); }
       $('eReview').querySelectorAll('[data-rj]').forEach(function(c){ var x = edJob(c.getAttribute('data-rj')); if(!x) return; var w = c.querySelector('.ework'); if(x.working && !w){ var m = c.querySelector('.emsgs'); if(m) m.insertAdjacentHTML('beforebegin', workBar(x)); } else if(!x.working && w) w.remove(); var m2 = c.querySelector('[data-rm]'); if(m2) m2.innerHTML = msgsHtml({id:x.id, chat:x.chat.slice(-4), busy:false}); });
-      var sg = document.querySelector('#eSeg [data-es="review"]'); if(sg){ var n = ED.jobs.filter(function(x){ return x.rev; }).length; sg.textContent = 'Review'+(n ? ' ('+n+')' : ''); }
+      var sg = document.querySelector('#eSeg [data-es="review"]'); if(sg){ var n = ED.jobs.filter(function(x){ return x.status === 'review'; }).length; sg.textContent = 'Review'+(n ? ' ('+n+')' : ''); }
     }
   };
   // ---- Round 138: your green light, the Builder, and marking a video shot by shot (the same marks as on the Mac) ----
   var SH = {};
+  // ---- Round 143: make scripts from the phone ----
+  function mkHtml(){ var C = (ED && ED.mkCl) || []; if(!C.length) return ''; return '<div class="emk"><b>Make scripts</b><div class="row n2"><select class="say" id="mkC">'+C.map(function(c){ return '<option value="'+esc(c[0])+'">'+esc(c[1])+'</option>'; }).join('')+'</select><select class="say" id="mkN"><option value="3">3 scripts</option><option value="5" selected>5 scripts</option><option value="10">10 scripts</option></select></div><textarea class="say" id="mkA" rows="2" placeholder="What about? Or paste a link"></textarea><button class="chip" id="mkGo" style="width:100%;margin-top:10px">Make scripts</button></div>'; }
+  document.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('#mkGo'); if(!b || b.disabled) return; var t = $('mkA').value.trim(), cid = $('mkC').value; b.disabled = true; b.textContent = 'Writing…';
+    call('edScripts', {client:cid, n:Number($('mkN').value) || 5, about:t}).then(function(r){ b.disabled = false; b.textContent = 'Make scripts'; if(r && r.ok){ $('mkA').value = ''; flash(r.n ? r.n+' new script'+(r.n === 1 ? '' : 's')+'. They’re in Scripts on the Mac.' : 'Nothing new came back.'); } else flash((r && r.error) || 'That didn’t work.'); }).catch(function(x){ b.disabled = false; b.textContent = 'Make scripts'; why(x); }); });
+  // ---- Round 143: talk instead of typing (the Mac turns it into text) ----
+  var MIC = null;
+  function micStop(){ var M = MIC; if(!M) return; try{ if(M.rec && M.rec.state !== 'inactive') M.rec.stop(); else if(M.sr) M.sr.stop(); }catch(e){} }
+  function micPut(t, text){ if(!t || !text) return; t.value = (t.value ? t.value.replace(/\s+$/, '')+' ' : '')+text; try{ t.dispatchEvent(new Event('input', {bubbles:true})); }catch(e){} }
+  function micField(btn){ var id = btn.getAttribute('data-mic'); if(id) return $(id); var p = btn.previousElementSibling; return p && p.tagName === 'TEXTAREA' ? p : null; }
+  function micGo(btn){
+    if(MIC){ var same = MIC.btn === btn; micStop(); if(same) return; }
+    if(btn.classList.contains('busy')) return; var t = micField(btn); if(!t) return;
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder){
+      navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
+        var rec, parts = []; try{ rec = new MediaRecorder(stream); }catch(e){ stream.getTracks().forEach(function(x){ x.stop(); }); flash('This phone can’t record here.'); return; }
+        var M = MIC = {btn:btn, rec:rec}; btn.classList.add('rec');
+        rec.ondataavailable = function(e){ if(e.data && e.data.size) parts.push(e.data); };
+        rec.onstop = function(){
+          clearTimeout(M.t); try{ stream.getTracks().forEach(function(x){ x.stop(); }); }catch(e){} if(MIC === M) MIC = null; btn.classList.remove('rec'); btn.classList.add('busy');
+          var fr = new FileReader(); fr.onerror = function(){ btn.classList.remove('busy'); };
+          fr.onload = function(){ api('hear', {b64:String(fr.result).split(',')[1] || ''}).then(function(r){ btn.classList.remove('busy'); if(r && r.ok && r.text) micPut(micField(btn) || t, r.text); else flash((r && r.error) || 'I didn’t catch that.'); }).catch(function(x){ btn.classList.remove('busy'); why(x); }); };
+          fr.readAsDataURL(new Blob(parts, {type:rec.mimeType || 'audio/mp4'}));
+        };
+        try{ rec.start(); }catch(e){ MIC = null; btn.classList.remove('rec'); stream.getTracks().forEach(function(x){ x.stop(); }); return; }
+        M.t = setTimeout(micStop, 120000);
+      }).catch(function(){ flash('Allow the microphone for this page, then tap again.'); });
+      return;
+    }
+    if(SR){ var sr; try{ sr = new SR(); }catch(e){ sr = null; }
+      if(sr){ var M2 = MIC = {btn:btn, sr:sr}, base = t.value; sr.continuous = true; sr.interimResults = true; try{ sr.lang = navigator.language || 'en-US'; }catch(e){}
+        sr.onresult = function(e){ var said = ''; for(var i = 0; i < e.results.length; i++) said += e.results[i][0].transcript; t.value = (base ? base.replace(/\s+$/, '')+' ' : '')+said; };
+        sr.onend = sr.onerror = function(){ if(MIC === M2) MIC = null; btn.classList.remove('rec'); try{ t.dispatchEvent(new Event('input', {bubbles:true})); }catch(e){} };
+        try{ sr.start(); btn.classList.add('rec'); }catch(e){ MIC = null; } return; } }
+    flash(location.protocol === 'https:' ? 'This phone can’t record here. Use the mic on the keyboard.' : 'The mic needs the private link (https). For now, use the mic on the keyboard.');
+  }
+  function micWire(){ var L = document.querySelectorAll('textarea.say, #wrapNote'); for(var i = 0; i < L.length; i++){ var t = L[i]; if(t.id === 'eText' || t.getAttribute('data-nomic') != null) continue; var nx = t.nextElementSibling; if(nx && nx.classList && nx.classList.contains('mic')) continue; t.classList.add('hasmic'); t.insertAdjacentHTML('afterend', '<button class="mic" type="button" aria-label="Talk">&#127908;</button>'); }
+    var ea = document.querySelector('.ein .eact'); if(ea && !ea.querySelector('.mic')) ea.insertAdjacentHTML('afterbegin', '<button class="mic inrow" type="button" data-mic="eText" aria-label="Talk">&#127908;</button>'); }
+  document.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('.mic'); if(b){ e.preventDefault(); micGo(b); } });
+  try{ var micT = 0; new MutationObserver(function(){ clearTimeout(micT); micT = setTimeout(micWire, 120); }).observe(document.body, {childList:true, subtree:true}); }catch(e){}
+  micWire();
   function briefsHtml(){ var B = (ED && ED.briefs) || []; var ul = function(t, L){ return L && L.length ? '<b>'+t+'</b><p>'+L.map(function(x){ return '· '+esc(x); }).join('\n')+'</p>' : ''; }; return B.map(function(b){ return '<div class="enote ebrief"><b>What’s working · '+esc(b.client)+'</b>'+ul('Working', b.working)+ul('Not working', b.not)+ul('To the Script writer', b.next)+'</div>'; }).join(''); }
   function postsHtml(){ var P = (ED && ED.posts) || []; return P.length ? '<div class="epost"><b>Posts to approve</b>'+P.map(function(p){ return '<div class="epo"><div><b>'+esc(p.title)+'</b><span>'+esc(p.client)+' · '+esc(p.late ? 'time passed' : p.when)+'</span><p>'+esc(p.cap)+'</p></div><button class="chip" data-pgo="'+esc(p.id)+'" data-to="'+esc(p.to)+'" data-when="'+esc(p.when)+'"'+(p.late ? ' disabled' : '')+'>'+(p.when === 'now' ? 'Post now' : 'Schedule')+'</button></div>'; }).join('')+'</div>' : ''; }
   function lightsHtml(){ var L = (ED && ED.lights) || []; return L.length ? '<div class="elights"><b>Your green light</b>'+L.map(function(l){ return '<span><i>'+(l.k === 'app' ? '&#8593;' : l.n)+'</i>'+esc(l.label)+'</span>'; }).join('')+'</div>' : ''; }

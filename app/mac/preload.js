@@ -51,7 +51,7 @@ contextBridge.exposeInMainWorld('operatorApp', {
   edProbe: (f) => ipcRenderer.invoke('ed:probe', f),
   edFrames: (f, t, w) => ipcRenderer.invoke('ed:frames', f, t, w),
   edProxy: (o) => ipcRenderer.invoke('ed:proxy', o),
-  edScan: (o) => ipcRenderer.invoke('ed:scan', o), edSwap: (o) => ipcRenderer.invoke('ed:swap', o), edHear: (o) => ipcRenderer.invoke('ed:hear', o), ftMove: (o) => ipcRenderer.invoke('ft:move', o),
+  edScan: (o) => ipcRenderer.invoke('ed:scan', o), edSwap: (o) => ipcRenderer.invoke('ed:swap', o), edHear: (o) => ipcRenderer.invoke('ed:hear', o), webText: (o) => ipcRenderer.invoke('web:text', o), ftMove: (o) => ipcRenderer.invoke('ft:move', o),
   edRender: (o) => ipcRenderer.invoke('ed:render', o),
   edReveal: (f) => ipcRenderer.invoke('ed:reveal', f),
   edOpen: (f) => ipcRenderer.invoke('ed:open', f),

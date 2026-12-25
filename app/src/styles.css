@@ -14452,3 +14452,14 @@ textarea.r134-full{ width:100%; white-space:pre-wrap; resize:vertical; }
 .r142-p > div{ flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; } .r142-p b{ font-size:13px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .r142-p span{ font-size:12px; opacity:.7; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .r142-ln, .r142-st{ flex:none; width:32px; height:32px; border-radius:9px; border:0; background:none; color:var(--text); font-size:16px; cursor:pointer; opacity:.55; } .r142-ln:hover, .r142-st:hover{ opacity:1; background:rgba(var(--ink), .08); }
 .r142-st{ font-size:19px; } .r142-p.is-on .r142-st{ opacity:1; color:#F5A623; }
+
+/* ===== ROUND 143: the queue under the Editor switch; Make scripts ===== */
+.r107-main > .r129-ap{ margin:0; }
+.r143-mk{ display:flex; flex-direction:column; gap:10px; border-color:rgba(245,166,35,.32); }
+.r131 .r143-mk .r94-sh{ margin-bottom:2px; } .r143-n{ margin:0; } .r143-n button{ min-width:40px; }
+.r143-mk .input{ width:100%; } .r143-mk textarea.input{ min-height:58px; max-height:180px; resize:vertical; line-height:1.45; padding-top:9px; padding-bottom:9px; }
+.r143-f{ display:flex; align-items:center; gap:12px; } .r143-f .btn{ flex:none; min-width:150px; height:36px; }
+.r143-has{ flex:1; min-width:0; display:flex; flex-wrap:wrap; gap:6px; }
+.r143-has span{ height:24px; padding:0 9px; border-radius:999px; background:rgba(var(--ink), .07); font-size:12px; font-weight:600; line-height:24px; white-space:nowrap; }
+.r143-mk.is-busy .btn{ opacity:.75; }
+.r143-more{ display:block; margin:10px auto 0; }
