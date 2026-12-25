@@ -24,7 +24,8 @@ function r130Day(ms){ const d = new Date(ms); return d.toLocaleDateString(undefi
 async function r130Ask(sys, user, max){
   const model = await aiPickModel(), res = await aiCall({model:model, max_tokens:max || 900, system:sys, messages:[{role:'user', content:user}]});
   if(!res || !res.ok) throw new Error((res && res.j && res.j.error && res.j.error.message) || 'no answer');
-  return String(aiText(res.j) || '').trim();
+  // (aiText flattens line breaks: fine for a spoken answer, not for a caption or notes)
+  return arr(res.j && res.j.content).filter(function(c){ return c.type==='text'; }).map(function(c){ return c.text; }).join('\n').trim();
 }
 window.r130Ask = r130Ask;
 
