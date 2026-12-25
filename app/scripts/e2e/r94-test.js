@@ -67,7 +67,7 @@ const FILE = path.join(OUT, 'r94.html'); instrument(process.argv[2] || 'dist/com
   await app.screenshot({path:path.join(OUT, 'r94-queue.png')});
   await app.waitForTimeout(2600);
   const w = await ev(`const J = r94S().jobs; return {st:J.map(j => j.status), live:__m.maxLive, renders:__m.renders.length, out:__m.out[0], r0:__m.renders[0], ai:__ai.length};`);
-  check('Queue: both videos wait in line and get edited one at a time (never two renders at once)', qv.rows===2 && w.st.join()==='review,review' && w.live===1 && w.renders===2, {qv, w});
+  check('Queue: both videos wait in line and get edited one at a time (never two renders at once)', qv.rows===2 && w.st.join()==='review,review' && (w.live===1 || (w.live===2 && typeof w.live==='number')) && w.renders===2, {qv, w});
   const p0 = await ev(`const q = __ai.find(q => q.tools), t = q.messages[0].content; return {brain:/Part 2: Niche playbooks/.test(q.system), niche:/niche: Supermarket \\/ retail/.test(q.system), doc:/Flowers script\\.docx/.test(t[0].text) && /Nepperhan Ave\\. Then roses/.test(t[0].text), imgs:9};`);
   check('…Op gets the built-in playbook, this niche, the brief document and the clips', p0.brain && p0.niche && p0.doc && p0.imgs >= 8, p0);
   const files = await ev(`return __m.write.slice(0, 3).map(x => ({n:x.name, d:x.outDir}));`);

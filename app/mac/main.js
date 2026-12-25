@@ -1522,7 +1522,9 @@ ipcMain.handle('op:task', (e, o) => new Promise((res) => {
   const send = (x) => { try { e.sender.send('op:taskStep', Object.assign({ id }, x)); } catch (y) {} };
   const cwd = o.cwd && fs.existsSync(String(o.cwd)) ? String(o.cwd) : work;
   const fx = o.fx ? { OP_PY: FX_PY, PYTHONPATH: FX_ENG, OP_FX: FX_ENG, OP_FFMPEG: ED_BIN, PATH: path.join(FX_ENG, 'bin') + ':' + ccEnvPath(), PYTHONWARNINGS: 'ignore' } : {};
-  const p = spawn(bin, args, { cwd, env: Object.assign({}, process.env, { PATH: ccEnvPath(), BASH_DEFAULT_TIMEOUT_MS: '1200000', BASH_MAX_TIMEOUT_MS: '3600000', OP_ED: OP_ED_BIN, OP_ED_PORT: String(OP_ED.port || ''), OP_ED_TOKEN: OP_ED.token }, fx, o.env || {}), stdio: ['pipe', 'pipe', 'pipe'] }); OP_TASKS[id] = p;
+  // (Round 125: an edit runs a notch below everything else, so the Mac, Finder and video playback stay smooth while Op works)
+  const lo = o.fx && fs.existsSync('/usr/bin/nice');
+  const p = spawn(lo ? '/usr/bin/nice' : bin, lo ? ['-n', '5', bin].concat(args) : args, { cwd, env: Object.assign({}, process.env, { PATH: ccEnvPath(), BASH_DEFAULT_TIMEOUT_MS: '1200000', BASH_MAX_TIMEOUT_MS: '3600000', OP_ED: OP_ED_BIN, OP_ED_PORT: String(OP_ED.port || ''), OP_ED_TOKEN: OP_ED.token }, fx, o.env || {}), stdio: ['pipe', 'pipe', 'pipe'] }); OP_TASKS[id] = p;
   const t = setTimeout(() => { try { p.kill('SIGKILL'); } catch (x) {} }, Math.min(Number(o.timeout) || 2700000, 4 * 3600000));
   const line = (l) => {
     let j = null; try { j = JSON.parse(l); } catch (x) { return; }

@@ -1,0 +1,29 @@
+# Round 125 (4.56.0): Studio you can steer
+
+App updates since R124 (14 notes, Dec 24 12:17 PM – 9:58 PM). Asked first; his answers: a reference = **pick each time**
+(Inspiration by default), **Fable for Op's chat, Opus for edits**, **Pause + Next, two edits at once**, **Apple system font**.
+
+| His words | What changed |
+|---|---|
+| "when approving algorithm edits … another button that lets you edit it, not just yes or no" | **Edit** between No and Add on Algorithm → To approve (reword it, pick where it applies, Save and add), and on the rule card in a chat. |
+| "anything that the app does with finder be the original rendered/recorded videos … hard to watch on my computer" | Checked: a finished copy **is** the original render, byte for byte (same size; plain H.264 1080×1920, ~17 Mbps, a keyframe every second, header first). Nothing is re-encoded. While checking, the Mac was at load 8: an edit rendering (Python + ffmpeg at ~100% each) and Operator's own window + WindowServer at ~40% each from the animated background. So: Operator **stops animating when it isn't in front**, and edit sessions run at a **lower priority** (`nice 5`). Marked "partly": can't measure his playback from here. |
+| "there's nothing on post for the phone, no way to see the updated / finished videos" | Phone → Content → Post: every finished video has **Watch** (plays the finished copy), client buttons on top, version shown. The list is lighter too (no chats sent along). |
+| "old questions should be X'd out … not clickable … takes a lot of space" / "no scrolling to the right in the chat" / "new chats should have a marker towards the bottom" | An answered question folds to one line (question → ✓ answer; unanswered: struck through). Nothing in the chat scrolls sideways (long links wrap). A **New** line where the new messages start since he last had that chat open, and a **↓** to the newest when scrolled up. |
+| "the post section should be filtered by client too" | Client buttons with counts on Post (Mac and phone). |
+| "a way to pause / bump videos … no way to edit (not render) more than one video at a time?" | Queue: **Pause / Resume** and **Next** on each video (also Pause on the Review banner, Pause / Resume on the phone). **Two edits at once**; renders take turns (one lock in the engine, `opfx/vid.py render_lock`). A message to a paused video un-pauses it. |
+| "im in review, and I can see stuff I sent back to queue. Can we differentiate these?" | Such a video says **Back with Op · making v4 · In line · 2nd** in amber at the top (Done off), comes after the ones waiting for him in ‹ 1 of 3 ›, and is amber in the switcher. |
+| "'working on v3 - in line' should also reflect in the chat" | The same line at the bottom of that video's chat (and its place in line). |
+| "When Andre gives a reference video, follow it closely … i like this, but not all the time" | Next to the reference on Make: **Inspiration / Match closely** (also in a video's Files menu). The editor's instructions follow it; Op in the chat sets "match closely" only when he says copy it / same song. The two "follow it closely" rules still sit in To approve: pressing No there is his call. |
+| "im losing track of chats that are new videos, i made a vid starting with an op chat" | A video Op starts from the Op chat pops up with **Open**, and is tagged **New** in the switcher until he opens it. |
+| "auto doesnt really work … i will click 'leave it as is' and it will make another version … questions should have their own button … change the font" | From his chats: Auto did answer, but each answer waited in line for up to an hour (one edit at a time) just for Op to say "nothing to change". Now an answer that only keeps things (Keep… / Leave… / "like now") is **settled by the app at once**: no session, no version, no plan used, by hand, by Auto and from the phone. The editor is told this, and under Auto to decide small things itself and always mark a recommended option (a question without one still waits for him: Round 121's rule). **Send answers** on the question card. Chat font: Apple's system font. |
+| "asking the op chat to make a video based off a video we already made … He's struggling … It all has to be connected" | Op's chat only saw the 12 newest videos (done ones last). It now gets every video with its id, and a tool `video_from`: a new video that starts from an existing one (same footage, song, reference; the editor copies that version's script and changes only what he asked). The original stays untouched. |
+| "making make/queue/review look visually different … an animation when things go to queue or review" | Make gold, Queue blue, Review green (tab dots, the active tab, the panel's top edge). A video moving to Queue or Review flies to that tab; new Queue rows slide in. |
+| "directly in studio we should be able to change our model. Even throw Fable in there … upgrade Operator's chat model" | A model button by every chat box: **Opus / Fable / Sonnet** for that video; in the Op chat it's Op's own model. Op (chat and voice) runs on **Fable** by default; Settings → Op has "Op's model" (Fable / Opus / Sonnet / Haiku) instead of Fast / Smart, and the editor default (Opus / Fable / Sonnet). `claude --model fable` checked on his plan. |
+
+Decided without asking: Op's model applies to his voice too (Fable answers a little slower than Haiku did; one tap to change);
+Pause on the video Op is on stops that session and resumes it later; no setting for the number of edits at once (two).
+
+Not verified here: playback in Finder on his screen; the phone page on a real phone (logic tested through the Mac side).
+
+Files: `src/js/32z9zt-r125.js`, ROUND 125 CSS block, `mac/main.js` (op:task nice), `mac/engine/opfx/vid.py` (render lock) + README line,
+`mac/phone.html` (Post players + client buttons, Pause / Resume), `scripts/e2e/r125-test.js` (44 checks).

@@ -20,6 +20,7 @@ Work folder (`$OP_WORK`): scripts and cache for this video. Each version renders
    stills (hook, every graphic, every transition, the end). Fix, repeat.
 6. Render: `cd "$OP_WORK" && OP_OUT="<the vN folder>" "$OP_PY" vN.py` (2 parts at once; ~1–2× real time). The render
    prints `LEFTOVER SOUND …` for any cut that still has a bit of another word in it: fix those and render again.
+   If it prints `Another video is rendering: waiting for its turn…`, just wait: renders take turns and yours starts by itself.
 7. Check the render: `opfx qc "<video>.mp4"` (caption gaps, black/frozen frames, loudness, what a listener HEARS vs the
    captions — fix any word that doesn't match — and `leftover_sounds`, which must be empty), `opfx sheet "<video>.mp4"
    /tmp/s.jpg 2 10` → Read it. Fix and re-render until it's clean. Andre only ever sees checked work.

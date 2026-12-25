@@ -296,6 +296,7 @@
   .ework span{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .ework span::before{ content:''; display:inline-block; width:8px; height:8px; border-radius:50%; background:#7ec8ff; margin-right:8px; animation:epulse 1.2s infinite; }
   .ework .chip{ height:36px; padding:0 14px; flex:none; font-weight:650; }
+  .ework.paused{ background:rgba(255,209,102,.08); border-color:rgba(255,209,102,.3); } .ework.paused span::before{ background:var(--gold); animation:none; }
   @keyframes epulse{ 50%{ opacity:.35; } }
   .esong{ margin:0 0 10px; padding:10px; border-radius:14px; background:rgba(255,255,255,.05); border:1px solid var(--line); }
   .esong input{ width:100%; height:44px; border-radius:12px; padding:0 12px; }
@@ -306,6 +307,9 @@
   .ejobc{ padding:14px 0; border-bottom:1px solid var(--line); } .ejobc:last-child{ border-bottom:0; }
   .ejobc b{ display:block; font-size:16px; font-weight:650; } .ejobc span{ display:block; font-size:13px; color:var(--dim); margin-top:2px; }
   .bar{ height:5px; border-radius:3px; background:rgba(255,255,255,.08); overflow:hidden; margin-top:9px; } .bar i{ display:block; height:100%; background:linear-gradient(90deg, #7ef0c0, #4fd1ff); }
+  .pcf{ display:flex; gap:8px; overflow-x:auto; padding:0 0 12px; -webkit-overflow-scrolling:touch; } .pcf::-webkit-scrollbar{ display:none; }
+  .pcf button{ flex:none; height:36px; padding:0 14px; border-radius:999px; border:1px solid var(--line); background:rgba(255,255,255,.05); color:var(--text); font:inherit; font-size:14px; font-weight:600; } .pcf button.on{ border-color:var(--gold); color:var(--gold); background:rgba(255,209,102,.12); }
+  .pacts{ display:flex; gap:8px; margin-top:10px; } .pacts .chip{ flex:1; }
   .evid{ width:100%; aspect-ratio:9/16; max-height:70vh; border-radius:14px; background:#000; margin:10px 0; }
   .eq{ margin:4px 0 10px; padding-left:18px; color:var(--dim); font-size:14px; }
   .accs{ display:flex; flex-wrap:wrap; gap:6px; }
@@ -933,7 +937,7 @@
   };
   function edJob(id){ if(!ED) return null; if(id === 'main') return ED.main; for(var i = 0; i < ED.jobs.length; i++) if(ED.jobs[i].id === id) return ED.jobs[i]; return null; }
   function edDot(j){ return j.status === 'waiting' ? 'ask' : j.working ? '' : j.status === 'review' ? 'new' : null; }
-  function workBar(j){ return j && j.working && j.id !== 'main' ? '<div class="ework"><span>'+esc(j.n && j.status !== 'review' ? 'Working on v'+(j.n + 1)+' · '+(j.stage || 'Op is on it') : (j.stage || 'Op is on it'))+'</span><button class="chip" data-estop="'+esc(j.id)+'">Stop</button></div>' : ''; }
+  function workBar(j){ return j && j.working && j.id !== 'main' ? '<div class="ework'+(j.paused ? ' paused' : '')+'"><span>'+esc(j.doing || (j.n && j.status !== 'review' ? 'Working on v'+(j.n + 1)+' · '+(j.stage || 'Op is on it') : (j.stage || 'Op is on it')))+'</span>'+(j.paused ? '<button class="chip" data-eresume="'+esc(j.id)+'">Resume</button>' : (j.canPause ? '<button class="chip" data-epause="'+esc(j.id)+'">Pause</button>' : '')+'<button class="chip" data-estop="'+esc(j.id)+'">Stop</button>')+'</div>' : ''; }
   paintEd = function(full){
     paintEd0(full);
     if(!ED || !ED.r112 || !ED.mac) return;
@@ -963,6 +967,7 @@
     call('edChat', {text:v}).then(function(d){ ED = d; paintEd(true); }).catch(why);
   };
   $('cEdit').addEventListener('click', function(e){
+    var ps = e.target.closest('[data-epause], [data-eresume]'); if(ps){ var on = ps.hasAttribute('data-epause'); ps.disabled = true; call(on ? 'edPause' : 'edResume', {job:ps.getAttribute(on ? 'data-epause' : 'data-eresume')}).then(function(d){ ED = d; paintEd(true); flash(on ? 'Paused.' : 'Back in line.'); }).catch(why); return; }
     var s = e.target.closest('[data-estop]'); if(s){ s.disabled = true; call('edStop', {job:s.getAttribute('data-estop')}).then(function(d){ ED = d; paintEd(true); flash('Stopping…'); }).catch(why); return; }
     var u = e.target.closest('[data-eu]'); if(u){ var p = u.getAttribute('data-eu').split('|'); call('edUndo', {job:p[0], i:Number(p[1]), edit:p[2] === '1'}).then(function(d){ ED = d; paintEd(true);
       if(p[2] === '1' && d.text){ var t = ES === 'review' ? document.querySelector('[data-rt="'+p[0]+'"]') : $('eText'); if(ES !== 'review') EV = p[0]; if(t){ t.value = d.text; t.focus(); } } else flash('Taken back.'); }).catch(why); return; }
@@ -1044,12 +1049,24 @@
   setInterval(function(){ if(document.hidden || tab !== 'Shoot' || CS !== 'edit' || ES !== 'vids') return; loadDV(); }, 6000);
   // ---- Post ----
   function loadPost(){ return call('postList').then(paintPost).catch(why); }
+  var PCF = '', PD = null, PW = '';
   function paintPost(d){
-    if(!d) return;
-    $('pBody').innerHTML = '<div class="card"><h2>Ready to post</h2>'+(d.ready.length ? d.ready.map(function(j){ return '<div class="ejobc"><b>'+esc(j.title)+'</b><span>'+esc(j.client)+(j.v ? ' · '+j.v.dur+' sec' : '')+'</span>'+(j.drive ? '<button class="chip" style="margin-top:10px;width:100%" data-pdrv="'+j.id+'">'+(j.sent ? 'Sent to Drive &#10003;' : '&#9729;&#65039; Send to Drive')+'</button>' : '<button class="chip" style="margin-top:10px;width:100%" data-pj="'+j.id+'">Post</button>')+'</div>'; }).join('') : '<div class="muted">Approved edits show up here.</div>')+'</div>'+
-      (d.posts.length ? '<div class="card"><h2>Posts</h2>'+d.posts.map(function(p){ return '<div class="item pit"><b>'+esc(p.title)+'<br><small style="color:var(--dim)">'+esc(p.client || '')+' · '+esc(p.date)+' '+esc(p.time || '')+'</small></b><span class="pst '+(p.status === 'Posted' ? 'ok' : /^(Failed|Missed|Partly)/.test(p.status) ? 'bad' : '')+'">'+esc(p.status)+'</span>'+(p.err ? '<small class="perr">'+esc(p.err)+'</small>' : '')+(p.retry ? '<button class="chip" style="margin-top:8px;width:100%" data-prt="'+esc(p.retry)+'">Post now</button>' : '')+'</div>'; }).join('')+'</div>' : '');
+    if(d) PD = d; d = PD; if(!d) return;
+    var names = []; d.ready.forEach(function(j){ if(names.indexOf(j.client) < 0) names.push(j.client); }); names.sort();
+    if(PCF && names.indexOf(PCF) < 0) PCF = '';
+    var L = d.ready.filter(function(j){ return !PCF || j.client === PCF; }), P = d.posts.filter(function(p){ return !PCF || (p.client || '') === PCF; });
+    var chips = names.length > 1 ? '<div class="pcf"><button class="'+(PCF ? '' : 'on')+'" data-pcf="-1">All</button>'+names.map(function(n, i){ return '<button class="'+(PCF === n ? 'on' : '')+'" data-pcf="'+i+'">'+esc(n)+'</button>'; }).join('')+'</div>' : '';
+    PCN = names;
+    $('pBody').innerHTML = chips+'<div class="card"><h2>Ready to post'+(L.length ? ' <small style="color:var(--dim);font-weight:500">'+L.length+'</small>' : '')+'</h2>'+(L.length ? L.map(function(j){
+      var vid = j.vid || (j.v && j.v.video) || '', open = PW === j.id && vid;
+      return '<div class="ejobc"><b>'+esc(j.title)+'</b><span>'+esc(j.client)+(j.v ? ' · '+j.v.dur+' sec · v'+(j.ver || j.v.v) : '')+'</span>'+
+        (open ? '<video class="evid" controls playsinline autoplay preload="metadata" src="/api/video?c='+encodeURIComponent(code)+'&p='+encodeURIComponent(vid)+'"></video>' : '')+
+        '<div class="pacts">'+(vid ? '<button class="chip" data-pw="'+j.id+'">'+(open ? 'Close' : '&#9654;&#xFE0E; Watch')+'</button>' : '')+
+        (j.drive ? '<button class="chip" data-pdrv="'+j.id+'">'+(j.sent ? 'Sent to Drive &#10003;' : '&#9729;&#65039; Send to Drive')+'</button>' : '<button class="chip" data-pj="'+j.id+'">Post</button>')+'</div></div>'; }).join('') : '<div class="muted">Approved edits show up here.</div>')+'</div>'+
+      (P.length ? '<div class="card"><h2>Posts</h2>'+P.map(function(p){ return '<div class="item pit"><b>'+esc(p.title)+'<br><small style="color:var(--dim)">'+esc(p.client || '')+' · '+esc(p.date)+' '+esc(p.time || '')+'</small></b><span class="pst '+(p.status === 'Posted' ? 'ok' : /^(Failed|Missed|Partly)/.test(p.status) ? 'bad' : '')+'">'+esc(p.status)+'</span>'+(p.err ? '<small class="perr">'+esc(p.err)+'</small>' : '')+(p.retry ? '<button class="chip" style="margin-top:8px;width:100%" data-prt="'+esc(p.retry)+'">Post now</button>' : '')+'</div>'; }).join('')+'</div>' : '');
     PJ = null; PJ_LIST = d.ready;
   }
+  var PCN = [];
   var PJ_LIST = [];
   function openPost(id){
     var j = PJ_LIST.find(function(x){ return x.id === id; }); if(!j) return;
@@ -1074,6 +1091,8 @@
       '<button class="go" id="pGo">'+(PJ.when === 'later' ? 'Schedule' : 'Post now')+'</button><button class="chip" style="margin-top:8px;width:100%" id="pX">Cancel</button></div>';
   }
   $('cPost').addEventListener('click', function(e){
+    var pf = e.target.closest('[data-pcf]'); if(pf){ var fi = Number(pf.getAttribute('data-pcf')); PCF = fi < 0 ? '' : (PCN[fi] || ''); PW = ''; paintPost(); return; }
+    var pw = e.target.closest('[data-pw]'); if(pw){ var wi = pw.getAttribute('data-pw'); PW = PW === wi ? '' : wi; paintPost(); return; }
     var pj = e.target.closest('[data-pj]'); if(pj){ openPost(pj.getAttribute('data-pj')); return; }
     var prt = e.target.closest('[data-prt]'); if(prt){ if(!confirm('Post it now?')) return; prt.disabled = true; prt.textContent = 'Posting…'; call('postRetry', {id:prt.getAttribute('data-prt')}).then(function(r){ (r && r.ok ? flash : say)(r && r.ok ? 'On its way.' : esc((r && r.error) || 'Didn’t go through.'), r && r.ok); loadPost(); }).catch(why); return; }
     var pd = e.target.closest('[data-pdrv]'); if(pd){ pd.disabled = true; pd.textContent = 'Sending…'; call('postDrive', {job:pd.getAttribute('data-pdrv')}).then(function(r){ if(r && r.say) (r.ok ? flash : say)(esc(r.say), r.ok); loadPost(); }).catch(why); return; }

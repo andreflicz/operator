@@ -30,7 +30,7 @@ const FILE = path.join(OUT, 'r117.html'); instrument(process.argv[2] || 'dist/co
   await app.fill('.r117-q.is-open [data-r117o$="|1"]', 'Building Tomorrow'); await app.waitForTimeout(100);
   const c2 = await ev(`return {on:document.querySelectorAll('.r117-q.is-open .r117-o.is-on').length}`);
   await app.click((await app.$('.r117-q.is-open [data-action="r117Send"]')) ? '.r117-q.is-open [data-action="r117Send"]' : '.r110-chat .r120-go'); await app.waitForTimeout(400);
-  const c3 = await ev(`const m = __j.chat[__j.chat.length - 2]; return {sent:__sent.map(x => x[1]), ans:m.ask && m.ask.ans, open:!!document.querySelector('.r117-q.is-open'), done:!!document.querySelector('.r117-q.is-done .r117-o.is-on')}`);
+  const c3 = await ev(`const m = __j.chat[__j.chat.length - 2]; return {sent:__sent.map(x => x[1]), ans:m.ask && m.ask.ans, open:!!document.querySelector('.r117-q.is-open'), done:!!document.querySelector('.r117-q.is-done .r117-o.is-on') || /The price/.test((document.querySelector('.r125-qd') || {}).textContent || '')}`);
   await shot('mac-answered');
   check('Picking options and typing your own, then Send: one message with every answer; the card shows what you picked', c2.on===2 && (c3.sent[0]==='Which line should open it? The price\nMusic? Low and chill, Building Tomorrow' || c3.sent[0]==='1. The price\n2. Low and chill, Building Tomorrow') && !c3.open && c3.done, {c2, c3});
   await ev(`r94Push(__j, 'op', 'Got it.\\n\\nKeep the logo at the end?'); renderView(); return 1`); await app.waitForTimeout(300);

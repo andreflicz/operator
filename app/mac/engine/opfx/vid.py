@@ -168,6 +168,17 @@ def partr(shots, els, caps, a, b, out):
     p.stdin.close(); assert p.wait() == 0
 def prender(name, E, wav, od, N=2):
     "two parts at once (never more: the Mac has 24 GB and Andre works in Adobe apps meanwhile), then joined"
+    lk = render_lock()
+    try: return _prender(name, E, wav, od, N)
+    finally: lk.close()
+def render_lock():
+    "one full render at a time on this Mac, whichever video it is for: two edits can be in the works, their renders take turns"
+    import fcntl, tempfile
+    f = open(os.path.join(tempfile.gettempdir(), 'operator-render.lock'), 'w')
+    try: fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError: print('Another video is rendering: waiting for its turn…', flush=True); fcntl.flock(f, fcntl.LOCK_EX)
+    return f
+def _prender(name, E, wav, od, N=2):
     for g in glob.glob(os.path.join(glob.escape(od), f'_{glob.escape(name)}_*.mp4')): os.remove(g)
     ps = [sp.Popen([sys.executable, sys.argv[0], 'part', str(i), str(N)]) for i in range(N)]; assert all(p.wait() == 0 for p in ps), 'a render part failed'
     fs = [f'_{name}_{i}.mp4' for i in range(N) if os.path.exists(os.path.join(od, f'_{name}_{i}.mp4'))]
