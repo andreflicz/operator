@@ -106,6 +106,15 @@ function makeMeta(o) {
     if (!r.ok && (r.bad || r.status === 400 || r.status === 401)) { if (old) saveToken(old); else forget(); return { ok: false, error: r.error }; }
     return r.ok ? pub(r) : { ok: true, unchecked: true, error: r.error };
   }
+  // Round 140: the team reads through the same key (GET only: nothing here can post, spend or change anything)
+  async function read(p, params) {
+    const t = token(); if (!t) return { ok: false, noKey: true, error: 'no Meta key' };
+    p = String(p || ''); if (!/^\/[A-Za-z0-9_\/.-]{1,200}$/.test(p) || p.includes('..')) return { ok: false, error: 'bad path' };
+    const q = {}; Object.keys(params || {}).forEach((k) => { if (!/token/i.test(k)) q[k] = String(params[k]).slice(0, 2000); });
+    const r = await api('GET', p, q, t);
+    if (r.status !== 200) return { ok: false, status: r.status, error: why(r) };
+    return { ok: true, data: r.j };
+  }
   function forget() { try { fs.rmSync(TOKEN_F, { force: true }); } catch (e) {} cache = null; return { ok: true }; }
   function hasKey() { return !!token(); }
 
@@ -352,6 +361,6 @@ function makeMeta(o) {
     return { ok: S.every((s) => s.ok), steps: S };
   }
 
-  return { hasKey, setToken, forget, accounts: async (f) => pub(await accounts(f)), post, get, cancel, retry, tick, list, macDue, test, _jobs: () => jobs, VER: ver };
+  return { hasKey, setToken, forget, read, accounts: async (f) => pub(await accounts(f)), post, get, cancel, retry, tick, list, macDue, test, _jobs: () => jobs, VER: ver };
 }
 module.exports = { makeMeta, LATE_OK, PREP_AHEAD, FB_MIN, FB_MAX };

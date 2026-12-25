@@ -164,6 +164,8 @@ contextBridge.exposeInMainWorld('operatorApp', {
   // Round 118: Meta (Business Manager) posting
   onZnChanged: (fn) => ipcRenderer.on('zn:changed', (e, p) => fn(p)),
   mtKey: (t) => ipcRenderer.invoke('mt:key', t),
+  mtGet: (p, q) => ipcRenderer.invoke('mt:get', p, q),
+  mtHas: () => ipcRenderer.invoke('mt:has'),
   mtForget: () => ipcRenderer.invoke('mt:forget'),
   mtAccounts: (force) => ipcRenderer.invoke('mt:accounts', force),
   mtRetry: (id, at) => ipcRenderer.invoke('mt:retry', id, at),

@@ -1856,6 +1856,8 @@ ipcMain.handle('zn:delete', async (e, id) => {
   return { ok: m.ok && z.ok, error: m.error || z.error };
 });
 ipcMain.handle('mt:key', async (e, t) => metaInit().setToken(t));
+ipcMain.handle('mt:get', async (e, p, q) => { try { return await metaInit().read(p, q); } catch (x) { return { ok: false, error: String(x.message) }; } });   // Round 140: read-only, for the Analyst
+ipcMain.handle('mt:has', async () => { try { return metaInit().hasKey(); } catch (x) { return false; } });
 ipcMain.handle('mt:forget', () => metaInit().forget());
 ipcMain.handle('mt:accounts', (e, force) => metaInit().accounts(!!force));
 ipcMain.handle('mt:retry', (e, id, at) => metaInit().retry(String(id || '').split('|')[0], at || null));
