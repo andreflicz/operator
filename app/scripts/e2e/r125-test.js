@@ -39,8 +39,8 @@ const FILE = path.join(OUT, 'r125.html'); instrument(process.argv[2] || 'dist/co
     const M = Array.from(document.querySelectorAll('#appCtxMenu .ctx-item')).map(x => x.textContent.trim()); Array.from(document.querySelectorAll('#appCtxMenu .ctx-item')).find(x => /Fable/.test(x.textContent)).click(); await wait(120);
     const t2 = document.querySelector('.r125-mb').textContent.trim(); ui.r107T = 'main'; renderView(); await wait(100); const t3 = document.querySelector('.r125-mb').textContent.trim(); document.querySelector('.r125-mb').click(); await wait(80); const M2 = Array.from(document.querySelectorAll('#appCtxMenu .ctx-item')).map(x => x.textContent.trim()); ctxClose();
     return {t, M, t2, m:j.r125M, t3, M2};`);
-  check('A model button by the chat box: this video’s editor (Opus / Fable / Sonnet)', m2.t==='Opus' && m2.M.length===3 && m2.t2==='Fable' && m2.m==='fable', m2);
-  check('In the Op chat it’s Op’s own model (Fable by default, 4 to pick from)', m2.t3==='Fable' && m2.M2.length===4, m2);
+  check('A model button by the chat box: this video’s editor (Opus / Fable / Sonnet)', m2.t==='Opus 5.6' && m2.M.join()==='✓ Opus 5.6,Opus 5.5,Fable 5.2,Sonnet 5.6,Sonnet 5.5' && m2.t2==='Fable 5.2' && m2.m==='fable', m2);
+  check('In the Op chat it’s Op’s own model (Fable by default, 4 to pick from)', m2.t3==='Fable 5.2' && m2.M2.length===6, m2);
 
   // ---- 2) two at once, Pause, Next ----
   const q1 = await ev(`clean(); const a = vid('A', 0, 'queued'), b2 = vid('B', 0, 'queued'), c = vid('C', 0, 'queued'), d = vid('D', 1, 'queued'); r94Work(); await wait(900);

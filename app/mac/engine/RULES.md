@@ -10,6 +10,9 @@
 - Captions = exactly what he says (re-hear the finished video and compare; auto transcripts mishear). Andre's look:
   Helvetica bold italic, white, the spoken word yellow, key words coloured, 2–4 words a page, at chest height. Hype
   videos: small and cinematic, not big and bold.
+  That is his default, not a law (his words, Dec 25: "We are using the same captions for everything and I don't like
+  that, it needs to be customizable"): when the brief names a caption look or a place for the text, that wins, and the
+  look should not be the same on every video of a client.
 - No gaps between captions/graphics: a frame or two of nothing between back-to-back text looks like a glitch. Hold each
   until the exact frame the next starts. Empty screen only for a clear, intentional pause or a real in/out animation.
 - Text needs reading time: a caption or line on screen ≥ ~2 s in text-driven ads; never 0.5 s.
@@ -91,3 +94,14 @@
 - Never overwrite a version: every version is a new folder. One version per request unless he asks for several (then
   deliver each one).
 - Protect the Mac: one render at a time, at most 2 parts.
+
+## Dec 25: more from his notes
+- **Pictures follow the words.** "A lot of times, the clips should go with the audio and what's being said. If they're
+  talking about working / grinding, then express that in the video." The B-roll over a line shows what the line says.
+- **Stay creative.** "Make sure there's nothing in the algorithm that forces us to not be creative / make the same type
+  of video every time." No rule in this file fixes one format, opening, pace, song feel or caption look. Vary them.
+- **Use the footage.** "A counter for how many times we've used a specific clip so we aren't overusing it. We have a lot
+  of footage, so let's try to find the good clips all once before we start spamming clips." The brief lists the clips
+  used in two or more videos: rest those. A clip that was already in another video is the last choice.
+- **Bad colors.** A shot he marks for exposure or colors gets its exposure and white balance fixed to match its
+  neighbours, or is replaced. A clip he marked that way is graded with care or avoided next time.

@@ -52,7 +52,7 @@ const FILE = path.join(OUT, 'r137.html'); instrument(process.argv[2] || 'dist/co
     const a = {hd:q('.r135-hd').textContent, nm:q('.r135-nm').textContent, on:qa('.r135-sh.is-on').length, single:!!q('[data-action="r135Clip"]')}; q('.r135-rate .is-bad').click(); await wait(150);
     const b = {tags:M().map(x => x.shot+x.tag).join(), on:q('.r135-rate .is-bad').classList.contains('is-on'), tray:q('.r137-th b').textContent}; click(qa('.r135-sh')[1], {metaKey:true}); await wait(120); const c = q('.r135-nm').textContent;
     q('[data-action="r137None"]').click(); await wait(120); const d = q('.r135-hd b').textContent; key('a', {metaKey:true}); await wait(120); const all = qa('.r135-sh.is-on').length; q('.r135-rate .is-bad').click(); await wait(120); const off = M().length; key('Escape'); await wait(100);
-    const S = qa('.r135-sh'), r0 = S[0].getBoundingClientRect(), r2 = S[2].getBoundingClientRect(), pe = (t, r, el) => (el || document).dispatchEvent(new PointerEvent(t, {bubbles:true, clientX:r.left + r.width/2, clientY:r.top + r.height/2, button:0}));
+    q('#r135Strip').scrollIntoView({block:'center'}); await wait(150); const S = qa('.r135-sh'), r0 = S[0].getBoundingClientRect(), r2 = S[2].getBoundingClientRect(), pe = (t, r, el) => (el || document).dispatchEvent(new PointerEvent(t, {bubbles:true, clientX:r.left + r.width/2, clientY:r.top + r.height/2, button:0}));
     pe('pointerdown', r0, S[0]); pe('pointermove', r2); pe('pointerup', r2); click(qa('.r135-sh')[2]); await wait(200); const drag = {hd:q('.r135-hd').textContent, on:qa('.r135-sh.is-on').length};
     return {a, b, c, d, all, off, drag};`); await shot('many');
   check('Shift-click (or drag across the stills) selects a run; one click then rates them all', /^3 shotsselected/.test(b1.a.hd) && b1.a.nm==='Shots 1, 2, 3' && b1.a.on===3 && !b1.a.single && b1.b.tags==='1bad,2bad,3bad' && b1.b.on && b1.b.tray==='3 changes for v3' && /^3 shotsselected/.test(b1.drag.hd) && b1.drag.on===3, b1);
@@ -71,7 +71,7 @@ const FILE = path.join(OUT, 'r137.html'); instrument(process.argv[2] || 'dist/co
     const ta = q('#r137More'); ta.focus(); ta.value = 'Make it feel faster.'; ta.dispatchEvent(new Event('input', {bubbles:true})); await wait(80); q('.r135-rate .is-good').click(); await wait(150);
     return {toast, tr:{tag:tr.tag, shot:tr.shot, a:tr.a, b:tr.b}, cut, still, fix, wv, chips, point:M().some(x => x.tag==='point' && x.clip==='/V/JJS/Dec 16/C002.MP4'), more:q('#r137More').value, kept:r137S().r137T[j.id], tray:q('.r137-th b').textContent, sent:__chat.length};`); await shot('tray');
   check('“End here” at the playhead cuts the shot down for the next version (and says so when the playhead isn’t inside the shot)', /Scrub inside the shot first, then press End here\./.test(d1.toast) && d1.tr.tag==='trim' && d1.tr.shot===2 && d1.tr.a===10 && d1.tr.b===10.6 && d1.cut.replace(/\s/g, ' ')==='Cut to 0.6 s' && /has-fix/.test(d1.still), d1);
-  check('Per shot: Too long · Off the beat · No point…; for the whole video: the beat, the song, the level, the length', d1.fix==='Too long|No point' && d1.wv==='Off the beat*|New song|Music loud|Music quiet|Too long|Too short' && d1.point, d1);
+  check('Per shot: Too long · Off the beat · No point…; for the whole video: the beat, the song, the level, the length', d1.fix==='Too long|No point' && d1.wv==='Off the beat*|New song|Music loud|Music quiet|Too long|Too short|Colors off|Captions' && d1.point, d1);
   check('Everything is in the tray with room for his own words; still nothing has been sent', d1.chips==='2No point×|2Cut shorter×|2Too long×|♫Off the beat×' && d1.more==='Make it feel faster.' && d1.kept==='Make it feel faster.' && d1.tray==='4 changes for v3' && d1.sent===0, d1);
 
   // ---- 5) one message, after one question
@@ -85,7 +85,7 @@ const FILE = path.join(OUT, 'r137.html'); instrument(process.argv[2] || 'dist/co
   // ---- 6) his three rules
   const f1 = await ev(`const R = r91S().rules.filter(r => /App updates notes, Dec 25/.test(r.from || '')), j = r94NewJob({clientId:__c1.id, status:'queued', title:'New'}); r94S().jobs.push(j); const sys = r111Sys(j), brain = r94Brain('contracting');
     return {n:R.length, scope:R.every(r => r.scope==='general'), sys:/# Picking footage \\(his rules, Dec 25, never broken\\)\\n- Steady first:[^\\n]*opfx pick[^\\n]*\\n- Every shot has a point:[^\\n]*\\n- The music leads: every cut lands on a beat/.test(sys), brain:/Steady footage first: compare every take/.test(brain) && /Every clip has a point/.test(brain) && /The music leads/.test(brain)};`);
-  check('His three rules (steady first, every clip has a point, the music leads) are in the Algorithm and in every edit', f1.n===3 && f1.scope && f1.sys && f1.brain, f1);
+  check('His three rules (steady first, every clip has a point, the music leads) are in the Algorithm and in every edit', f1.n>=3 && f1.scope && f1.sys && f1.brain, f1);
   check('No page errors', errs.length===0, errs);
   process.exitCode = report() ? 1 : 0; await b.close();
 })();

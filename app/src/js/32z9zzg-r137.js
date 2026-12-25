@@ -43,7 +43,7 @@ r135InHtml = function(j, v){
 };
 function r137Changes(j, v){
   const o = [], S = r129S(); S.r129M.filter(function(m){ return m.job===j.id && !m.sent && !R137_KEEP[m.tag]; }).forEach(function(m){ o.push({id:m.id, k:'m', shot:m.shot, text:m.tag==='note' ? '“'+m.note+'”' : ((R135_RATE.concat(R137_FIX).find(function(x){ return x[0]===m.tag; }) || [0, r129TagWord(m)])[1])+(r137Whole(m) ? '' : ' (part of the clip)')}); });
-  r137V(j, v, true).forEach(function(m){ const f = (m.shot ? R137_FIX : R137_WV).find(function(x){ return x[0]===m.tag; }); o.push({id:m.id, k:'v', shot:m.shot, text:m.tag==='trim' ? 'Cut shorter' : f ? f[1] : m.tag}); });
+  r137V(j, v, true).forEach(function(m){ const f = (m.shot ? R137_FIX : R137_WV).find(function(x){ return x[0]===m.tag; }); o.push({id:m.id, k:'v', shot:m.shot, text:R137_VLBL[m.tag] ? R137_VLBL[m.tag](m) : m.tag==='trim' ? 'Cut shorter' : f ? f[1] : m.tag}); });
   return o.sort(function(a, b){ return (a.shot || 999) - (b.shot || 999); });
 }
 r135TlHtml = function(j, v){
@@ -123,18 +123,21 @@ document.addEventListener('keydown', function(e){
 }, true);
 
 // ---- one message to the editor ----
-function r137Text(j, v, L){
-  const S = r129S(), P = S.r129M.filter(function(m){ return m.job===j.id && !m.sent && !R137_KEEP[m.tag]; }), V = r137V(j, v, true), more = String(r137S().r137T[j.id] || '').trim(), next = Math.max.apply(null, arr(j.versions).map(function(x){ return x.v; })) + 1;
-  const head = function(n){ const s = L[n - 1]; return s ? 'Shot '+n+' ('+r129F(s.at)+'–'+r129F(s.at + s.dur)+' s in the video, '+r129Base(s.clip)+' '+r129F(s.t)+'–'+r129F(s.t + r135Need(s))+')' : 'Shot '+n; };
-  const SAY = {shaky1:'a bit shaky. Keep this moment: use the steadiest stretch of the same clip (opfx finest), or the same action from another take (opfx pick). If stabilizing makes it bend or wobble, leave it unstabilized.',
+const R137_SAY = {shaky1:'a bit shaky. Keep this moment: use the steadiest stretch of the same clip (opfx finest), or the same action from another take (opfx pick). If stabilizing makes it bend or wobble, leave it unstabilized.',
     shaky:'very shaky. Take this part out and never use it again; put in a steady shot of the same thing (opfx pick across every take).', bad:'a bad shot. Replace it with a different clip that carries the same idea.', soft:'out of focus. Replace it with a sharp take.',
     point:'no point: nothing relevant is on screen for most of it. Replace it with a clip where the owner, a worker, the logo or the job being done is on screen for most of the shot.', warp:'looks bad stabilized. Use it without the stabilizer, or a steadier stretch that needs none.',
     long:'too long. Shorten it to its best part and keep the next cut on a beat.', short:'too short. Hold it longer if the take allows, ending on a beat.', beat:'this cut is off the beat. Move it onto the nearest beat.'};
+const R137_WVSAY = {beat:'The cuts are off the beat. Find the song’s beat grid and put every cut on a beat; where a shot has to change length for that, shorten rather than stretch.', song:'Change the song: pick a different one from his library that fits this video, and re-cut to its beat.', loud:'The music is too loud: bring it down so it sits under the picture (and well under any voice).', quiet:'The music is too quiet: bring it up.', long:'The whole video is too long: tighten it, cutting the weakest shots first.', short:'The whole video is too short: add strong shots, do not stretch weak ones.'};
+const R137_VSAY = {}, R137_VLBL = {};          // (later rounds: other marks, as text for the editor and as a chip label)
+function r137Text(j, v, L){
+  const S = r129S(), P = S.r129M.filter(function(m){ return m.job===j.id && !m.sent && !R137_KEEP[m.tag]; }), V = r137V(j, v, true), more = String(r137S().r137T[j.id] || '').trim(), next = Math.max.apply(null, arr(j.versions).map(function(x){ return x.v; })) + 1;
+  const head = function(n){ const s = L[n - 1]; return s ? 'Shot '+n+' ('+r129F(s.at)+'–'+r129F(s.at + s.dur)+' s in the video, '+r129Base(s.clip)+' '+r129F(s.t)+'–'+r129F(s.t + r135Need(s))+')' : 'Shot '+n; };
+  const SAY = R137_SAY;
   const by = {}; const add = function(n, t){ (by[n] = by[n] || []).push(t); };
   P.forEach(function(m){ if(m.tag==='note') add(m.shot, 'he says: “'+m.note+'”'); else if(SAY[m.tag] && r137Whole(m)) add(m.shot, SAY[m.tag]); else add(m.shot, r129MarkLine(m).replace(/^- Shot \d+ \([^)]*\)(, another clip, [^:]*)?: /, 'in the raw clip, ')); });
-  V.filter(function(m){ return m.shot; }).forEach(function(m){ const s = L[m.shot - 1]; if(m.tag==='trim') add(m.shot, 'he cut it down: keep only '+r129F(m.a)+'–'+r129F(m.b)+' of the raw clip ('+r129F((m.b - m.a)/((s && s.speed) || 1))+' s on screen instead of '+r129F(s ? s.dur : 0)+' s). Close the gap and keep the following cuts on the beat.'); else if(SAY[m.tag]) add(m.shot, SAY[m.tag]); });
-  const WV = {beat:'The cuts are off the beat. Find the song’s beat grid and put every cut on a beat; where a shot has to change length for that, shorten rather than stretch.', song:'Change the song: pick a different one from his library that fits this video, and re-cut to its beat.', loud:'The music is too loud: bring it down so it sits under the picture (and well under any voice).', quiet:'The music is too quiet: bring it up.', long:'The whole video is too long: tighten it, cutting the weakest shots first.', short:'The whole video is too short: add strong shots, do not stretch weak ones.'};
-  const whole = V.filter(function(m){ return !m.shot; }).map(function(m){ return '- '+(WV[m.tag] || m.tag); });
+  V.filter(function(m){ return m.shot; }).forEach(function(m){ const s = L[m.shot - 1]; if(m.tag==='trim') add(m.shot, 'he cut it down: keep only '+r129F(m.a)+'–'+r129F(m.b)+' of the raw clip ('+r129F((m.b - m.a)/((s && s.speed) || 1))+' s on screen instead of '+r129F(s ? s.dur : 0)+' s). Close the gap and keep the following cuts on the beat.'); else if(R137_VSAY[m.tag]) add(m.shot, R137_VSAY[m.tag](m, s)); else if(SAY[m.tag]) add(m.shot, SAY[m.tag]); });
+  const WV = R137_WVSAY;
+  const whole = V.filter(function(m){ return !m.shot; }).map(function(m){ return '- '+(R137_VSAY[m.tag] ? R137_VSAY[m.tag](m) : WV[m.tag] || m.tag); });
   const shots = Object.keys(by).map(Number).sort(function(a, b){ return a - b; }).map(function(n){ return '- '+head(n)+': '+by[n].join(' Also: '); });
   const keep = L.map(function(s, n){ return r135Rated(j, v, n)==='good' && !by[n + 1] ? n + 1 : 0; }).filter(Boolean), ok = L.map(function(s, n){ return r135Rated(j, v, n)==='ok' && !by[n + 1] ? n + 1 : 0; }).filter(Boolean);
   return 'Make v'+next+' from v'+v.v+'. He went through it shot by shot; do exactly this and nothing else.\n'+

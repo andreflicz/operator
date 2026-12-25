@@ -80,6 +80,9 @@ E = Edit([                               # the VOICE track, in order: (clip, in,
   (c, 47.42, 50.20, 0, "*Signs your bathroom | needs a *redo, | not a !patch."),
   (c, 64.36, 66.84, 0, "The floor feels *soft | by the *toilet."),
 ], capy=1110)                            # caption centre y (chest height; keep 220–1650)
+                                          # caption LOOK is the brief's choice when it names one (his rule, Dec 25):
+                                          #   place = capy (top ~420, middle ~960, chest ~1110, low ~1500); size = size=;
+                                          #   font = FONTS['caption']; word by word = one or two words per caption entry
 if __name__ == '__main__':               # everything else goes under here (opfx edges imports E only)
     a, s = E.at, E.st                    # a(source_time) -> timeline frame · s[i] = frame where cut i starts · E.T = length
     hold = lambda z=1.0, cy=.46, tr='cut': dict(tr=tr, keys=[(0, z, .5, cy)], push=.012, still=1)

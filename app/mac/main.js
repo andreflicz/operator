@@ -1046,7 +1046,7 @@ function ccFind() {
   try { const out = execFileSync('/bin/zsh', ['-ilc', 'command -v claude'], { timeout: 8000, encoding: 'utf8' }).trim().split('\n').pop(); if (out && out.startsWith('/') && fs.existsSync(out)) return (CC_BIN = out); } catch (e) {}
   return null;
 }
-function ccModel(m) { m = String(m || ''); return /opus/.test(m) ? 'opus' : /haiku/.test(m) ? 'haiku' : /fable/.test(m) ? 'fable' : 'sonnet'; }
+function ccModel(m) { m = String(m || ''); if (/^claude-(fable|opus|sonnet|haiku)-\d+-\d+$/.test(m)) return m; return /opus/.test(m) ? 'opus' : /haiku/.test(m) ? 'haiku' : /fable/.test(m) ? 'fable' : 'sonnet'; }
 function ccExec(prompt, sys, o) {
   o = o || {};
   return new Promise((res) => {
