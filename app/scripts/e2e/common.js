@@ -32,7 +32,7 @@ async function newPage(browser, file, seed, clockAt){
   return page;
 }
 const results = [];
-function check(name, ok, info){ results.push((ok?'PASS ':'FAIL ')+name+(info!==undefined && !ok?'  '+JSON.stringify(info).slice(0,400):'')); }
+function check(name, ok, info){ results.push((ok?'PASS ':'FAIL ')+name+(info!==undefined && !ok?'  '+JSON.stringify(info).slice(0, Number(process.env.INFO) || 400):'')); }
 function report(){ console.log(results.join('\n')); return results.some(r=>r.startsWith('FAIL')); }
 const OUT = require('path').join(__dirname, '.out');
 fs.mkdirSync(OUT, {recursive:true});

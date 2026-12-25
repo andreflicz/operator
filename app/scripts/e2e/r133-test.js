@@ -39,8 +39,8 @@ const FILE = path.join(OUT, 'r133.html'); instrument(process.argv[2] || 'dist/co
     const off = [].map.call(document.querySelectorAll('.r133-can button:not(.is-on)'), x => x.getAttribute('data-id')).sort().join();
     const hr = new Date().getHours(); const p1 = await r72PhoneCall('wkNext', {id:'pc', name:'Gaming PC'}), m1 = await r72PhoneCall('wkNext', {id:'mb', name:'Edit Mac'}), p2 = await r72PhoneCall('wkNext', {id:'pc', name:'Gaming PC'});
     return {rows, off, hr, pc:p1.job && p1.job.kind, mb:m1.job && m1.job.kind, pc2:p2.job, kept:r132S().pcs.pc.can.caps===false};`); await shot('computers');
-  check('Each computer has its own picks (Scripts · Captions · Analyst), all on to start', b1.rows.length===3 && b1.rows.every(r => /:Scripts\+Captions\+Analyst$/.test(r)) && b1.off==='mac|caps,mb|review,pc|caps', b1);
-  check('A computer only takes the kinds of work lit for it', (b1.hr < 6 || b1.pc==='review') && b1.mb==='cap' && b1.pc2===null && b1.kept, b1);
+  check('Each computer has its own picks (Scripts · Copy · Analyst), all on to start', b1.rows.length===3 && b1.rows.every(r => /:Scripts\+Copy\+Analyst$/.test(r)) && b1.off==='mac|caps,mb|review,pc|caps', b1);
+  check('A computer only takes the kinds of work lit for it', b1.pc==='look' && b1.mb==='cap' && (b1.hr < 6 ? b1.pc2===null : b1.pc2 && b1.pc2.kind==='review') && b1.kept, b1);
   const b2 = await ev(`clean(); vid('D'); r132S().on.caps = true; r133Can('mac').caps = false; await r132Tick(); await wait(150); return {asked:__ai.length, q:r132S().q.filter(q => q.st==='wait').length};`);
   check('This Mac too: with Captions off for it, the caption waits for a computer that does them', b2.asked===0 && b2.q===1, b2);
 
