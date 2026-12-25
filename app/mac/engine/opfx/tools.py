@@ -134,8 +134,8 @@ def clean_copies(clip, word, side='in', n=6):
     return out
 
 # ---------- steadiness and sharpness per second
-def steady(clip, start=0, dur=None, fps=8):
-    "per second: shake (px of jitter at 1080 wide, under ~2 is steady), pan (smooth camera move), sharp (higher = sharper)"
+def _shake(clip, start=0, dur=None, fps=8):
+    "per frame: jitter (px at 1080 wide), smooth camera move, sharpness. steady() averages these per second; finest() slides over them"
     import cv2
     q = eng.probe(clip); dur = dur or max(0, q['dur']-start)
     p = sp.Popen([eng.FF, '-nostdin', '-v', 'error', '-hwaccel', 'videotoolbox', '-ss', f'{start:.3f}', '-t', f'{dur:.3f}', '-i', eng.path(clip), '-an', '-vf', f'fps={fps},scale=360:-2', '-f', 'rawvideo', '-pix_fmt', 'gray', '-'], stdout=sp.PIPE)
@@ -154,11 +154,65 @@ def steady(clip, start=0, dur=None, fps=8):
     for f in fs: sh.append(cv2.Laplacian(f, cv2.CV_64F).var())
     P = np.array(P)*3; k = max(3, fps//2); S = np.array([np.convolve(np.pad(P[:, i], k, mode='edge'), np.ones(2*k+1)/(2*k+1), 'valid') for i in range(2)]).T
     J = np.linalg.norm(P-S, axis=1); V = np.r_[0, np.linalg.norm(np.diff(S, axis=0), axis=1)]
+    return J, V, np.array(sh, dtype=float)
+
+def steady(clip, start=0, dur=None, fps=8):
+    "per second: shake (px of jitter at 1080 wide, under ~2 is steady), pan (smooth camera move), sharp (higher = sharper)"
+    J, V, sh = _shake(clip, start, dur, fps); fs = sh
     out = []
     for s in range(int(math.ceil(len(fs)/fps))):
         a, b = s*fps, min(len(fs), (s+1)*fps)
         if b > a: out.append(dict(t=round(start+s, 1), shake=round(float(J[a:b].mean()), 1), pan=round(float(V[a:b].mean()*fps), 0), sharp=round(float(np.mean(sh[a:b])), 0)))
     return out
+
+def _shake_all(clip, fps=8):
+    "the whole clip's per-frame numbers, kept in the cache (a take is measured once)"
+    p = eng.path(clip); d = os.path.join(eng.CACHE, 'shake'); os.makedirs(d, exist_ok=True)
+    f = os.path.join(d, eng.key(p) + f'-{os.stat(p).st_size}-{fps}.npz')
+    try:
+        z = np.load(f); return z['J'], z['V'], z['S']
+    except (OSError, ValueError, KeyError): pass
+    J, V, S = _shake(p, 0, None, fps)
+    try: np.savez(f + '.tmp.npz', J=J, V=V, S=S); os.replace(f + '.tmp.npz', f)
+    except OSError: pass
+    return J, V, S
+
+def finest(clip, length=1.5, start=0, dur=None, n=3, fps=8, step=.25):
+    """the steadiest sharp stretches of a take, of any length (1 to 2 s is enough for a shot): best first.
+    Finer than best(): a window starts every quarter second, and one jerk inside it counts against it (worst = the 90th
+    percentile of the jitter in the window). [{t_in, t_out, shake, worst, sharp, note}]"""
+    J, V, S = _shake_all(clip, fps); N = len(S); w = max(2, int(round(length*fps)))
+    lo = max(0, int(round(start*fps))); hi = N if dur is None else min(N, int(round((start+dur)*fps)))
+    if hi - lo < w: return []
+    med = float(np.median(S)) or 1; st = max(1, int(round(step*fps))); out = []
+    for i in range(lo, hi-w+1, st):
+        j = J[i:i+w]; mean = float(j.mean()); worst = float(np.percentile(j, 90)); sp_ = float(S[i:i+w].mean()); pan = float(V[i:i+w].mean()*fps)
+        out.append((.6*mean + .4*worst + (0 if sp_ >= .8*med else 2.5) + (.5 if pan > 40 else 0), i, mean, worst, sp_, pan))
+    out.sort(); got = []
+    for x in out:
+        if all(abs(x[1]-g[1]) >= w for g in got): got.append(x)
+        if len(got) == n: break
+    def note(g): return ('steady as it is' if g[2] < 1.2 and g[3] < 2 else 'stab=1' if g[2] < 2.5 and g[3] < 4.5 else 'stab=2, then look' if g[2] < 5 else 'too shaky: leave it') + (', sharp' if g[4] >= .8*med else ', soft') + (', camera moving' if g[5] > 40 else '')
+    return [dict(t_in=round(g[1]/fps, 2), t_out=round((g[1]+w)/fps, 2), shake=round(g[2], 1), worst=round(g[3], 1), sharp=round(g[4]), note=note(g)) for g in got]
+
+VIDEO_EXT = ('.mp4', '.mov', '.m4v', '.mxf', '.avi')
+def pick(paths, length=1.5, cap=80):
+    """every take compared: the steadiest stretch of each clip (folders are opened), steadiest first.
+    [{clip, t_in, t_out, shake, worst, sharp, note, dur}] — use the first rows; a steady 1.5 s beats a longer shaky one."""
+    clips = []
+    for x in paths:
+        if not os.path.isdir(x) and not os.path.isdir(os.path.join(os.environ.get('OP_FOOTAGE', ''), x)):
+            clips.append(x); continue
+        x = x if os.path.isdir(x) else os.path.join(os.environ.get('OP_FOOTAGE', ''), x)
+        if os.path.isdir(x): clips += [os.path.join(x, f) for f in sorted(os.listdir(x)) if f.lower().endswith(VIDEO_EXT) and not f.startswith('.')]
+        else: clips.append(x)
+    rows = []
+    for c in clips[:cap]:
+        try:
+            F = finest(c, length, n=1)
+            if F: rows.append(dict(clip=c, dur=round(eng.probe(c)['dur'], 1), **F[0]))
+        except (Exception, SystemExit) as e: rows.append(dict(clip=c, error=str(e)[:80], shake=99, worst=99))
+    rows.sort(key=lambda r: .6*r['shake'] + .4*r['worst'] + (2.5 if 'soft' in r.get('note', '') else 0)); return rows
 
 def best(clip, length=2.0, start=0, dur=None):
     "the steadiest sharp stretches of a clip: [(in, out, shake, sharp, note)], best first (from steady())"

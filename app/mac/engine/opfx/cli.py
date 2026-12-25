@@ -7,6 +7,8 @@ opfx hear CLIP from to [stutter]  listen again to one spot (stutter = catch repe
 opfx islands CLIP from to         where the voice really starts and stops (from the level, not the transcript)
 opfx steady CLIP [from dur]       per second: shake (under ~2 = steady), pan, sharp
 opfx best CLIP [len] [from dur]   the 3 steadiest sharp stretches of len s (default 2), with what to do (stab, slow-mo)
+opfx pick [len] CLIP_OR_FOLDER... every take compared: the steadiest stretch (default 1.5 s) of each clip, steadiest first. USE THIS to choose B-roll
+opfx finest CLIP [len] [from dur] the 3 steadiest stretches of one take to the quarter second (finer than best)
 opfx strip OUT.jpg CLIP...        6 frames across each clip (a fast look at many clips)
 opfx sheet VIDEO OUT.jpg [fps] [cols] [from]   contact sheet with timestamps
 opfx edges SCRIPT.py              every cut: RUN-IN / RUN-OUT (a cut inside running speech: a bit of the word before/after
@@ -53,6 +55,13 @@ def main(a):
         for x in tools.islands(a[0], float(a[1]), float(a[2])): print(f'{x[0]:.2f}-{x[1]:.2f} ({x[2]} dB)')
     elif c == 'best':
         for r in tools.best(a[0], float(a[1]) if len(a) > 1 else 2.0, float(a[2]) if len(a) > 2 else 0, float(a[3]) if len(a) > 3 else None): print(r)
+    elif c == 'finest':    # opfx finest CLIP [len] [from] [dur]: the steadiest stretches of one take, to the quarter second
+        for r in tools.finest(a[0], float(a[1]) if len(a) > 1 else 1.5, float(a[2]) if len(a) > 2 else 0, float(a[3]) if len(a) > 3 else None): print(r)
+    elif c == 'pick':      # opfx pick [len] CLIP_OR_FOLDER…: the steadiest stretch of every take, steadiest first
+        L = 1.5
+        try: L = float(a[0]); a = a[1:]
+        except (ValueError, IndexError): pass
+        for r in tools.pick(a, L): print(('%-28s' % os.path.basename(r['clip'])) + (' ERROR ' + r['error'] if r.get('error') else f" {r['t_in']:.2f}-{r['t_out']:.2f} of {r['dur']}s  shake {r['shake']} (worst {r['worst']})  {r['note']}"))
     elif c == 'steady':
         for r in tools.steady(a[0], float(a[1]) if len(a) > 1 else 0, float(a[2]) if len(a) > 2 else None): print(r)
     elif c == 'strip': print(tools.strip(a[0], a[1:]))

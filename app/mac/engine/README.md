@@ -15,6 +15,15 @@ Work folder (`$OP_WORK`): scripts and cache for this video. Each version renders
    of each line (he messes up, Andre says "say it again", the later take is usually the clean one).
 3. Pick shots by LOOKING: `opfx strip /tmp/x.jpg CLIP…` / `opfx sheet`, then `Read` the picture. Check steadiness with
    `opfx steady CLIP a dur` (shake under ~2 = steady). Never put a shot in you haven't seen. The hook: see "The hook" below.
+   **Steady footage (his rule, Dec 25):** he films many takes, and nearly every take has 1 to 2 seconds that are steady.
+   For every shot, compare ALL the takes of it: `opfx pick 1.5 TAKE1 TAKE2 …` (or a folder) prints the steadiest stretch
+   of each take, steadiest first; `opfx finest CLIP 1.5` gives one take's best stretches to the quarter second. Use the
+   stretch it names, even when that makes the shot only 1 to 2 s long (a short steady shot beats a longer shaky one),
+   then `stab=1`. Never take a part by where it sits in the clip (the start, the middle). If the stabilized shot bends
+   or wobbles in the render, use it without stab or take the next stretch.
+   **Every shot has a point (his rule, Dec 25):** the owner or a worker, the logo or sign, the job being done or the
+   finished work is on screen for MOST of the shot. Look at the first, middle and last frame of the exact stretch
+   (`opfx strip`): if the point is only there for part of it, cut the shot down to that part or leave the clip out.
 4. Write `$OP_WORK/vN.py` (copy the last version's script and change only what he asked).
 5. `opfx edges vN.py` → fix EVERY line it prints (see "Clean cuts" below). `"$OP_PY" vN.py still 0.5,3,8,…` → Read the
    stills (hook, every graphic, every transition, the end). Fix, repeat.

@@ -103,7 +103,7 @@ ACTIONS.r135Swap = async function(){ if(await ACTIONS.r135Clip()) r129AutoSwap()
 document.addEventListener('keydown', function(e){
   if(ui.view!=='content' || R129.cut || e.metaKey || e.ctrlKey || e.altKey || !document.getElementById('r135Tl')) return; const el = e.target, typing = el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable);
   if(typing){ if(el.id==='r135N' && e.key==='Enter'){ e.preventDefault(); ACTIONS.r135Note(); } return; } if(document.querySelector('.as-ov:not(.hidden)')) return;
-  if(e.key==='ArrowLeft' || e.key==='ArrowRight'){ const X = r135Now(); if(!X || !X.L.length) return; e.preventDefault(); e.stopPropagation(); r135Go(r135Cur(X.j, X.v) + (e.key==='ArrowLeft' ? -1 : 1), !e.shiftKey); }
+  if((e.key==='ArrowLeft' || e.key==='ArrowRight') && !e.shiftKey){ const X = r135Now(); if(!X || !X.L.length) return; e.preventDefault(); e.stopPropagation(); r135Go(r135Cur(X.j, X.v) + (e.key==='ArrowLeft' ? -1 : 1), true); }
 }, true);
 document.addEventListener('pointerdown', function(e){
   const bar = e.target && e.target.closest && e.target.closest('#r135Bar'); if(!bar) return; const X = r135Now(), vd = r135Vid(); if(!X || !X.L.length || !vd) return; e.preventDefault(); R135.stop = null;

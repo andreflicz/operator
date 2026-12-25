@@ -47,6 +47,15 @@
   bit down (speed=.5, only on 50/60 fps footage: `opfx probe`), steady it (stab=1 light, stab=2 strong for walking /
   handheld), or pick another shot. Then look at it in the render: if it wobbles, bends, jitters or is soft, it's out.
   Never "camera being put away" shots. Slight handheld is fine for hype.
+- Steady first (Dec 25: "every take usually has at least 1-2 seconds of stabilized footage, you just have to find the
+  footage that is least shaky, then apply warp stabilizer, and sometimes that footage is only like 1-2 seconds"):
+  compare every take with `opfx pick`, use the steadiest 1 to 2 s, stabilize lightly. A bit shaky → a steadier part of
+  the same clip, or no stabilizer if it warps. Very shaky → that part is never used.
+- Every clip has a point (Dec 25: "the owner or a worker is in it, the logo, they're doing a job or working… most of the
+  clip has to reflect that. We can't use clips that are good for only a second and the other 2-3 doesn't show anything
+  relevant"): cut the shot to the part that shows it, or leave it out.
+- The music leads (Dec 25: "good clips but then they're too long / audio isn't matching up or the beats just aren't
+  hitting"): every cut lands on a beat, and a shot ends when it stops giving something new, never held to fill time.
 - He films a lot: search every shoot of this client before settling, and go looking again when a shot isn't good enough
   (`"$OP_ED" footage`, <client>/All B-roll is sorted by what it shows). Stock is fine only when nothing good exists.
 - Never B-roll that makes the client's work look bad. No other people's licence plates or phone numbers; blur anything
