@@ -36,23 +36,27 @@ async function r130Script(j){
   if(A && v && v.srt){ try{ const s = await A.edReadText({file:v.srt}); if(s) t = String(s).split(/\r?\n/).filter(function(l){ return l.trim() && !/^\d+$/.test(l.trim()) && l.indexOf('-->') < 0; }).join(' ').replace(/\s+/g, ' ').slice(0, 1600); }catch(e){} }
   return t;
 }
+async function r130Prompt(j){
+  const c = r126Cli(j.clientId), K = r130K(j.clientId), v = r94Ver(j) || {}, said = await r130Script(j), past = r130Past(j.clientId, j.id);
+  let brain = ''; try{ if(typeof r131Brain==='function') brain = r131Brain(j.clientId, 1800); }catch(e){}
+  const sys = 'You write the caption for a short vertical video (Instagram Reels / Facebook) that a small agency posts for a local business. Plain, human, specific to this video. No hype words, no “Introducing”, no lines of emojis (two at most), no quotation marks around it.\n'+
+    'Shape: a first line that makes someone stop (under 12 words); then 1 to 3 short lines; then one line that tells them what to do (call, message, come by: whatever fits this business); then a blank line and 5 to 8 hashtags, specific to the trade and the area, lowercase.\n'+
+    'Answer with JSON only: {"caption":"…the lines, without hashtags…","hashtags":["#…"]}';
+  const user = 'Business: '+(c ? r126CliLabel(c) : 'my own page')+(c && r93ClientNiche(c) ? ' ('+r93NicheName(r93ClientNiche(c))+')' : '')+
+    (brain ? '\nAbout them:\n'+brain : '')+(K.capStyle ? '\nHow their captions should sound (his words): '+K.capStyle : '')+
+    '\n\nThe video: “'+(j.title || 'Video')+'”, '+Math.round((v.plan && v.plan.duration) || 0)+' seconds.'+(j.brief ? '\nWhat it was made to be: '+String(j.brief).slice(0, 700) : '')+(said ? '\nWhat is said in it: '+said : '\nNobody talks in it (music and pictures).')+
+    (arr(v.plan && v.plan.notes && v.plan.notes.guesses).length ? '\nEditor’s notes: '+v.plan.notes.guesses.slice(0, 5).join('; ') : '')+
+    (past.length ? '\n\nTheir last captions (same voice, but don’t repeat a first line or a call to action word for word):\n'+past.map(function(p){ return '— '+p.replace(/\n+/g, ' / '); }).join('\n') : '');
+  return {sys:sys, user:user, max:700};
+}
+function r130Take(j, t){
+  t = String(t || ''); let J = null; try{ J = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)); }catch(e){}
+  const cap = J && typeof J.caption==='string' ? J.caption.trim() : t.replace(/^```\w*|```$/g, '').trim(), tags = J ? arr(J.hashtags).map(function(x){ x = String(x).trim().replace(/\s+/g, ''); return x && x[0]!=='#' ? '#'+x : x; }).filter(Boolean).slice(0, 10) : [];
+  if(!cap) throw new Error('no caption'); const P = r130J(j); P.cap = cap+(tags.length ? '\n\n'+tags.join(' ') : ''); P.capBy = 'op'; P.capAt = Date.now(); persist('business'); return P.cap;
+}
 async function r130Write(j){
   if(R130.busy[j.id]) return R130.busy[j.id];
-  const run = (async function(){
-    const c = r126Cli(j.clientId), K = r130K(j.clientId), v = r94Ver(j) || {}, said = await r130Script(j), past = r130Past(j.clientId, j.id);
-    let brain = ''; try{ if(typeof r131Brain==='function') brain = r131Brain(j.clientId, 1800); }catch(e){}
-    const sys = 'You write the caption for a short vertical video (Instagram Reels / Facebook) that a small agency posts for a local business. Plain, human, specific to this video. No hype words, no “Introducing”, no lines of emojis (two at most), no quotation marks around it.\n'+
-      'Shape: a first line that makes someone stop (under 12 words); then 1 to 3 short lines; then one line that tells them what to do (call, message, come by: whatever fits this business); then a blank line and 5 to 8 hashtags, specific to the trade and the area, lowercase.\n'+
-      'Answer with JSON only: {"caption":"…the lines, without hashtags…","hashtags":["#…"]}';
-    const user = 'Business: '+(c ? r126CliLabel(c) : 'my own page')+(c && r93ClientNiche(c) ? ' ('+r93NicheName(r93ClientNiche(c))+')' : '')+
-      (brain ? '\nAbout them:\n'+brain : '')+(K.capStyle ? '\nHow their captions should sound (his words): '+K.capStyle : '')+
-      '\n\nThe video: “'+(j.title || 'Video')+'”, '+Math.round((v.plan && v.plan.duration) || 0)+' seconds.'+(j.brief ? '\nWhat it was made to be: '+String(j.brief).slice(0, 700) : '')+(said ? '\nWhat is said in it: '+said : '\nNobody talks in it (music and pictures).')+
-      (arr(v.plan && v.plan.notes && v.plan.notes.guesses).length ? '\nEditor’s notes: '+v.plan.notes.guesses.slice(0, 5).join('; ') : '')+
-      (past.length ? '\n\nTheir last captions (same voice, but don’t repeat a first line or a call to action word for word):\n'+past.map(function(p){ return '— '+p.replace(/\n+/g, ' / '); }).join('\n') : '');
-    const t = await r130Ask(sys, user, 700); let J = null; try{ J = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)); }catch(e){}
-    const cap = J && typeof J.caption==='string' ? J.caption.trim() : t.replace(/^```\w*|```$/g, '').trim(), tags = J ? arr(J.hashtags).map(function(x){ x = String(x).trim().replace(/\s+/g, ''); return x && x[0]!=='#' ? '#'+x : x; }).filter(Boolean).slice(0, 10) : [];
-    if(!cap) throw new Error('no caption'); const P = r130J(j); P.cap = cap+(tags.length ? '\n\n'+tags.join(' ') : ''); P.capBy = 'op'; P.capAt = Date.now(); persist('business'); return P.cap;
-  })();
+  const run = (async function(){ const q = await r130Prompt(j); return r130Take(j, await r130Ask(q.sys, q.user, q.max)); })();
   R130.busy[j.id] = run; try{ return await run; } finally { delete R130.busy[j.id]; }
 }
 

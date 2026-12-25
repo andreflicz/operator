@@ -43,6 +43,7 @@ put(os.path.join(ROOT, 'dist', 'command-center-2.html'), 'command-center-2.html'
 for f in ('helper.sh', 'bridge.pl'): put(os.path.join(MAC, 'helpers', f), f, True)
 put(os.path.join(MAC, 'helpers', 'meta.js'), 'meta.js')  # Round 118: Facebook/Instagram posting through Meta
 put(os.path.join(MAC, 'install-operator.sh'), 'install-operator.sh', True)
+put(os.path.join(MAC, 'worker', 'operator-worker.py'), 'operator-worker.py')  # Round 132: other computers run this
 for f in ('activity.sh', 'op-listen', 'op-hand'): put(os.path.join(RES, f), f, True)
 eng = os.path.join(R, 'app', 'engine')
 if os.path.exists(eng): shutil.rmtree(eng)

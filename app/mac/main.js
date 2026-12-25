@@ -2343,6 +2343,12 @@ function phoneStart() {
       return res.end(phoneIcon);
     }
     // ---- Round 99: a shoot's teleprompter scripts as plain text (for teleprompter apps that import a link) ----
+    // ---- Round 132: the worker file another computer runs (no secrets in it; it still needs the code to do anything) ----
+    if (req.method === 'GET' && u.pathname === '/worker.py') {
+      let w = ''; for (const f of [path.join(RES, 'operator-worker.py'), path.join(__dirname, 'worker', 'operator-worker.py')]) { try { w = fs.readFileSync(f, 'utf8'); break; } catch (e) {} }
+      if (!w) return send(404, { error: 'not found' });
+      res.writeHead(200, { 'Content-Type': 'text/x-python; charset=utf-8', 'Cache-Control': 'no-store' }); return res.end(w);
+    }
     if (req.method === 'GET' && u.pathname.startsWith('/tp/')) {
       const p = u.pathname.split('/').filter(Boolean), tk = decodeURIComponent(p[1] || ''), viaFunnel = !!req.headers['tailscale-funnel-request'];
       if (!((tk === phone.code && !viaFunnel) || (phone.token && tk === phone.token))) return send(401, { error: 'wrong code' });
@@ -2401,7 +2407,7 @@ function phoneStart() {
   });
   function phoneApi(req, res, u, send) {
     let body = '';
-    req.on('data', (c) => { body += c; if (body.length > 20000) req.destroy(); });
+    req.on('data', (c) => { body += c; if (body.length > 200000) req.destroy(); });   // (a worker sends back whole scripts)
     req.on('end', async () => {
       let x = {}; try { x = body ? JSON.parse(body) : {}; } catch (e) {}
       const act = u.pathname.slice(5);
@@ -2448,6 +2454,8 @@ function phoneStart() {
   phoneSrv.listen(8940, '0.0.0.0');
 }
 ipcMain.handle('phone:info', () => phoneInfo());
+// (Round 132) seconds since the mouse or keyboard was touched: workers only run when nobody is at the Mac
+ipcMain.handle('sys:idle', () => { try { return require('electron').powerMonitor.getSystemIdleTime(); } catch (e) { return 0; } });
 ipcMain.handle('phone:login', (e, o) => {
   const user = String(o && o.user || '').trim().toLowerCase(), pass = String(o && o.pass || '');
   if (!user || pass.length < 8) return { ok: false, error: 'A username and a password of at least 8 characters.' };

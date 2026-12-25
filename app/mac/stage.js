@@ -8,6 +8,7 @@ for (const f of ['helper.sh', 'bridge.pl', 'meta.js']) fs.copyFileSync(path.join
 for (const f of ['helper.sh', 'bridge.pl', 'activity.sh']) fs.chmodSync(path.join(res, f), 0o755);
 // Round 101: the installer travels inside the app so Operator can update itself
 fs.copyFileSync(path.join(__dirname, 'install-operator.sh'), path.join(res, 'install-operator.sh')); fs.chmodSync(path.join(res, 'install-operator.sh'), 0o755);
+fs.copyFileSync(path.join(__dirname, 'worker', 'operator-worker.py'), path.join(res, 'operator-worker.py'));   // Round 132
 // Round 111: the video engine (Python) travels as plain files: Resources/app/engine
 fs.rmSync(path.join(res, 'engine'), { recursive: true, force: true }); fs.cpSync(path.join(__dirname, 'engine'), path.join(res, 'engine'), { recursive: true, filter: (f) => !/__pycache__|\.pyc$/.test(f) });
 for (const f of ['trayTemplate.png', 'trayTemplate@2x.png']) if (!fs.existsSync(path.join(res, f))) throw new Error('missing ' + f);

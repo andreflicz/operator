@@ -22,6 +22,7 @@ contextBridge.exposeInMainWorld('operatorApp', {
   pdf: (name) => ipcRenderer.invoke('op:pdf', String(name || 'Report.pdf')),
   // Round 68: Operator on your iPhone (on/off, the address, the pairing code)
   phoneInfo: () => ipcRenderer.invoke('phone:info'),
+  sysIdle: () => ipcRenderer.invoke('sys:idle'),
   phoneSet: (on) => ipcRenderer.invoke('phone:set', !!on),
   phoneNewCode: () => ipcRenderer.invoke('phone:newCode'),
   // Round 70: tags away from home, and keeping the Mac awake so a tap always lands
