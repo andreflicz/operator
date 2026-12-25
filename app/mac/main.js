@@ -1801,6 +1801,32 @@ ipcMain.handle('ed:pickFolder', async () => {
 ipcMain.handle('ed:list', (e, dir) => { try { return { dir, files: edList(dir) }; } catch (x) { return { dir, files: [] }; } });
 ipcMain.handle('ed:probe', (e, f) => edReady() ? edProbe(f) : null);
 ipcMain.handle('ed:frames', (e, f, times, w) => edReady() ? edFrames(f, times, w) : []);
+// ---------- Round 129: a small copy of part of a raw clip where every frame is a keyframe, so Review can scrub it frame by frame.
+// (His camera files are 4K 10-bit: the app's player can't step through those.) Copies live in Application Support, 400 MB at most.
+const PX_DIR = path.join(DATA_DIR, 'Editor', 'proxy'); const pxBusy = {};
+function pxPrune() { try { const L = fs.readdirSync(PX_DIR).map((n) => { const f = path.join(PX_DIR, n), st = fs.statSync(f); return { f, t: st.mtimeMs, s: st.size }; }).sort((x, y) => y.t - x.t); let sum = 0; L.forEach((x) => { sum += x.s; if (sum > 4e8 || /\.part\.mp4$/.test(x.f) && Date.now() - x.t > 6e5) { try { fs.rmSync(x.f, { force: true }); } catch (e) {} } }); } catch (e) {} }
+ipcMain.handle('ed:proxy', async (e, o) => {
+  const f = edSafe(o && o.file); if (!f || !fs.existsSync(f)) return { ok: false, error: 'That clip isn’t there. Is the drive plugged in?' };
+  if (!edReady()) return { ok: false, error: 'The editing engine isn’t set up yet.' };
+  const from = Math.max(0, Math.round((Number(o.from) || 0) * 100) / 100), len = Math.min(180, Math.max(2, Math.round(Number(o.len) || 20)));
+  let st; try { st = fs.statSync(f); } catch (x) { return { ok: false, error: 'That clip isn’t there.' }; }
+  const key = require('crypto').createHash('sha1').update([f, st.size, Math.round(st.mtimeMs), from, len].join('|')).digest('hex').slice(0, 20), out = path.join(PX_DIR, key + '.mp4');
+  const info = async () => { try { const p = await edProbe(f); return { dur: p.dur || 0, fps: p.fps || 0 }; } catch (x) { return { dur: 0, fps: 0 }; } };
+  try { if (fs.statSync(out).size > 2000) { const now = new Date(); try { fs.utimesSync(out, now, now); } catch (x) {} return Object.assign({ ok: true, path: out, from, len }, await info()); } } catch (x) {}
+  if (pxBusy[key]) return pxBusy[key];
+  const run = (async () => {
+    try { fs.mkdirSync(PX_DIR, { recursive: true }); pxPrune(); if (fs.statfsSync(PX_DIR).bavail * fs.statfsSync(PX_DIR).bsize < 1.5e9) return { ok: false, error: 'This Mac’s disk is almost full.' }; } catch (x) {}
+    const tmp = path.join(PX_DIR, key + '.part.mp4'), tail = ['-vf', 'scale=-2:540', '-c:v', 'libx264', '-preset', 'ultrafast', '-g', '1', '-crf', '27', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', tmp];
+    const head = ['-hide_banner', '-loglevel', 'error', '-y'], src = ['-ss', String(from), '-t', String(len), '-i', f];
+    let r = await edRun(head.concat(['-hwaccel', 'videotoolbox'], src, tail), 240000), ok = false;
+    try { ok = fs.statSync(tmp).size > 2000 && r.code === 0; } catch (x) {}
+    if (!ok) { r = await edRun(head.concat(src, tail), 400000); try { ok = fs.statSync(tmp).size > 2000; } catch (x) {} }
+    if (!ok) { try { fs.rmSync(tmp, { force: true }); } catch (x) {} return { ok: false, error: 'Couldn’t open that clip.' }; }
+    try { fs.renameSync(tmp, out); } catch (x) { return { ok: false, error: String(x.message) }; }
+    return Object.assign({ ok: true, path: out, from, len }, await info());
+  })();
+  pxBusy[key] = run; try { return await run; } finally { delete pxBusy[key]; }
+});
 ipcMain.handle('ed:render', (e, o) => edReady() ? edRender(o) : { ok: false, error: 'no engine' });
 ipcMain.handle('ed:reveal', (e, f) => { try { shell.showItemInFolder(f); return true; } catch (x) { return false; } });
 ipcMain.handle('ed:open', (e, f) => { try { shell.openPath(f); return true; } catch (x) { return false; } });

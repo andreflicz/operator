@@ -49,6 +49,7 @@ contextBridge.exposeInMainWorld('operatorApp', {
   edList: (d) => ipcRenderer.invoke('ed:list', d),
   edProbe: (f) => ipcRenderer.invoke('ed:probe', f),
   edFrames: (f, t, w) => ipcRenderer.invoke('ed:frames', f, t, w),
+  edProxy: (o) => ipcRenderer.invoke('ed:proxy', o),
   edRender: (o) => ipcRenderer.invoke('ed:render', o),
   edReveal: (f) => ipcRenderer.invoke('ed:reveal', f),
   edOpen: (f) => ipcRenderer.invoke('ed:open', f),
