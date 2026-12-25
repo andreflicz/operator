@@ -14033,3 +14033,14 @@ html.r125-away *, html.r125-away *::before, html.r125-away *::after{ animation-p
 .r126-mx{ display:flex; align-items:center; gap:10px; margin:0 0 14px; padding:10px 12px 10px 14px; border-radius:14px; background:rgba(245,184,75,.09); border:1px solid rgba(245,184,75,.32); font-size:13.5px; }
 .r126-mx i{ width:8px; height:8px; border-radius:50%; background:#F5B84B; flex:none; }
 .r126-mx b{ font-weight:600; min-width:0; }
+
+/* ===== ROUND 127 ===== */
+.r127-row{ display:flex; align-items:center; gap:10px; padding:12px 14px; border-radius:12px; border:1px solid rgba(52,211,153,.28); background:rgba(52,211,153,.05); }
+.r127-n{ display:flex; align-items:baseline; gap:7px; font-size:13.5px; }
+.r127-n b{ font-size:16px; font-weight:650; }
+.r127-n span{ color:var(--text-muted, #b9bccb); }
+.r127-n.is-go b{ font-size:13.5px; font-weight:600; color:#34D399; }
+.r127-ct{ cursor:pointer; border-color:rgba(52,211,153,.3); }
+.r127-ct b{ color:#34D399; }
+.r127-ct:hover{ background:rgba(52,211,153,.08); }
+.r127-row .btn{ flex:none; } .r127-n{ min-width:0; white-space:nowrap; } .r127-n.is-go{ overflow:hidden; } .r127-n.is-go b{ overflow:hidden; text-overflow:ellipsis; }
