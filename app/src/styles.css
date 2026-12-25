@@ -14428,3 +14428,11 @@ textarea.r134-full{ width:100%; white-space:pre-wrap; resize:vertical; }
 .r140-ok{ flex-wrap:wrap; } .r140-cl{ display:flex; flex-direction:column; gap:6px; max-height:50vh; overflow:auto; padding-top:10px; border-top:1px solid rgba(var(--ink), .1); }
 .r140-cn{ font-size:13.5px; font-weight:700; margin-top:6px; } .r140-cn:first-child{ margin-top:0; }
 .r140-cr{ display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr) 76px; gap:8px; align-items:center; } .r140-cr select.input{ height:34px; min-width:0; width:100%; } .r140-cr .btn{ justify-self:stretch; height:34px; }
+
+/* ===== ROUND 141: the Analyst's brief ===== */
+.r141-cl{ flex-wrap:wrap; margin:0 0 12px; }
+.r141-g{ padding:10px 0; border-top:1px solid rgba(var(--ink), .08); } .r141-g:first-of-type{ border-top:0; padding-top:0; }
+.r141-g h4{ margin:0 0 8px; font-size:11px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; display:flex; align-items:center; gap:8px; } .r141-g h4::before{ content:''; width:8px; height:8px; border-radius:50%; background:#F5A623; } .r141-g.is-up h4::before{ background:#34D399; } .r141-g.is-dn h4::before{ background:#F87171; }
+.r141-g ul, .r141-g ol{ margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:8px; counter-reset:r141; }
+.r141-g li{ display:flex; flex-direction:column; gap:2px; font-size:13.5px; line-height:1.4; } .r141-g li b{ font-weight:650; } .r141-g li span{ opacity:.72; font-size:13px; }
+.r141-g ol li{ padding-left:28px; position:relative; counter-increment:r141; } .r141-g ol li::before{ content:counter(r141); position:absolute; left:0; top:0; width:20px; height:20px; border-radius:7px; background:rgba(var(--ink), .1); font-size:11.5px; font-weight:700; display:grid; place-items:center; }
