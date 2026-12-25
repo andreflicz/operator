@@ -75,6 +75,9 @@ const FILE = path.join(OUT, 'r136.html'); instrument(process.argv[2] || 'dist/co
     return {line, q, cap:r130Cap(fin), by:fin.r130 && fin.r130.capBy, user:/What has worked for this client \\(from the analyst\\): “Big one”: 9K views, opened on a number/.test(ask.messages[0].content), log:W.log[0].t, oldCap:r130Cap(old), mineCap:r130Cap(mine)};`);
   check('Every video the editor finishes goes to the Copywriter (finished first, then the ones in Review); older videos and captions he wrote are left alone', d1.line==='Copywriter:2 videos waiting for copy' && d1.q.join('|')==='Copy for “New cut”|Copy for “In review”' && d1.oldCap==='Editor wrote this' && d1.mineCap==='I wrote it', d1);
   check('The Copywriter writes it knowing what has worked for the client, and the hand-off is logged', d1.cap==='She saved forty grand.\nHere is how.\n\n#nyc' && d1.by==='op' && d1.user && d1.log==='Editor → Copywriter: copy for “New cut”', d1);
+  const e1 = await ev(`clean(); const j = vid('On the phone', {postedAt:Date.now() - 86400000}); vid('Not posted'); const l0 = await r72PhoneCall('postList', {}); const ok = await r72PhoneCall('edResults', {job:j.id, views:'8.2k', saves:40, rate:'up'}); const l1 = await r72PhoneCall('postList', {});
+    return {d0:l0.done && l0.done.map(x => x.title+':'+x.line).join(), ok:ok.ok, P:{views:j.r136.views, saves:j.r136.saves, rate:j.r136.rate}, d1:l1.done[0].line, res:l1.done[0].res && l1.done[0].res.views};`);
+  check('The phone lists the posted videos and can save their results', e1.d0==='On the phone:' && e1.ok && e1.P.views===8200 && e1.P.saves===40 && e1.P.rate==='up' && e1.d1==='8.2K views' && e1.res===8200, e1);
   check('No page errors', errs.length===0, errs);
   process.exitCode = report() ? 1 : 0; await b.close();
 })();

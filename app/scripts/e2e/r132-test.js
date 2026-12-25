@@ -44,7 +44,7 @@ const FILE = path.join(OUT, 'r132.html'); instrument(process.argv[2] || 'dist/co
   check('The Analyst writes today’s note from the app’s own numbers (and is told ads aren’t connected)', b3.note==='Batusha has 12 ready.\nDo today:\n1. Post two.' && b3.sys && b3.dig, b3);
   const b4 = await ev(`clean(); vid('Fails'); r132S().on.caps = true; window.__aiFail = true; await r132Tick(); await wait(100); await r132Tick(); await wait(100); const tries = __ai.length; await r132Tick(); await wait(100); await r132Tick(); await wait(100);
     return {tries, after:__ai.length, log:r132S().log.map(l => l.t), q:r132S().q.length};`);
-  check('A job that fails twice is given up on and said plainly, not retried forever', b4.tries===2 && b4.after===2 && /^Couldn’t do: Caption for “Fails”/.test(b4.log[0]) && b4.q===0, b4);
+  check('A job that fails twice is given up on and said plainly, not retried forever', b4.tries===2 && b4.after===2 && /^Couldn’t do: Copy for “Fails”/.test(b4.log[0]) && b4.q===0, b4);
 
   // ---- 3) another computer
   const c1 = await ev(`clean(); vid('Remote cap'); const off = await r72PhoneCall('wkHello', {id:'pc1', name:'Gaming PC', os:'Windows', idle:900, free:true}); const none = await r72PhoneCall('wkNext', {id:'pc1', name:'Gaming PC'});
@@ -54,7 +54,7 @@ const FILE = path.join(OUT, 'r132.html'); instrument(process.argv[2] || 'dist/co
     const done = await r72PhoneCall('wkDone', {id:'pc1', name:'Gaming PC', job:nx.job.id, ok:true, text:'{"caption":"From the PC.","hashtags":["#pc"]}'}); await go();
     return {off, none, on, job:nx.job && {kind:nx.job.kind, label:nx.job.label, sys:/caption for a short vertical video/.test(nx.job.sys), user:/Remote cap/.test(nx.job.user), model:nx.job.model}, row, macTook, bad, mid, cap:r130Cap(r94S().jobs[0]), log:r132S().log[0], n:r132S().pcs.pc1.n, row2:[].map.call(document.querySelectorAll('.r132-pc'), x => x.textContent.replace(/\\s+/g, ' ').trim())[1]};`);
   check('Another computer says hello; with workers off it gets nothing', c1.off.ok && c1.off.on===false && c1.none.job===null && c1.on.on===true, c1);
-  check('It takes a job with the full instructions, shows as working, and this Mac doesn’t do the same job', c1.job && c1.job.kind==='cap' && c1.job.sys && c1.job.user && !!c1.job.model && /Gaming PC · Windows ?Working: Caption for “Remote cap”/.test(c1.row) && c1.macTook===0, c1);
+  check('It takes a job with the full instructions, shows as working, and this Mac doesn’t do the same job', c1.job && c1.job.kind==='cap' && c1.job.sys && c1.job.user && !!c1.job.model && /Gaming PC · Windows ?Working: Copy for “Remote cap”/.test(c1.row) && c1.macTook===0, c1);
   check('Its answer is applied and credited to it; an answer from a computer that didn’t take the job is ignored', c1.bad.late===true && c1.mid==='' && c1.cap==='From the PC.\n\n#pc' && c1.log.by==='Gaming PC' && c1.n===1 && /1 done/.test(c1.row2), c1);
   const c2 = await ev(`document.querySelector('[data-action="r132Add"]').click(); await wait(250); const s = document.querySelector('.as-ov:not(.hidden)'); const mac = document.getElementById('r132Mac').textContent, win = document.getElementById('r132Win').textContent; document.querySelector('[data-action="r132Copy"][data-id="r132Mac"]').click(); await wait(80);
     const ph = r94PhoneEd(); const sw = await r72PhoneCall('wkSwitch', {id:'review', on:true}); return {mac, win, clip:window.__clip, steps:s.querySelectorAll('.r132-st').length, ph:ph.workers.map(w => w.id+':'+w.on).join(), sw:sw.workers.find(w => w.id==='review').on, rev:r132S().on.review};`);

@@ -296,6 +296,7 @@
   .ework span{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .ework span::before{ content:''; display:inline-block; width:8px; height:8px; border-radius:50%; background:#7ec8ff; margin-right:8px; animation:epulse 1.2s infinite; }
   .ework .chip{ height:36px; padding:0 14px; flex:none; font-weight:650; }
+  .pres{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; margin:10px 0 8px; } .pres input{ width:100%; min-width:0; }
   .pcap{ margin:8px 0 2px; font-size:13.5px; line-height:1.4; white-space:pre-wrap; opacity:.9; max-height:7.2em; overflow:hidden; }
   .enote{ margin:0 0 14px; padding:12px; border-radius:14px; background:rgba(255,255,255,.05); } .enote b{ display:block; margin-bottom:6px; } .enote p{ margin:0; white-space:pre-wrap; font-size:14px; line-height:1.5; }
   .eauto{ display:flex; align-items:center; gap:12px; margin:0 0 14px; padding:10px 12px; border-radius:14px; border:1px solid rgba(255,255,255,.12); } .eauto.on{ border-color:rgba(94,178,255,.5); background:rgba(94,178,255,.08); } .eauto div{ flex:1; min-width:0; } .eauto b{ display:block; } .eauto span{ display:block; font-size:13px; opacity:.8; }
@@ -1076,8 +1077,15 @@
         (j.cap ? '<button class="chip" data-pcap="'+j.id+'">Copy caption</button>' : '')+'<button class="chip" data-pdone="'+j.id+'">Posted</button>'+
         (j.drive ? '<button class="chip" data-pdrv="'+j.id+'">'+(j.sent ? 'Sent to Drive &#10003;' : '&#9729;&#65039; Send to Drive')+'</button>' : '<button class="chip" data-pj="'+j.id+'">Post</button>')+'</div></div>'; }).join('') : '<div class="muted">Approved edits show up here.</div>')+'</div>'+
       (P.length ? '<div class="card"><h2>Posts</h2>'+P.map(function(p){ return '<div class="item pit"><b>'+esc(p.title)+'<br><small style="color:var(--dim)">'+esc(p.client || '')+' · '+esc(p.date)+' '+esc(p.time || '')+'</small></b><span class="pst '+(p.status === 'Posted' ? 'ok' : /^(Failed|Missed|Partly)/.test(p.status) ? 'bad' : '')+'">'+esc(p.status)+'</span>'+(p.err ? '<small class="perr">'+esc(p.err)+'</small>' : '')+(p.retry ? '<button class="chip" style="margin-top:8px;width:100%" data-prt="'+esc(p.retry)+'">Post now</button>' : '')+'</div>'; }).join('')+'</div>' : '');
+    var DN = (d.done || []).filter(function(j){ return !PCF || j.client === PCF; });
+    if(DN.length) $('pBody').insertAdjacentHTML('beforeend', '<div class="card"><h2>Posted</h2>'+DN.map(function(j){ var R = j.res || {}, open = PR === j.id;
+      return '<div class="ejobc"><b>'+esc(j.title)+'</b><span>'+esc(j.client)+' · '+esc(j.at)+'</span>'+(open ?
+        '<div class="pres">'+[['views', 'Views'], ['likes', 'Likes'], ['comments', 'Comments'], ['shares', 'Shares'], ['saves', 'Saves'], ['leads', 'Leads']].map(function(f){ return '<input class="jcl" inputmode="numeric" data-rk="'+f[0]+'" placeholder="'+f[1]+'" value="'+(R[f[0]] ? R[f[0]] : '')+'">'; }).join('')+'</div>'+
+        '<div class="seg">'+[['up', 'It worked'], ['', 'Not sure'], ['down', 'It didn’t']].map(function(x){ return '<button class="'+((R.rate || '') === x[0] ? 'on' : '')+'" data-rr="'+x[0]+'">'+x[1]+'</button>'; }).join('')+'</div><button class="go" data-rsave="'+j.id+'">Save</button>' :
+        '<div class="pacts"><button class="chip'+(j.line ? ' on' : '')+'" data-pres="'+j.id+'">'+esc(j.line || 'Results')+'</button></div>')+'</div>'; }).join('')+'</div>');
     PJ = null; PJ_LIST = d.ready;
   }
+  var PR = '';
   var PCN = [];
   var PJ_LIST = [];
   function openPost(id){
@@ -1103,6 +1111,9 @@
       '<button class="go" id="pGo">'+(PJ.when === 'later' ? 'Schedule' : 'Post now')+'</button><button class="chip" style="margin-top:8px;width:100%" id="pX">Cancel</button></div>';
   }
   $('cPost').addEventListener('click', function(e){
+    var prs = e.target.closest('[data-pres]'); if(prs){ PR = prs.getAttribute('data-pres'); paintPost(); return; }
+    var prr = e.target.closest('[data-rr]'); if(prr){ [].forEach.call(prr.parentNode.children, function(b){ b.classList.toggle('on', b === prr); }); return; }
+    var psv = e.target.closest('[data-rsave]'); if(psv){ var box = psv.parentNode, o = {job:psv.getAttribute('data-rsave'), rate:(box.querySelector('[data-rr].on') || psv).getAttribute('data-rr') || ''}; [].forEach.call(box.querySelectorAll('[data-rk]'), function(i){ o[i.getAttribute('data-rk')] = i.value.trim() || 0; }); psv.disabled = true; call('edResults', o).then(function(){ PR = ''; flash('Saved.'); loadPost(); }).catch(why); return; }
     var pf = e.target.closest('[data-pcf]'); if(pf){ var fi = Number(pf.getAttribute('data-pcf')); PCF = fi < 0 ? '' : (PCN[fi] || ''); PW = ''; paintPost(); return; }
     var pw = e.target.closest('[data-pw]'); if(pw){ var wi = pw.getAttribute('data-pw'); PW = PW === wi ? '' : wi; paintPost(); return; }
     var pcp = e.target.closest('[data-pcap]'); if(pcp){ var pc = pcp.parentNode.parentNode.querySelector('.pcap'); copyText(pc ? pc.textContent : '').then(function(){ flash('Caption copied.'); }); return; }

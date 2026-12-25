@@ -1,4 +1,4 @@
-# Round 136 (4.67.0): the workers are one team
+# Round 136 (4.67.0, phone part in 4.68.0): the workers are one team
 
 He said (Dec 25): "The analyst should be looking at the content, seeing how it performs and working with the script
 writer. The script writer sends the doc to the editor and the script writer helps the editor make the videos. Then the
@@ -25,4 +25,4 @@ editor sends the video to the Copy writer, and he'll make the copy for the video
 
 ## Not verified on the real app
 - Real answers from the model for the look, the script check and the copy (requests checked, answers were stand-ins).
-- The phone cannot enter results yet.
+- The phone's Post screen lists Posted videos with a Results form (4.68.0): the Mac side is tested, the phone page itself was not opened on a phone.

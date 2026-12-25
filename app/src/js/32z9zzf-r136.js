@@ -105,10 +105,11 @@ r132Plan = (function(base){ return function(){
   const hold = {}; if(W.on.review && W.on.scripts) r94Clients().forEach(function(c){ if(r136Stale(c.id) && Date.now() - (W.did['look:'+c.id] || 0) > 20*3600000){ hold[c.id] = W.did['scr:'+c.id]; W.did['scr:'+c.id] = Date.now(); } });
   base.apply(this, arguments); Object.keys(hold).forEach(function(id){ if(hold[id]===undefined) delete W.did['scr:'+id]; else W.did['scr:'+id] = hold[id]; });
   const have = {}; W.q.forEach(function(q){ have[q.key] = 1; }); const add = function(o, first){ if(have[o.key] || W.q.length >= 12) return; have[o.key] = 1; const q = Object.assign({id:uid(), st:'wait', at:Date.now(), tries:0}, o); if(first) W.q.splice(W.q.findIndex(function(x){ return x.st==='wait'; }) < 0 ? W.q.length : W.q.findIndex(function(x){ return x.st==='wait'; }), 0, q); else W.q.push(q); };
-  if(W.on.review) r94Clients().forEach(function(c){ const k = 'look:'+c.id; if(r136Stale(c.id) && Date.now() - (W.did[k] || 0) > 20*3600000) add({kind:'look', key:k, ref:c.id, label:'Look over '+r126CliLabel(c)+'’s videos'}, true); });
+  if(W.on.review) r94Clients().forEach(function(c){ const k = 'look:'+c.id; if(r136Stale(c.id) && Date.now() - (W.did[k] || 0) > 20*3600000) add({kind:'look', key:k, ref:c.id, label:'Look over '+r126CliLabel(c)+(/s$/i.test(r126CliLabel(c)) ? '’' : '’s')+' videos'}, true); });
   if(W.on.scripts) r94S().jobs.filter(function(j){ const v = !j.drop && j.status==='review' && r94Ver(j); return v && !v.r136Chk && v.srt && r136Script(j) && !W.did['chk:'+j.id+':'+v.v]; }).slice(0, 2).forEach(function(j){ const v = r94Ver(j); add({kind:'check', key:'chk:'+j.id+':'+v.v, ref:j.id, v:v.v, label:'Check “'+(j.title || 'Video')+'” against its script'}); });
   // (the editor hands every new video to the Copywriter: finished ones first, then the ones waiting for his review)
-  if(W.on.caps) r94S().jobs.filter(function(j){ return !j.drop && !j.postedAt && (j.status==='done' || j.status==='review') && r136CapWant(j) && (W.did['cap:'+j.id] || 0) < 2; }).sort(function(a, b){ return (a.status==='done' ? 0 : 1) - (b.status==='done' ? 0 : 1); }).slice(0, 3).forEach(function(j){ add({kind:'cap', key:'cap:'+j.id, ref:j.id, label:'Copy for “'+(j.title || 'Video')+'”'}); });
+  if(W.on.caps) r94S().jobs.filter(function(j){ return !j.drop && !j.postedAt && (j.status==='done' || j.status==='review') && r94Ver(j) && (r136CapWant(j) || (j.status==='review' && !String(r130Cap(j)).trim())) && (W.did['cap:'+j.id] || 0) < 2; }).sort(function(a, b){ return (a.status==='done' ? 0 : 1) - (b.status==='done' ? 0 : 1); }).slice(0, 3).forEach(function(j){ add({kind:'cap', key:'cap:'+j.id, ref:j.id, label:'Copy for “'+(j.title || 'Video')+'”'}); });
+  W.q.forEach(function(q){ if(q.kind==='cap' && /^Caption for /.test(q.label)) q.label = q.label.replace(/^Caption for /, 'Copy for '); });
 }; })(r132Plan);
 r132Prompt = (function(base){ return async function(q){
   if(q.kind==='look') return r136LookPrompt(q.ref);
@@ -139,5 +140,12 @@ r132Line = (function(base){ return function(k){
 }; })(r132Line);
 r132Html = (function(base){ return function(){ const h = base.apply(this, arguments); return typeof h==='string' ? h.replace('class="r132-ws"', 'class="r132-ws r136-flow"') : h; }; })(r132Html);
 ACTIONS.r132Sw = (function(base){ return function(el, e, id){ const r = base.apply(this, arguments); try{ const W = r132S(); if(id==='review' && W.on.review) Object.keys(W.did).forEach(function(k){ if(/^look:/.test(k)) delete W.did[k]; }); persist('business'); }catch(x){} return r; }; })(ACTIONS.r132Sw);
+// ---- the phone: Posted rows with their results ----
+r72PhoneCall = (function(base){ return function(name, a){
+  if(name==='edResults'){ const j = r94Job(a && a.job); if(!j) return {ok:false}; j.r136 = null; r136Set(j, a || {}); try{ renderView(); }catch(e){} return {ok:true}; }
+  const r = base.apply(this, arguments); if(name!=='postList') return r;
+  return Promise.resolve(r).then(function(x){ try{ if(x && typeof x==='object'){ const now = Date.now(); x.done = r94S().jobs.filter(function(j){ return !j.drop && j.postedAt && j.postedAt <= now && r94Ver(j); }).sort(function(p, q){ return q.postedAt - p.postedAt; }).slice(0, 10).map(function(j){ const P = r136R(j);
+      return {id:j.id, title:j.title || 'Video', client:r94CliName(j), at:fmtDateShort(todayStr(new Date(j.postedAt))), res:P ? Object.assign({}, P) : null, line:P ? (P.views ? r136Num(P.views)+' views' : P.leads ? r136Num(P.leads)+' leads' : P.likes ? r136Num(P.likes)+' likes' : P.rate==='up' ? 'Worked' : P.rate==='down' ? 'Didn’t work' : '') : ''}; }); } }catch(e){} return x; });
+}; })(r72PhoneCall);
 setTimeout(function(){ try{ r136S(); }catch(e){} }, 0);
 window.r136Set = r136Set;
