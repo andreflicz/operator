@@ -18,6 +18,8 @@ the past, understanding the client fully… refine the shoot page, make all part
    (tool `client_remember`) and shown as chips he can remove.
 5. The client's page has a **Scripts** button next to Studio.
 6. Fix: text Op writes (captions, client notes) keeps its line breaks.
+7. A doc read into two shoot days shows each script once; a Studio video started from a script counts for it; client chats
+   are kept with the client (not among Studio's Op threads).
 
 ## Tests
 `r131` 12 checks. Regressions r95–r131 (Shoot, Studio, chat, clients): no new failures; r107 (tab order) updated.

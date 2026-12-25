@@ -20,21 +20,27 @@ function r131Brain(cid, max){
   const t = String(S.brain || '').trim()+(f ? (S.brain ? '\n' : '')+'Said since:\n'+f : ''); return max && t.length > max ? t.slice(0, max)+'…' : t;
 }
 window.r131Brain = r131Brain;
+// (a client's chat lives with the client, not among Studio's Op threads)
 function r131Thread(cid){
-  const id = 'thc'+cid; let t = r108Ths().find(function(x){ return x.id===id; });
-  if(!t){ t = r94NewJob({id:id, status:'main', title:r131Name(cid)}); t.r131Cli = cid; r108Ths().push(t); }
-  t.r131Cli = cid; t.title = r131Name(cid); t.chat = arr(t.chat); return t;
+  const S = r131S(), id = 'thc'+cid; S.th = S.th && typeof S.th==='object' ? S.th : {};
+  if(!S.th[cid]){ const L = r108Ths(), k = L.findIndex(function(x){ return x.id===id; }); S.th[cid] = k >= 0 ? L.splice(k, 1)[0] : r94NewJob({id:id, status:'main', title:r131Name(cid)}); }
+  const t = S.th[cid]; t.id = id; t.status = 'main'; t.r131Cli = cid; t.title = r131Name(cid); t.chat = arr(t.chat); return t;
 }
+r94Job = (function(base){ return function(id){ if(/^thc/.test(String(id))){ const cid = String(id).slice(3); if(r126Cli(cid)) return r131Thread(cid); } return base.apply(this, arguments); }; })(r94Job);
 // every script of a client: drafts here, and the videos on their shoot days
 function r131Rows(cid){
   const out = [], C = r131C(cid);
   C.scripts.forEach(function(x){ if(!x.sv) out.push({src:'draft', id:x.id, title:x.title, type:x.type || '', len:x.len || '', lines:arr(x.script).length, st:'draft', label:'Draft', at:x.at || 0}); });
   r90Shoots().filter(function(s){ return (s.clientId || '')===cid && s.guide; }).forEach(function(s){ arr(s.guide.videos).forEach(function(v){
-    const j = v.job ? r94Job(v.job) : null, live = j && !j.drop; let st = 'shoot', label = 'On the '+fmtDateShort(s.date)+' shoot';
+    // (the video made from it: the one Shoot linked, or any Studio video started from this script)
+    const rank = function(q){ return q.postedAt ? 3 : q.status==='done' ? 2 : 1; }, linked = r94S().jobs.filter(function(q){ return !q.drop && (q.id===v.job || (q.shootId===s.id && q.r98Vid===v.id)); }).sort(function(a, b){ return rank(b) - rank(a); });
+    const j = linked[0] || null, live = !!j; let st = 'shoot', label = 'On the '+fmtDateShort(s.date)+' shoot';
     if(live && j.postedAt){ st = 'posted'; label = 'Posted'; } else if(live && j.status==='done'){ st = 'made'; label = 'Made'; } else if(live){ st = 'studio'; label = j.status==='review' ? 'To review' : 'In Studio'; } else if(v.rec){ st = 'filmed'; label = 'Filmed'; }
     out.push({src:'shoot', id:v.id, sid:s.id, title:v.title, type:v.type || '', len:v.len || '', lines:arr(v.script).length, st:st, label:label, at:new Date(s.date+'T12:00:00').getTime(), job:live ? j.id : ''}); }); });
   const ord = {draft:0, shoot:1, filmed:2, studio:3, made:4, posted:5};
-  return out.sort(function(a, b){ return ord[a.st] - ord[b.st] || b.at - a.at; });
+  // (the same doc read into two shoot days shows once: the copy that got furthest)
+  const best = {}; out.forEach(function(r){ const k = r.title.toLowerCase().trim(), b = best[k]; if(!b || ord[r.st] > ord[b.st] || (ord[r.st]===ord[b.st] && r.at > b.at)) best[k] = r; });
+  return out.filter(function(r){ return best[r.title.toLowerCase().trim()]===r; }).sort(function(a, b){ return ord[a.st] - ord[b.st] || b.at - a.at; });
 }
 // every idea the client already has, so nothing is written or made twice
 function r131Known(cid){

@@ -4,7 +4,7 @@
 // in the background: editing full videos, creating scripts, looking over our campaigns, our posts, analytics. Like a separate
 // agent just doing its job. My workers."
 //  1) Content → Workers. Four workers, each with a switch: the Editor (Autopilot, Round 129), the Script writer (keeps 5
-//     drafts waiting per client), the Caption writer (every ready video has a caption) and the Analyst (one note a day on
+//     scripts waiting to be filmed per client), the Caption writer (every ready video has a caption) and the Analyst (one note a day on
 //     what needs attention). Nothing runs until he switches it on.
 //  2) They work only when nobody is using the computer (5 minutes without mouse or keyboard); that is a switch too.
 //  3) Other computers: one line to paste on the new computer (Mac or Windows, it needs Claude Code). It joins through the
@@ -21,7 +21,8 @@ function r132S(){
 function r132On(k){ return k==='edit' ? !!r129S().r129A.on : !!r132S().on[k]; }
 function r132Any(){ const W = r132S(); return !!(W.on.scripts || W.on.caps || W.on.review); }
 function r132Log(text, by){ const W = r132S(); W.log.unshift({t:String(text).slice(0, 160), by:by || '', at:Date.now()}); W.log = W.log.slice(0, 40); }
-function r132Drafts(cid){ return r131Rows(cid).filter(function(r){ return r.st==='draft'; }).length; }
+// (scripts waiting to be filmed: drafts and the ones already on a shoot day. A client with a full shoot doc needs no more.)
+function r132Drafts(cid){ return r131Rows(cid).filter(function(r){ return r.st==='draft' || r.st==='shoot'; }).length; }
 
 // ---- what needs doing ----
 function r132Plan(){
@@ -114,7 +115,7 @@ function r132Ago(ms){ const m = Math.round((Date.now() - ms)/60000); return m < 
 function r132Line(k){
   const W = r132S();
   if(k==='edit'){ const A = r129S().r129A; return A.on ? (r129Line() || 'Keeps '+A.per+' waiting per client') : 'Makes videos from footage'; }
-  if(k==='scripts'){ const n = r94Clients().filter(function(c){ return r132Drafts(c.id) < W.per; }).length; return W.on.scripts ? (n ? n+' client'+(n===1 ? '' : 's')+' under '+W.per+' drafts' : 'Every client has '+W.per+' drafts') : 'Keeps '+W.per+' drafts per client'; }
+  if(k==='scripts'){ const n = r94Clients().filter(function(c){ return r132Drafts(c.id) < W.per; }).length; return W.on.scripts ? (n ? n+' client'+(n===1 ? '' : 's')+' under '+W.per+' to film' : 'Every client has '+W.per+' to film') : 'Keeps '+W.per+' to film per client'; }
   if(k==='caps'){ const n = r94Ready().filter(function(j){ return !String(r130Cap(j)).trim(); }).length; return n ? n+' video'+(n===1 ? '' : 's')+' without a caption' : 'Every ready video has one'; }
   const last = W.notes[0]; return last ? 'Last note '+r132Ago(last.at) : 'One note a day';
 }
@@ -158,7 +159,7 @@ ACTIONS.r132Add = async function(){ const A = r94App(); try{ R132.info = A && A.
 ACTIONS.r132Copy = function(el, e, id){ const c = document.getElementById(id); if(c){ r115Copy(c.textContent); showToast('Copied.', {icon:'&#128203;'}); } };
 ACTIONS.r132Site = function(){ const A = r94App(); if(A && A.opOpen) A.opOpen({url:'https://claude.com/claude-code'}); };
 // the Scripts page says when the writer keeps the list full
-r131Html = (function(base){ return function(){ const h = base.apply(this, arguments); if(typeof h!=='string' || !r132S().on.scripts) return h; return h.replace('<h3>Scripts</h3>', function(m){ return m+'<span class="r129-tg">kept at '+r132S().per+' drafts</span>'; }); }; })(r131Html);
+r131Html = (function(base){ return function(){ const h = base.apply(this, arguments); if(typeof h!=='string' || !r132S().on.scripts) return h; return h.replace('<h3>Scripts</h3>', function(m){ return m+'<span class="r129-tg">kept at '+r132S().per+' to film</span>'; }); }; })(r131Html);
 // the phone sees the workers and can switch them
 r94PhoneEd = (function(base){ return function(){ const o = base.apply(this, arguments); try{ if(o && typeof o==='object'){ const W = r132S(); o.workers = R132_W.map(function(w){ return {id:w[0], name:w[1], on:r132On(w[0]), line:r132Line(w[0])}; }); o.note = W.notes[0] ? {at:W.notes[0].at, text:W.notes[0].text} : null; } }catch(e){} return o; }; })(r94PhoneEd);
 r72PhoneCall = (function(base){ return function(name, a){ if(name==='wkSwitch'){ const id = String(a && a.id || ''); if(R132_W.some(function(w){ return w[0]===id; }) && r132On(id)!==!!a.on){ if(id==='edit') return base.call(this, 'edAuto', {on:!!a.on}); ACTIONS.r132Sw(null, null, id); } return r94PhoneEd(); } return base.apply(this, arguments); }; })(r72PhoneCall);

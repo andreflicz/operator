@@ -70,6 +70,11 @@ const FILE = path.join(OUT, 'r131.html'); instrument(process.argv[2] || 'dist/co
   check('From the main chat, scripts go to the client he names; Autopilot leaves scripted ideas for the shoot', e1.bm==='No heat call' && e1.ap, e1);
   const f1 = await ev(`ui.view = 'business'; renderView(); await wait(200); let h = ''; try{ h = clientCardFrontHtml(__c1); }catch(x){ h = 'ERR '+x.message; } return {btn:/data-action="r131Go" data-id="[^"]+">Scripts/.test(h), err:/^ERR/.test(h) ? h : ''};`);
   check('The client’s page has a Scripts button next to Studio', f1.btn, f1);
+  const g1 = await ev(`clean(); const mk = (d) => { const s = r90Shoot(__c1.id, d, true); s.guide = {ov:{}, videos:[{id:uid(), title:'Same idea', script:['a'], shots:[]}, {id:uid(), title:'Only '+d, script:['b'], shots:[]}], interview:[], broll:[], reminders:[], ideas:[]}; return s; };
+    const s1 = mk('2026-11-12'), s2 = mk('2026-12-12'); s1.guide.videos[0].rec = Date.now(); const j = r94NewJob({clientId:__c1.id, status:'review', title:'From the script', shootId:s2.id, r98Vid:s2.guide.videos[1].id}); r94S().jobs.push(j);
+    const R = r131Rows(__c1.id).map(r => r.title+':'+r.label); await go(); ui.ctTab = 'studio'; renderView(); await wait(200); return {R, inStudio:r108Ths().some(t => /^thc/.test(t.id)), th:!!r94Job('thc'+__c1.id) && r94Job('thc'+__c1.id).r131Cli===__c1.id};`);
+  check('A doc read into two shoot days shows each script once (the copy that got furthest); a Studio video started from a script counts', g1.R.length===3 && g1.R.indexOf('Same idea:Filmed') >= 0 && g1.R.indexOf('Only 2026-12-12:To review') >= 0, g1);
+  check('Client chats stay with the client (not among Studio’s Op threads)', !g1.inStudio && g1.th, g1);
   check('No page errors', errs.length===0, errs);
   process.exitCode = report() ? 1 : 0; await b.close();
 })();

@@ -7,7 +7,8 @@ analytics. Like a separate agent just doing its job. My workers."
 ## What changed
 1. **Content → Workers** (last tab). Four workers, each with a switch, all off until he turns them on:
    - **Editor** = Autopilot from Round 129 (same switch).
-   - **Script writer**: keeps 5 draft scripts waiting per client (told what they already have; once a day per client).
+   - **Script writer**: keeps 5 scripts waiting to be filmed per client, counting the ones already on a shoot day (told what
+     they already have; once a day per client).
    - **Caption writer**: every ready video gets a caption (never replaces one he typed).
    - **Analyst**: one note a day on what needs attention, by client, with up to 3 things to do. "Write one now" too.
 2. **Only when nobody is using the computer** (5 minutes without mouse or keyboard): a switch, on by default. Never while a
