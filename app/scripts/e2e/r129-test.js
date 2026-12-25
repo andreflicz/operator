@@ -32,10 +32,10 @@ const FILE = path.join(OUT, 'r129.html'); instrument(process.argv[2] || 'dist/co
   await ev(`r94Work0 = r94Work; await wait(700); const C = state.business.clients; C.forEach((c, i) => { if(i > 1) c.stage = 'churned'; }); r103Kit(C[0].id).dir = '/V/JJS'; r103Kit(C[1].id).dir = '/V/BM'; return r94Clients().length`);
 
   // ---- 1) clip by clip
-  const c1 = await ev(`clean(); const j = vid('Walk', 2); await go('review', j); const btn = document.querySelector('[data-action="r129Cut"]'); btn.click(); await wait(400);
+  const c1 = await ev(`clean(); const j = vid('Walk', 2); await go('review', j); await wait(300); const btn = document.querySelector('[data-action="r135Clip"]'); btn.click(); await wait(500);
     const d = document.getElementById('r129Cut'), px = calls('proxy')[0]; window.__j = j;
     return {btn:btn.textContent.trim(), open:!!d, shots:d ? d.querySelectorAll('.r129-sh').length : 0, on:d ? [].indexOf.call(d.querySelectorAll('.r129-sh'), d.querySelector('.r129-sh.is-on')) : -1, px, name:d.querySelector('.r129-nm b').textContent, t:d.querySelector('#r129T').textContent, thumbs:d.querySelectorAll('.r129-th img').length, film:d.querySelectorAll('.r129-film img').length, src:d.querySelector('video').getAttribute('src')};`); await shot('cut');
-  check('Review has “Clip by clip”: every shot of the version, the raw clip, and the part that was used', c1.open && c1.btn==='Clip by clip' && c1.shots===3 && c1.on===0 && c1.name==='C001.MP4' && /^1\.20 – 3\.70/.test(c1.t) && c1.thumbs===3, c1);
+  check('Review has “Clip by clip”: every shot of the version, the raw clip, and the part that was used', c1.open && c1.btn==='Open the clip' && c1.shots===3 && c1.on===0 && c1.name==='C001.MP4' && /^1\.20 – 3\.70/.test(c1.t) && c1.thumbs===3, c1);
   check('It opens a small scrub copy of just that stretch of the clip (6 s either side)', c1.px && c1.px[1]==='/V/JJS/Dec 16/C001.MP4' && c1.px[2]===0 && c1.px[3]===10 && /px\.mp4$/.test(c1.src) && c1.film===8, c1);
   const c2 = await ev(`const C = R129.cut; C.at = 2.0; r129Edge('a'); C.at = 2.8; r129Edge('b'); document.querySelector('[data-r129="tag"][data-id="shaky"]').click(); await wait(60);
     document.querySelectorAll('.r129-sh')[1].click(); await wait(200); const C2 = R129.cut, sel = [C2.a, C2.b];

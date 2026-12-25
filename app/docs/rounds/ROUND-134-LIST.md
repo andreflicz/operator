@@ -22,10 +22,17 @@ characters: who buys, voice of customer, objections, ad angles.)
 6. Open a tile to read the study or the document, rename it, switch "Op uses it" off, read it again, or remove it.
 7. Assets lists each client's documents (Open goes to their Scripts page).
 
+8. **The four parts of a client** (from his Journal board "Scripting / Business", which he said is still a work in
+   progress): The company · Their customers · The market · Our offer. Each part holds one document: **Add** one, or
+   **Research it** (Op searches the web, facts with sources, saved as that part's document; a few minutes) / **Draft it**
+   for our offer (from their plan and deliverables in the app, with [to decide] where nothing is known). Any document can
+   be moved to a part, and its text can be edited (saving reads it again). The parts lead what Op knows.
+
 ## Tests
-`r134` 15 checks.
+`r134` 19 checks.
 
 ## Not verified on the real app
 - **Reading a Google Doc** (the Google sign-in window and download). If Google refuses, the app says to download it as Word
   and add it under File, which uses the same reader as shoot docs.
 - A real study from the model (requests checked, answers were stand-ins).
+- **Research it** for real (web search runs on the API key; not run here so nothing was spent).

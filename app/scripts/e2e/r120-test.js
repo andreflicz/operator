@@ -119,7 +119,7 @@ const FILE = path.join(OUT, 'r120.html'); instrument(process.argv[2] || 'dist/co
   const m1 = await ev(`const ns = [...document.querySelectorAll('.r93-ns [data-action="r94Niche"]')]; return {ns:ns.map(b => b.getAttribute('data-id') + (b.disabled ? ':off' : ':ok') + (b.classList.contains('is-on') ? ':on' : '')), niche:r94S().mk.niche,
     pr:!!document.querySelector('.r120-pr .r120-box #r94Brief'), op:(document.querySelector('.r120-op p') || {}).textContent, best:[...document.querySelectorAll('.r120-best .r120-ch')].map(x => x.textContent.trim()), tools:[...document.querySelectorAll('.r120-mb .r120-tl')].map(x => x.textContent.trim()), fb:!!document.querySelector('.r108-foot .r120-fb svg'), oldChip:!!document.querySelector('.r95-make .r94-chip.r105-mu')}`);
   await shot('make');
-  check('Make: contracting only (Supermarket and Personal brand greyed out)', m1.ns.join(',')==='contracting:ok:on,retail:off,personal:off' && m1.niche==='contracting', m1);
+  check('Make: every niche can be picked (Round 135 opened them again)', m1.ns.join(',')==='contracting:ok,retail:ok,personal:ok:on' && m1.niche==='personal', m1);
   check('Make: the brief is an Op prompt (Op asks, you type), music / sounds inside it, “Best edit: + Shoot doc + Reference video”, a real folder button', m1.pr && /What are we making/.test(m1.op || '') && m1.best.join('|')==='+Shoot doc|+Reference video' && m1.tools.length===2 && !m1.oldChip && m1.fb, m1);
 
   // the phone: tap picks, the one Send sends the answer + message
