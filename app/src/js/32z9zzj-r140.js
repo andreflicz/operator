@@ -176,8 +176,8 @@ async function r140Read(cid, force){
   try{
     if(L.ig){
       info = await r140Get('/'+L.ig, {fields:'username,followers_count,media_count'}); posts = []; let after = '', n = 0;
-      do{ const r = await r140Get('/'+L.ig+'/media', Object.assign({fields:'id,caption,media_type,media_product_type,timestamp,like_count,comments_count,permalink', limit:'50'}, after ? {after:after} : {}));
-        arr(r.data).forEach(function(m){ posts.push({id:String(m.id), at:m.timestamp || '', date:m.timestamp ? todayStr(new Date(m.timestamp)) : '', cap:String(m.caption || '').slice(0, 140), type:m.media_product_type || m.media_type || '', likes:Number(m.like_count) || 0, comments:Number(m.comments_count) || 0, link:m.permalink || ''}); });
+      do{ const r = await r140Get('/'+L.ig+'/media', Object.assign({fields:'id,caption,media_type,media_product_type,timestamp,like_count,comments_count,permalink,thumbnail_url,media_url', limit:'50'}, after ? {after:after} : {}));
+        arr(r.data).forEach(function(m){ posts.push({id:String(m.id), at:m.timestamp || '', date:m.timestamp ? todayStr(new Date(m.timestamp)) : '', cap:String(m.caption || '').slice(0, 140), type:m.media_product_type || m.media_type || '', likes:Number(m.like_count) || 0, comments:Number(m.comments_count) || 0, link:m.permalink || '', thumb:posts.length < 60 ? String(m.thumbnail_url || (m.media_type==='IMAGE' ? m.media_url : '') || '') : ''}); });
         after = r.paging && r.paging.next && r.paging.cursors ? r.paging.cursors.after : ''; }while(after && ++n < 4);              // (up to 200 posts: the old content too)
       const one = async function(p){ const vid = /REEL|VIDEO/i.test(p.type); let r = null;
         try{ r = await r140Get('/'+p.id+'/insights', {metric:vid ? 'views,reach,saved,shares' : 'reach,saved'}); }catch(e){ try{ r = await r140Get('/'+p.id+'/insights', {metric:'reach'}); }catch(e2){ r = null; } }

@@ -86,7 +86,7 @@ const FILE = path.join(OUT, 'r140.html'); instrument(process.argv[2] || 'dist/co
   const e1 = await ev(`clean0(); const a = vid('Ready one', 1, 'done'), b = vid('Ready two', 1, 'done'); ui.view = 'content'; ui.ctTab = 'post'; renderView(); await wait(400); const row = q('.r140-q'), kids = [].map.call(row.children, c => c.tagName==='BUTTON' ? (c.textContent.trim() || c.getAttribute('aria-label')) : c.className.split(' ')[0]).join('|');
     const pd = q('.r140-pd').getBoundingClientRect(), po = q('.r140-po').getBoundingClientRect(); q('.r140-mo').click(); await wait(250); const menu = qa('.ctx-item').map(x => x.textContent).join('|'); qa('.ctx-item').find(x => /Not posting/.test(x.textContent)).click(); await wait(300);
     return {kids, play:true, same:Math.abs(pd.width - po.width) < 1 && Math.abs(pd.height - po.height) < 1 && Math.abs(pd.top - po.top) < 1, menu, left:qa('.r140-q').length, old:qa('.r94-q [data-action="r124Finder"], .r94-q .r90-x').length};`); await shot('post');
-  check('A Post row is: play · title · Posted · Post · ⋯ (Finder and “Not posting this” moved into the menu)', e1.kids==='r94-qn|r94-qw|Posted|Post|More' && e1.play && e1.same && e1.menu==='Watch|Show in Finder|Not posting this' && e1.left===1 && e1.old===0, e1);
+  check('A Post row is: play · title · Posted · Post · ⋯ (Finder and “Not posting this” moved into the menu)', e1.kids==='r94-qn|r94-qw|No date|Posted|Post|More' && e1.play && e1.same && e1.menu==='Watch|Show in Finder|Not posting this' && e1.left===1 && e1.old===0, e1);
 
   // ---- 6) leaner instructions
   const f1 = await ev(`clean0(); const j = vid('Lean', 1); j.niche = 'retail'; const s = r111Sys(j), all = r95Book(); j.niche = 'other-niche'; const s2 = r111Sys(j);

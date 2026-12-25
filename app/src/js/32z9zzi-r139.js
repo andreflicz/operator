@@ -152,7 +152,7 @@ async function r139ProfRead(cid, force){
   let d = null, err = '';
   try{ const C = igCfg(), own = C.cache && C.cache.data ? Object.keys(C.cache.data).map(function(k){ return C.cache.data[k]; }).find(function(a){ return a && String(a.username || '').toLowerCase()===h.toLowerCase(); }) : null;
     if(own) d = own; else { if(force) ui.apForce = true; try{ d = await apLoadAccount({id:'cli-'+cid, username:h}); } finally { ui.apForce = false; } } }catch(e){ err = r126Plain(e); }
-  if(d && arr(d.posts).length){ const posts = arr(d.posts).slice(0, 80).map(function(p){ return {id:String(p.id), date:p.date || '', at:p.at || '', cap:String(p.cap || '').slice(0, 140), type:String(p.type || ''), likes:p.likes, comments:p.comments, views:p.views, saves:p.saves, shares:p.shares}; }), hit = r139Match(cid, posts);
+  if(d && arr(d.posts).length){ const posts = arr(d.posts).slice(0, 80).map(function(p){ return {id:String(p.id), date:p.date || '', at:p.at || '', cap:String(p.cap || '').slice(0, 140), type:String(p.type || ''), likes:p.likes, comments:p.comments, views:p.views, saves:p.saves, shares:p.shares, link:String(p.link || ''), thumb:String(p.thumb || '')}; }), hit = r139Match(cid, posts); posts.forEach(function(p, i){ if(i >= 60) p.thumb = ''; });
     X.prof[cid] = {at:Date.now(), user:d.username || h, followers:Number(d.followers) || 0, posts:posts, hit:hit}; r132Log('Analyst: read @'+(d.username || h)+', '+posts.length+' posts, '+hit+' matched to our videos'); }
   else X.prof[cid] = Object.assign(X.prof[cid] || {}, {err:err || 'No posts came back for @'+h+'.', tryAt:Date.now(), user:h});
   delete R139.prof[cid]; persist('business'); try{ addSheetRefresh('r139Who'); renderView(); }catch(e){} return X.prof[cid];
