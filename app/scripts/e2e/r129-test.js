@@ -17,7 +17,7 @@ const FILE = path.join(OUT, 'r129.html'); instrument(process.argv[2] || 'dist/co
       edReadText: async (o) => /\\/_[^/]+\\.json$/.test(o.file) ? JSON.stringify(__shots) : null,
       edProxy: async (o) => { __calls.push(['proxy', o.file, o.from, o.len]); return {ok:true, path:'/tmp/px.mp4', from:o.from, len:o.len, dur:40, fps:24}; },
       edLs: async (o) => { __calls.push(['ls', o.path]); return window.__noDrive ? {ok:false} : {ok:true, items:[{name:'a.mp4', video:true}]}; },
-      edReveal: async () => true, edOpen: async () => true, ccUsage: async () => ({ok:true, L:[]})});
+      ftMove: async () => ({ok:false, moved:[], failed:[]}), edReveal: async () => true, edOpen: async () => true, ccUsage: async () => ({ok:true, L:[]})});
     aiModels = async () => ['claude-sonnet-5-5', 'claude-haiku-5-5']; aiCall = async () => ({ok:true, j:{content:[{type:'text', text:'{}'}]}}); window.uiConfirm = async () => true; uiConfirm = window.uiConfirm;
     const C = state.business.clients; window.__c1 = C[0]; window.__c2 = C[1]; ['name', 'business', 'businessName', 'company'].forEach(k => { C[0][k] = 'JJS Construction'; C[1][k] = 'Brothers Mechanical'; });
     window.mk = function(o){ const j = r94NewJob(Object.assign({clientId:C[0].id, status:'review', dir:'/V/JJS/Dec 16'}, o)); r94S().jobs.push(j); return j; };
@@ -59,7 +59,51 @@ const FILE = path.join(OUT, 'r129.html'); instrument(process.argv[2] || 'dist/co
 
   // ---- 2) the footage warning's button
   const f1 = await ev(`clean(); const j = vid('Mix', 1); r94Ver(j).clips = ['/V/JJS/Dec 16/a.mp4', '/V/BM/x/b.mp4']; await go('review', j); const b2 = document.querySelector('[data-action="r126MixFix"]'); return {t:b2 ? b2.textContent : ''};`);
-  check('The footage warning’s button says what it does', f1.t==='Re-edit without them', f1);
+  check('The footage warning says where the clip sits, and its buttons say what they do', f1.t==='Re-edit without it', f1);
+  const f2 = await ev(`const j = r94Job(ui.r94Rev), box = document.querySelector('.r126-mx'); const txt = box.querySelector('b').textContent, btns = [].map.call(box.querySelectorAll('button'), x => x.textContent);
+    document.querySelector('[data-action="r126MixOk"]').click(); await wait(150); const gone = !document.querySelector('.r126-mx');
+    const k = vid('Other JJS video', 1); r94Ver(k).clips = ['/V/BM/x/b.mp4', '/V/BM/x/c.mp4']; const M = r126Mix(k); const sys = r111Sys(k);
+    return {txt, btns, gone, left:M.length ? M[0].files : [], told:/# Clips filed in another client’s folder that are JJS Construction’s \\(he confirmed\\)\\n\\/V\\/BM\\/x\\/b\\.mp4/.test(sys)};`);
+  check('“It’s JJS Construction’s” is remembered for that clip in every video, and the editor is told', f2.txt==='1 clip is in Brothers Mechanical’s folder' && f2.btns.join('|')==='It’s JJS Construction’s|Move it to their folder|Re-edit without it' && f2.gone && f2.left.join()==='/V/BM/x/c.mp4' && f2.told, f2);
+  const f3 = await ev(`clean(); r129S().r129Own = {}; const j = vid('Mv', 1); r94Ver(j).clips = ['/V/JJS/Dec 16/a.mp4', '/V/BM/x/b.mp4']; const k = vid('Mv2', 1); r94Ver(k).clips = ['/V/BM/x/b.mp4']; r129S().r129M.push({id:'m1', clip:'/V/BM/x/b.mp4', a:1, b:2, tag:'shaky', job:j.id, shot:1, at:0, ua:0, ub:1});
+    window.operatorApp.ftMove = async (o) => { __calls.push(['move', o.files.join(), o.to, o.from.join()]); return {ok:true, moved:[{from:'/V/BM/x/b.mp4', to:'/V/JJS/x/b.mp4'}], failed:[]}; };
+    await go('review', j); document.querySelector('[data-action="r129Move"]').click(); await wait(400);
+    return {call:calls('move')[0], a:r94Ver(j).clips, b:r94Ver(k).clips, mark:r129S().r129M[0].clip, gone:!document.querySelector('.r126-mx'), sys:/# Clips he moved on the drive[^\\n]*\\n\\/V\\/BM\\/x\\/b\\.mp4 → \\/V\\/JJS\\/x\\/b\\.mp4/.test(r111Sys(j)), toast:(document.querySelector('.toast') || {}).textContent || ''};`);
+  check('“Move it to their folder” asks, moves the file, and every video and mark that used it follows', f3.call && f3.call[1]==='/V/BM/x/b.mp4' && f3.call[2]==='/V/JJS' && f3.call[3]==='/V/BM' && f3.a[1]==='/V/JJS/x/b.mp4' && f3.b[0]==='/V/JJS/x/b.mp4' && f3.mark==='/V/JJS/x/b.mp4' && f3.gone && f3.sys && /1 clip moved to JJS Construction’s folder/.test(f3.toast), f3);
+
+  // ---- 2b) fast edit
+  await ev(`window.__scan = {'/V/JJS/Dec 16/C001.MP4':[9, 9, 9, 9, 1, 1, 1, 6, 6, 6], '/V/JJS/Dec 16/C002.MP4':[5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5], '/V/JJS/Dec 16/C004.MP4':[7, 7, 0.5, 0.5, 0.5, 7], '/V/JJS/Dec 16/C009.MP4':[1, 1, 1, 1]};
+    Object.assign(window.operatorApp, {edScan: async (o) => { __calls.push(['scan', o.clips[0], o.cache]); const S = __scan[o.clips[0]]; return S ? {ok:true, clips:[{clip:o.clips[0], dur:S.length, fps:24, secs:S.map((x, i) => ({t:i, shake:x, pan:0, sharp:400}))}]} : {ok:false}; },
+      edSwap: async (o) => { __calls.push(['swap', o]); const sh = JSON.parse(JSON.stringify(__shots.shots)); o.swaps.forEach(w => { sh[w.i].clip = w.clip; sh[w.i].t = w.t; }); return {ok:true, video:o.out, shots:sh, dur:20}; },
+      ftFiles: async (o) => [{path:'/V/JJS/Dec 16/C001.MP4', note:''}, {path:'/V/JJS/Dec 16/C002.MP4', note:''}, {path:'/V/JJS/Dec 16/C004.MP4', note:'kitchen island'}, {path:'/V/JJS/Dec 16/C009.MP4', note:'van outside'}],
+      edHear: async () => ({ok:true, text:'too shaky'})}); return 1`);
+  const s1 = await ev(`clean(); R129.scan = {}; R129.scanV = {}; R129.bank = {}; const j = vid('Fast', 2); r94Ver(j).dir = '/V/Ai editing/JJS/2026-12-16/Fast/v2'; r94Ver(j).video = '/V/Ai editing/JJS/2026-12-16/Fast/v2/Fast v2.mp4'; window.__j = j; await go('review', j); await r129Open(j, r94Ver(j)); await wait(400);
+    const cells = [].map.call(document.querySelectorAll('.r129-st i'), x => x.className).join(' '); document.querySelector('[data-r129="better"]').click(); await wait(300);
+    const C = R129.cut; return {cells, a:C.a, b:C.b, put:!document.querySelector('[data-r129="put"]').hidden, cache:(calls('scan')[0] || [])[2]};`);
+  check('The bar shows which seconds of the clip are steady; “Steadier part” moves the selection to the steadiest stretch', /is-bad/.test(s1.cells) && /is-ok/.test(s1.cells) && s1.a===4 && s1.b===6.5 && s1.put && s1.cache==='/V/Ai editing/JJS/_cache', s1);
+  const s2 = await ev(`document.querySelector('[data-r129="put"]').click(); await wait(500); const C = R129.cut, j = __j, q = r94Ver(j), sw = calls('swap')[0][1];
+    return {n:j.versions.length, v:q.v, quick:!!q.r129Q, base:q.r129Q && q.r129Q.base, video:q.video, meta:sw.meta, swaps:sw.swaps, shot:[C.shots[0].clip, C.shots[0].t], notes:q.plan.notes.guesses, rows:[].map.call(document.querySelectorAll('.r129-m.is-swap b'), x => x.textContent), btn:document.querySelector('.r129-send').textContent, watch:!document.querySelector('#r129W').hidden, revV:ui.r94RevV};`);
+  check('“Put it in” makes a quick copy as the next version in seconds, from the version he opened', s2.n===3 && s2.v===3 && s2.quick && s2.base===2 && s2.video==='/V/Ai editing/JJS/2026-12-16/Fast/v3/Fast v3 quick.mp4' && /v2\/_Fast v2\.json$/.test(s2.meta) && s2.swaps.length===1 && s2.swaps[0].i===0 && s2.swaps[0].t===4 && s2.shot[1]===4, s2);
+  check('The swap is listed, the shot plays in the new video, and Review will show that version', s2.rows.join()==='Shot 1 · Swapped' && s2.btn==='Done' && s2.watch && s2.revV===3 && /^Shot 1 \(0:00\): now C001\.MP4 from 4\.00 \(was C001\.MP4 from 1\.20\)$/.test(s2.notes[0]), s2);
+  const s3 = await ev(`document.querySelectorAll('.r129-sh')[1].click(); await wait(200); document.querySelector('[data-r129="bank"]').click(); await wait(400);
+    const names = [].map.call(document.querySelectorAll('.r129-bc'), x => x.querySelector('b').textContent+':'+(x.querySelector('em') ? x.querySelector('em').textContent : '')), marksHidden = document.querySelector('#r129Marks').hidden;
+    document.querySelector('.r129-bc[data-p="/V/JJS/Dec 16/C004.MP4"]').click(); await wait(400); const C = R129.cut, t1 = {alt:C.alt, a:C.a, zoom:C.zoom, nm:document.querySelector('.r129-nm').textContent, px:calls('proxy').pop()};
+    document.querySelector('[data-r129="put"]').click(); await wait(500); const j = __j, q = r94Ver(j), sw = calls('swap')[1][1];
+    return {names, marksHidden, t1, n:j.versions.length, video:q.video, drop:sw.drop, swaps:sw.swaps.map(w => w.i+':'+w.clip.split('/').pop()+'@'+w.t), clips:q.clips.filter(p => /C004/.test(p)).length};`);
+  check('“Other clips” is the client’s footage, nearest clips first; picking one puts its steadiest part on the bar', s3.names[0]==='C001:in the video' && /C004:kitchen island/.test(s3.names.join('|')) && s3.marksHidden && /C004\.MP4$/.test(s3.t1.alt) && s3.t1.a===2 && s3.t1.zoom==='all' && /Trying it for shot 2/.test(s3.t1.nm), s3);
+  check('A second swap re-renders the same quick version with both swaps (the first copy is cleaned up)', s3.n===3 && /Fast v3 quick 2\.mp4$/.test(s3.video) && /Fast v3 quick\.mp4$/.test(s3.drop) && s3.swaps.join()==='0:C001.MP4@4,1:C004.MP4@2' && s3.clips===1, s3);
+  const s4 = await ev(`document.querySelectorAll('.r129-sh')[2].click(); await wait(200); window.__shots.shots[2].clip = '/V/JJS/Dec 16/C003.MP4'; document.querySelector('[data-r129="auto"]').click(); await wait(700);
+    const sw = calls('swap').pop()[1], w = sw.swaps.find(x => x.i===2); document.querySelector('[data-r129="close"]').click(); await wait(300);
+    const bar = document.querySelector('.r129-qk'), txt = bar ? bar.querySelector('b').textContent : ''; document.querySelector('[data-action="r129Polish"]').click(); await wait(100);
+    return {w, txt, chat:(__chat.pop() || [])[1] || ''};`);
+  check('“Swap it for me”: the clip has no scan of its own, so it takes the nearest clip that is not in the video, at its steadiest part', s4.w && /C009\.MP4$/.test(s4.w.clip) && s4.w.t===0, s4);
+  check('Review shows it is a quick version; “Polish it” gives the editor the exact picks', s4.txt==='Quick version: 3 shots swapped by hand, not stabilized' && /^v3 is my quick version of v2: I swapped these shots by hand\.\n- Shot 1: now C001\.MP4 from 4\.00 s \(was C001\.MP4 from 1\.20 s\)\. Full path: \/V\/JJS\/Dec 16\/C001\.MP4\n- Shot 2: now C004\.MP4/.test(s4.chat) && /Keep my picks/.test(s4.chat), s4);
+  const s5 = await ev(`const j = __j; await r129Open(j, r94Ver(j)); await wait(300); const C = R129.cut, pre = Object.keys(C.swaps).length, base = C.base;
+    for(const i of [0, 1, 2]){ r129Unswap(i); await wait(450); } const n = j.versions.length; r129Close();
+    const mic = (await (async () => { await go('review', j); return document.querySelectorAll('.r94-in .r129-mic').length; })());
+    return {pre, base, n, last:r94Ver(j).v, mic};`);
+  check('Opening a quick version carries on from its swaps; putting every old shot back removes it', s5.pre===3 && s5.base===2 && s5.n===2 && s5.last===2, s5);
+  check('The Studio chat has a “say it” button', s5.mic===1, s5);
 
   // ---- 3) Autopilot
   const a1 = await ev(`clean(); r94Work = function(){}; await go('queue'); const card = document.querySelector('.r129-ap'); const off = {on:card.classList.contains('is-on'), chips:card.querySelectorAll('.r129-apc button').length};

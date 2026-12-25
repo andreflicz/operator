@@ -44,7 +44,7 @@ const FILE = path.join(OUT, 'r128.html'); instrument(process.argv[2] || 'dist/co
   // ---- 3) the phone's Review has the footage warning
   const f1 = await ev(`clean(); const j = vid('Walk', 2, 'review'); j.dir = '/V/JJS/Dec 16'; r94Ver(j).clips = ['/V/JJS/Dec 16/a.mp4', '/V/BM/x/b.mp4'];
     const d0 = await r72PhoneCall('edState', {}); const x0 = d0.jobs.find(x => x.id===j.id); const d1 = await r72PhoneCall('edMixOk', {job:j.id}); const x1 = d1.jobs.find(x => x.id===j.id); return {a:x0.mix, b:x1.mix, fine:arr(j.r126Fine).length};`);
-  check('The phone gets “1 clip is from Brothers Mechanical’s footage”, and They’re fine clears it', f1.a==='1 clip is from Brothers Mechanical’s footage' && f1.b==='' && f1.fine===1, f1);
+  check('The phone gets “1 clip is from Brothers Mechanical’s footage”, and They’re fine clears it', /^1 clip is (from Brothers Mechanical’s footage|in Brothers Mechanical’s folder)$/.test(f1.a) && f1.b==='' && f1.fine===1, f1);
   check('No page errors', errs.length===0, errs);
   process.exitCode = report() ? 1 : 0; await b.close();
 })();

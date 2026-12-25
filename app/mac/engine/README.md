@@ -136,3 +136,14 @@ if __name__ == '__main__':               # everything else goes under here (opfx
 ## Memory
 Durable lessons about Andre and each client go in your memory (it's the same memory the AI Editing project used).
 New general rules he gives: also `"$OP_ED" rule '{"text":"…","scope":"general"}'` so they show in the app's Algorithm.
+
+## The app's fast edit (Round 129)
+The app can now change a version without you: in Review, "Clip by clip" lets him scrub the raw clip of every shot, mark a
+stretch of it (shaky / bad / out of focus / use this part) and swap a shot by hand. A swap makes a "quick version"
+(`opfx swap`, a copy of your render with those shots replaced: same look, speed, framing and graphics, not stabilized). When he
+presses "Polish it" you get the exact picks: rebuild the base version with exactly those swaps, stabilized and framed properly.
+- The version's `_<name>.json` lists each shot with `clip`, `t`, `dur`, and now `speed`, `cam` and `g`: keep `speed` and `cam`
+  on your shot dicts (finish() reads them) so his quick versions match your framing and slow motion.
+- Parts of clips he marked are in your instructions ("Parts of clips he marked himself"): never use a bad part again, in any
+  video; a part marked GOOD is safe.
+- `opfx scan CLIP...` prints every second of a clip as JSON (shake, pan, sharp): the same numbers as `opfx steady`.

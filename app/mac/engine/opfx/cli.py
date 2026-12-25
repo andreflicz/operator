@@ -15,6 +15,8 @@ opfx edge CLIP t [in|out]         one cut point up close: the level every 10 ms,
 opfx qc VIDEO.mp4 [nohear]        caption gaps, black/frozen frames, silences, loudness, and what a listener hears
 opfx vox CLIP...                  clean the voice (room echo) once; renders use it automatically
 opfx probe CLIP                   size, length, fps, log or not
+opfx scan CLIP...                 (used by the app) every second of a clip as JSON: shake, pan, sharp
+opfx swap META.json OUT.mp4 JSON  (used by the app) a quick copy of a version with shots replaced: [{"i","clip","t"}]
 opfx xmlcheck FILE.xml            overlaps / past-the-end / missing files in a Premiere XML
 CLIP = a full path, or a name like C2011 found under $OP_FOOTAGE (folders split by |)."""
 
@@ -54,6 +56,14 @@ def main(a):
     elif c == 'steady':
         for r in tools.steady(a[0], float(a[1]) if len(a) > 1 else 0, float(a[2]) if len(a) > 2 else None): print(r)
     elif c == 'strip': print(tools.strip(a[0], a[1:]))
+    elif c == 'scan':      # (the app's fast edit) one JSON line per clip
+        from . import swap as _sw
+        for x in a:
+            try: print(json.dumps(_sw.scan(x)), flush=True)
+            except BaseException as e: print(json.dumps(dict(clip=x, error=str(e))), flush=True)
+    elif c == 'swap':      # opfx swap META.json OUT.mp4 '[{"i":2,"clip":"/…/C1.MP4","t":4.2}]'
+        from . import swap as _sw
+        M = _sw.swap(a[0], json.loads(a[2]), a[1]); print(json.dumps(dict(ok=True, video=a[1], shots=M['shots'])))
     elif c == 'sheet':
         print(tools.sheet(a[0], a[1], float(a[2]) if len(a) > 2 else 1, int(a[3]) if len(a) > 3 else 10, None, float(a[4]) if len(a) > 4 else 0))
     elif c == 'edges':

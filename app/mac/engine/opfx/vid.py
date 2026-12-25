@@ -131,13 +131,20 @@ def finish(name, E, shots, els, hits, music=None, mg=-25, also_dry=False, tags=(
         except BaseException: pass
     sh_ = []; f_ = 0
     for s_ in shots:
-        if 'src' in s_: sh_.append(dict(at=round(f_/R, 2), dur=round(s_['n']/R, 2), clip=path(s_['src'][0]) if isinstance(s_['src'][0], str) else str(s_['src'][0]), t=round(float(s_['src'][1]), 2), broll=bool(s_.get('broll'))))
+        if 'src' in s_: sh_.append(dict(at=round(f_/R, 2), dur=round(s_['n']/R, 2), clip=path(s_['src'][0]) if isinstance(s_['src'][0], str) else str(s_['src'][0]), t=round(float(s_['src'][1]), 2), broll=bool(s_.get('broll')), speed=_num(s_.get('speed'), 1), cam=_cam(s_), g=_num(s_.get('g'), 1.17)))
         f_ += s_['n']
     ed_ = cut_edges(E)
     for m in ed_: print('LEFTOVER SOUND', m, file=sys.stderr)
     json.dump(dict(name=name, dur=round(E.T/R, 3), frames=E.T, fps=RS, loudness=L, shots=sh_, edges=ed_, cuts=[list(c) for c in E.cuts], clips=sorted(x for x in eng.USED if os.path.splitext(x)[1].lower() in {'.mp4', '.mov', '.mxf', '.m4v'}), at=time.time()), open(os.path.join(od, '_'+name+'.json'), 'w'))
     print(f'{os.path.join(od, name)}.mp4  {E.T/R:.1f}s  loudness {L:.1f}  render {time.time()-t0:.0f}s')
 
+def _num(x, d):
+    try: return round(float(x), 3)
+    except (TypeError, ValueError): return d
+def _cam(s_):
+    "the shot's framing (zoom, centre x, centre y) for the app's fast edit"
+    try: c = s_.get('cam') or (s_.get('keys') or [(0, 1, .5, .5)])[0][1:]; return [round(float(v), 3) for v in tuple(c)[:3]]
+    except (TypeError, ValueError, IndexError): return [1, .5, .5]
 def cut_edges(E):
     "Round 114: every cut that starts or ends inside running speech (a bit of the word before/after is heard), in timeline seconds"
     out = []

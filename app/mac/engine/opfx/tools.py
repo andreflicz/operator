@@ -138,7 +138,7 @@ def steady(clip, start=0, dur=None, fps=8):
     "per second: shake (px of jitter at 1080 wide, under ~2 is steady), pan (smooth camera move), sharp (higher = sharper)"
     import cv2
     q = eng.probe(clip); dur = dur or max(0, q['dur']-start)
-    p = sp.Popen([eng.FF, '-nostdin', '-v', 'error', '-ss', f'{start:.3f}', '-t', f'{dur:.3f}', '-i', eng.path(clip), '-an', '-vf', f'fps={fps},scale=360:-2', '-f', 'rawvideo', '-pix_fmt', 'gray', '-'], stdout=sp.PIPE)
+    p = sp.Popen([eng.FF, '-nostdin', '-v', 'error', '-hwaccel', 'videotoolbox', '-ss', f'{start:.3f}', '-t', f'{dur:.3f}', '-i', eng.path(clip), '-an', '-vf', f'fps={fps},scale=360:-2', '-f', 'rawvideo', '-pix_fmt', 'gray', '-'], stdout=sp.PIPE)
     w = 360; h = int(round(360*q['h']/max(1, q['w'])/2)*2) or 640; fs = []; sh = []
     while True:
         b = p.stdout.read(w*h)

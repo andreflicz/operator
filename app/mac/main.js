@@ -1804,19 +1804,21 @@ ipcMain.handle('ed:frames', (e, f, times, w) => edReady() ? edFrames(f, times, w
 // ---------- Round 129: a small copy of part of a raw clip where every frame is a keyframe, so Review can scrub it frame by frame.
 // (His camera files are 4K 10-bit: the app's player can't step through those.) Copies live in Application Support, 400 MB at most.
 const PX_DIR = path.join(DATA_DIR, 'Editor', 'proxy'); const pxBusy = {};
+// (flat 10-bit camera footage gets the editor's own look, when the engine has a copy of it at a path ffmpeg can take)
+function pxLut() { try { const d = path.join(HOME, 'Library', 'Caches', 'opfx'); const L = fs.readdirSync(d).filter((n) => /\.cube$/.test(n)).map((n) => path.join(d, n)).filter((p) => !/[\s'",:\\\[\];=]/.test(p)).sort((x, y) => fs.statSync(y).mtimeMs - fs.statSync(x).mtimeMs); return L[0] || ''; } catch (e) { return ''; } }
 function pxPrune() { try { const L = fs.readdirSync(PX_DIR).map((n) => { const f = path.join(PX_DIR, n), st = fs.statSync(f); return { f, t: st.mtimeMs, s: st.size }; }).sort((x, y) => y.t - x.t); let sum = 0; L.forEach((x) => { sum += x.s; if (sum > 4e8 || /\.part\.mp4$/.test(x.f) && Date.now() - x.t > 6e5) { try { fs.rmSync(x.f, { force: true }); } catch (e) {} } }); } catch (e) {} }
 ipcMain.handle('ed:proxy', async (e, o) => {
   const f = edSafe(o && o.file); if (!f || !fs.existsSync(f)) return { ok: false, error: 'That clip isn’t there. Is the drive plugged in?' };
   if (!edReady()) return { ok: false, error: 'The editing engine isn’t set up yet.' };
   const from = Math.max(0, Math.round((Number(o.from) || 0) * 100) / 100), len = Math.min(180, Math.max(2, Math.round(Number(o.len) || 20)));
   let st; try { st = fs.statSync(f); } catch (x) { return { ok: false, error: 'That clip isn’t there.' }; }
-  const key = require('crypto').createHash('sha1').update([f, st.size, Math.round(st.mtimeMs), from, len].join('|')).digest('hex').slice(0, 20), out = path.join(PX_DIR, key + '.mp4');
+  const lut = pxLut(), key = require('crypto').createHash('sha1').update([f, st.size, Math.round(st.mtimeMs), from, len, lut ? 'look' : ''].join('|')).digest('hex').slice(0, 20), out = path.join(PX_DIR, key + '.mp4');
   const info = async () => { try { const p = await edProbe(f); return { dur: p.dur || 0, fps: p.fps || 0 }; } catch (x) { return { dur: 0, fps: 0 }; } };
   try { if (fs.statSync(out).size > 2000) { const now = new Date(); try { fs.utimesSync(out, now, now); } catch (x) {} return Object.assign({ ok: true, path: out, from, len }, await info()); } } catch (x) {}
   if (pxBusy[key]) return pxBusy[key];
   const run = (async () => {
     try { fs.mkdirSync(PX_DIR, { recursive: true }); pxPrune(); if (fs.statfsSync(PX_DIR).bavail * fs.statfsSync(PX_DIR).bsize < 1.5e9) return { ok: false, error: 'This Mac’s disk is almost full.' }; } catch (x) {}
-    const tmp = path.join(PX_DIR, key + '.part.mp4'), tail = ['-vf', 'scale=-2:540', '-c:v', 'libx264', '-preset', 'ultrafast', '-g', '1', '-crf', '27', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', tmp];
+    const tmp = path.join(PX_DIR, key + '.part.mp4'), log = lut && /p10(le|be)/.test((await edRun(['-hide_banner', '-i', f], 20000)).err || ''), tail = ['-vf', 'scale=-2:540' + (log ? ',lut3d=' + lut + ',eq=gamma=1.17:contrast=1.07:saturation=1.16' : ''), '-c:v', 'libx264', '-preset', 'ultrafast', '-g', '1', '-crf', '27', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', tmp];
     const head = ['-hide_banner', '-loglevel', 'error', '-y'], src = ['-ss', String(from), '-t', String(len), '-i', f];
     let r = await edRun(head.concat(['-hwaccel', 'videotoolbox'], src, tail), 240000), ok = false;
     try { ok = fs.statSync(tmp).size > 2000 && r.code === 0; } catch (x) {}
@@ -1826,6 +1828,73 @@ ipcMain.handle('ed:proxy', async (e, o) => {
     return Object.assign({ ok: true, path: out, from, len }, await info());
   })();
   pxBusy[key] = run; try { return await run; } finally { delete pxBusy[key]; }
+});
+// ---------- Round 129: fast edit. The engine scores every second of a raw clip (steady / sharp), makes a quick copy of a version
+// with shots replaced, and hears a spoken note. All read-only on the footage; the quick copy goes in the edit's own "Ai editing" folder.
+function fxEnv(cache) { return Object.assign({}, process.env, { OP_PY: FX_PY, PYTHONPATH: FX_ENG, OP_FX: FX_ENG, OP_FFMPEG: ED_BIN, PYTHONWARNINGS: 'ignore', OP_FX_CACHE: cache || path.join(FX_DIR, 'cache') }); }
+function fxCli(args, cache, ms) {
+  return new Promise((res) => {
+    if (!fxReady()) return res({ code: -1, out: '', err: 'The editing engine isn’t set up yet.' });
+    let out = '', err = '', done = false, p; const c = cache || path.join(FX_DIR, 'cache'); try { fs.mkdirSync(c, { recursive: true }); } catch (x) {}
+    try { p = spawn(FX_PY, ['-m', 'opfx.cli'].concat(args), { cwd: os.tmpdir(), env: fxEnv(c), stdio: ['ignore', 'pipe', 'pipe'] }); } catch (x) { return res({ code: -1, out: '', err: String(x.message) }); }
+    const t = setTimeout(() => { if (!done) { try { p.kill('SIGKILL'); } catch (x) {} } }, ms || 300000);
+    p.stdout.on('data', (d) => { out += d; if (out.length > 4e6) out = out.slice(-4e6); }); p.stderr.on('data', (d) => { err += d; if (err.length > 2e5) err = err.slice(-2e5); });
+    p.on('close', (code) => { done = true; clearTimeout(t); res({ code, out, err }); }); p.on('error', (x) => { done = true; clearTimeout(t); res({ code: -1, out: '', err: String(x.message) }); });
+  });
+}
+function fxCache(c) { const d = c ? edSafe(c) : null; return d && /\/Ai editing\//.test(d + '/') ? d : null; }
+let scanChain = Promise.resolve();
+ipcMain.handle('ed:scan', (e, o) => {
+  const clips = (o && o.clips || []).map(edSafe).filter((f) => f && fs.existsSync(f)).slice(0, 4); if (!clips.length) return { ok: true, clips: [] };
+  const run = scanChain.then(async () => {
+    const r = await fxCli(['scan'].concat(clips), fxCache(o.cache), 240000), L = [];
+    String(r.out).split('\n').forEach((l) => { try { const j = JSON.parse(l); if (j && j.clip) L.push(j); } catch (x) {} });
+    return L.length ? { ok: true, clips: L } : { ok: false, error: String(r.err).trim().split('\n').pop() || 'Couldn’t look at that clip.' };
+  });
+  scanChain = run.catch(() => {}); return run;
+});
+ipcMain.handle('ed:swap', async (e, o) => {
+  const meta = edSafe(o && o.meta), out = edSafe(o && o.out);
+  if (!meta || !fs.existsSync(meta)) return { ok: false, error: 'That version’s files aren’t there. Is the drive plugged in?' };
+  if (!out || !/\/Ai editing\//.test(out) || !/\.mp4$/i.test(out)) return { ok: false, error: 'bad output' };
+  const swaps = (o.swaps || []).map((x) => ({ i: Number(x.i), clip: edSafe(x.clip), t: Math.max(0, Number(x.t) || 0) })).filter((x) => x.clip && x.i >= 0 && fs.existsSync(x.clip)).slice(0, 80);
+  if (!swaps.length) return { ok: false, error: 'That clip isn’t there.' };
+  try { fs.mkdirSync(path.dirname(out), { recursive: true }); const st = fs.statfsSync(path.dirname(out)); if (st.bavail * st.bsize < 1e9) return { ok: false, error: 'The drive is almost full.' }; } catch (x) { return { ok: false, error: String(x.message) }; }
+  const r = await fxCli(['swap', meta, out, JSON.stringify(swaps)], fxCache(o.cache), 600000);
+  let j = null; String(r.out).split('\n').forEach((l) => { try { const q = JSON.parse(l); if (q && q.ok) j = q; } catch (x) {} });
+  if (!j) return { ok: false, error: String(r.err).trim().split('\n').pop() || 'The quick version didn’t render.' };
+  // (an earlier quick copy from the same sitting: only ever a "… quick N.mp4" this app made, in the same folder)
+  const drop = o.drop ? edSafe(o.drop) : null; if (drop && drop !== out && path.dirname(drop) === path.dirname(out) && / quick( \d+)?\.mp4$/i.test(drop)) { try { fs.rmSync(drop, { force: true }); fs.rmSync(path.join(path.dirname(drop), '_' + path.basename(drop, '.mp4') + '.json'), { force: true }); } catch (x) {} }
+  let dur = 0; try { dur = (await edProbe(out)).dur || 0; } catch (x) {}
+  return { ok: true, video: out, shots: j.shots, dur };
+});
+ipcMain.handle('ed:hear', async (e, o) => {
+  let b; try { b = Buffer.from(String(o && o.b64 || ''), 'base64'); } catch (x) { b = null; } if (!b || b.length < 800 || b.length > 3e7) return { ok: false, error: 'Nothing was recorded.' };
+  const f = path.join(os.tmpdir(), 'op-hear-' + Date.now() + '.webm'), w = f.replace(/\.webm$/, '.wav');
+  try {
+    fs.writeFileSync(f, b); const c = await edRun(['-hide_banner', '-loglevel', 'error', '-y', '-i', f, '-vn', '-ac', '1', '-ar', '16000', w], 60000); if (!fs.existsSync(w)) return { ok: false, error: 'Couldn’t read the recording.' };
+    const code = 'import sys,json\nfrom opfx import tools\nprint(json.dumps(dict(text=" ".join(x[2] for x in tools.transcribe_file(sys.argv[1])))))';
+    const r = await new Promise((res) => { let out = '', err = ''; const p = spawn(FX_PY, ['-c', code, w], { cwd: os.tmpdir(), env: fxEnv(), stdio: ['ignore', 'pipe', 'pipe'] }); const t = setTimeout(() => { try { p.kill('SIGKILL'); } catch (x) {} }, 120000); p.stdout.on('data', (d) => { out += d; }); p.stderr.on('data', (d) => { err += d; }); p.on('close', () => { clearTimeout(t); res({ out, err }); }); p.on('error', (x) => { clearTimeout(t); res({ out: '', err: String(x.message) }); }); });
+    let text = ''; String(r.out).split('\n').forEach((l) => { try { const j = JSON.parse(l); if (j && typeof j.text === 'string') text = j.text; } catch (x) {} });
+    return text.trim() ? { ok: true, text: text.trim() } : { ok: false, error: 'I didn’t catch that.' };
+  } catch (x) { return { ok: false, error: String(x.message) }; } finally { try { fs.rmSync(f, { force: true }); fs.rmSync(w, { force: true }); } catch (x) {} }
+});
+// He presses "Move to <client>'s folder" on clips that were filed under another client. A rename on the same drive: nothing is
+// copied or deleted, nothing is ever overwritten, and the camera's sidecar file (C0001M01.XML) goes along.
+ipcMain.handle('ft:move', (e, o) => {
+  const to = edSafe(o && o.to), moved = [], failed = []; if (!to || !fs.existsSync(to) || !fs.statSync(to).isDirectory()) return { ok: false, error: 'That client’s footage folder isn’t there.', moved, failed };
+  const from = (o.from || []).map(edSafe).filter(Boolean);
+  (o.files || []).slice(0, 200).forEach((f0) => {
+    const f = edSafe(f0); if (!f || !ED_VIDS.test(f) || !fs.existsSync(f) || f.startsWith(to + path.sep)) { failed.push(f0); return; }
+    try {
+      if (fs.statSync(f).dev !== fs.statSync(to).dev) { failed.push(f0); return; }
+      const par = path.dirname(f), sub = from.indexOf(par) >= 0 ? '' : path.basename(par), dir = sub ? path.join(to, sub) : to; fs.mkdirSync(dir, { recursive: true });
+      const t = path.join(dir, path.basename(f)); if (fs.existsSync(t)) { failed.push(f0); return; }
+      fs.renameSync(f, t); moved.push({ from: f, to: t });
+      const side = f.replace(/\.[^./]+$/, 'M01.XML'), st = path.join(dir, path.basename(side)); try { if (fs.existsSync(side) && !fs.existsSync(st)) fs.renameSync(side, st); } catch (x) {}
+    } catch (x) { failed.push(f0); }
+  });
+  return { ok: moved.length > 0 || !failed.length, moved, failed, error: failed.length && !moved.length ? 'Couldn’t move them (another drive, or a file with that name is already there).' : '' };
 });
 ipcMain.handle('ed:render', (e, o) => edReady() ? edRender(o) : { ok: false, error: 'no engine' });
 ipcMain.handle('ed:reveal', (e, f) => { try { shell.showItemInFolder(f); return true; } catch (x) { return false; } });
