@@ -60,24 +60,25 @@ document.addEventListener('input', function(e){ if(e.target && e.target.id==='r1
 
 // ---- marking: everything stays here until "Make vN" ----
 function r137Pause(){ const vd = r135Vid(); R135.stop = null; if(vd && !vd.paused) try{ vd.pause(); }catch(e){} }
-r135Mark = function(tag, note){
-  const X = r135Now(); if(!X || !X.L.length) return; const S = r129S(), sel = tag==='note' ? [r135Cur(X.j, X.v)] : r137Sel(X); r137Pause();
+r135Mark = function(tag, note, X0){            // (X0: the phone marks a video that may not be open on the Mac)
+  const X = X0 || r135Now(); if(!X || !X.L.length) return; const S = r129S(), sel = X0 ? arr(X0.sel) : tag==='note' ? [r135Cur(X.j, X.v)] : r137Sel(X); if(!X0) r137Pause();
   const isRate = R135_RATE.some(function(r){ return r[0]===tag; }), all = isRate && sel.every(function(n){ return r135Rated(X.j, X.v, n)===tag; });
   sel.forEach(function(i){ const s = X.L[i], b = Math.round((s.t + r135Need(s))*100)/100;
     if(isRate) S.r129M = S.r129M.filter(function(m){ return !(m.job===X.j.id && m.v===X.v.v && m.shot===i + 1 && !m.note && R135_RATE.some(function(r){ return r[0]===m.tag; }) && r137Whole(m)); });
     if(isRate && all) return;                                   // the same rating again takes it off
     S.r129M.push({id:uid(), clip:s.clip, a:Math.round(s.t*100)/100, b:b, tag:tag, note:String(note || '').trim().slice(0, 300), job:X.j.id, v:X.v.v, shot:i + 1, at:s.at, ua:Math.round(s.t*100)/100, ub:b, uc:'', ts:Date.now(), sent:R137_KEEP[tag] ? Date.now() : 0}); });
-  persist('business'); playTick(); r135Draw();
+  persist('business'); if(!X0) playTick(); r135Draw();
 };
-function r137Tog(shot, tag, extra){ const X = r135Now(); if(!X) return; const S = r137S(), sel = shot===0 ? [-1] : r137Sel(X), on = sel.every(function(i){ return r137V(X.j, X.v, true).some(function(m){ return m.shot===i + 1 && m.tag===tag; }); });
+function r137Tog(shot, tag, extra, X0){ const X = X0 || r135Now(); if(!X) return; const S = r137S(), sel = shot===0 ? [-1] : X0 ? arr(X0.sel) : r137Sel(X), on = sel.every(function(i){ return r137V(X.j, X.v, true).some(function(m){ return m.shot===i + 1 && m.tag===tag; }); });
   sel.forEach(function(i){ S.r137V = S.r137V.filter(function(m){ return !(m.job===X.j.id && m.v===X.v.v && m.shot===i + 1 && m.tag===tag && !m.sent); }); if(!on || extra) S.r137V.push(Object.assign({id:uid(), job:X.j.id, v:X.v.v, shot:i + 1, tag:tag, ts:Date.now(), sent:0}, extra || {})); });
-  persist('business'); playTick(); r135Draw(); }
-ACTIONS.r137Fix = function(el, e, id){ if(!R137_FIX.some(function(f){ return f[0]===id; })) return; r137Pause();
-  if(!R137_CLIP[id]) return r137Tog(1, id);                         // about this video only
-  const X = r135Now(); if(!X) return; const S = r129S(), sel = r137Sel(X), on = sel.every(function(i){ return r135Of(X.j, X.v, i).some(function(m){ return m.tag===id; }); });
+  persist('business'); if(!X0) playTick(); r135Draw(); }
+function r137Fix(id, X0){ if(!R137_FIX.some(function(f){ return f[0]===id; })) return; if(!X0) r137Pause();
+  if(!R137_CLIP[id]) return r137Tog(1, id, null, X0);               // about this video only
+  const X = X0 || r135Now(); if(!X) return; const S = r129S(), sel = X0 ? arr(X0.sel) : r137Sel(X), on = sel.every(function(i){ return r135Of(X.j, X.v, i).some(function(m){ return m.tag===id; }); });
   sel.forEach(function(i){ const s = X.L[i], b = Math.round((s.t + r135Need(s))*100)/100; S.r129M = S.r129M.filter(function(m){ return !(m.job===X.j.id && m.v===X.v.v && m.shot===i + 1 && m.tag===id); });
     if(!on) S.r129M.push({id:uid(), clip:s.clip, a:Math.round(s.t*100)/100, b:b, tag:id, note:'', job:X.j.id, v:X.v.v, shot:i + 1, at:s.at, ua:Math.round(s.t*100)/100, ub:b, uc:'', ts:Date.now(), sent:0}); });
-  persist('business'); playTick(); r135Draw(); };
+  persist('business'); if(!X0) playTick(); r135Draw(); }
+ACTIONS.r137Fix = function(el, e, id){ r137Fix(id); };
 ACTIONS.r137Wv = function(el, e, id){ if(R137_WV.some(function(f){ return f[0]===id; })) r137Tog(0, id); };
 ACTIONS.r137Trim = function(el, e, id){
   const X = r135Now(), vd = r135Vid(); if(!X || !X.L.length || !vd) return; r137Pause(); const i = r135Cur(X.j, X.v), s = X.L[i], sp = s.speed || 1, rel = Math.max(0, Math.min(s.dur, (vd.currentTime || 0) - s.at)), at = Math.round((s.t + rel*sp)*100)/100;

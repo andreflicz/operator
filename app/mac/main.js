@@ -1022,6 +1022,15 @@ ipcMain.handle('up:install', (e, o) => {
   p.unref();
   return { ok: true, version: u.version };
 });
+// ---------- Round 138: the Builder. Where the app's source is on this Mac, and whether anybody has unsaved work in it ----------
+ipcMain.handle('bd:repo', (e, o) => {
+  const C = [o && o.dir, path.join(HOME, 'Documents', 'operator-repo')].filter(Boolean).map(String);
+  const dir = C.find((d) => { try { return fs.existsSync(path.join(d, 'app', 'scripts', 'build.py')) && fs.existsSync(path.join(d, '.git')); } catch (x) { return false; } });
+  if (!dir) return { ok: false };
+  let clean = false, head = '';
+  try { const env = Object.assign({}, process.env, { PATH: ccEnvPath() }); clean = !execFileSync('git', ['-C', dir, 'status', '--porcelain'], { timeout: 15000, encoding: 'utf8', env }).trim(); head = execFileSync('git', ['-C', dir, 'log', '-1', '--format=%h %s'], { timeout: 15000, encoding: 'utf8', env }).trim().slice(0, 120); } catch (x) {}
+  return { ok: true, dir, clean, head, cc: !!ccFind() };
+});
 // ---------- Round 99: Op's AI through Claude Code, on the user's Claude plan (not API credits) ----------
 let CC_BIN = null, CC_PATH = null;
 function ccEnvPath() {
