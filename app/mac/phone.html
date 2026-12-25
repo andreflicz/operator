@@ -296,6 +296,7 @@
   .ework span{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .ework span::before{ content:''; display:inline-block; width:8px; height:8px; border-radius:50%; background:#7ec8ff; margin-right:8px; animation:epulse 1.2s infinite; }
   .ework .chip{ height:36px; padding:0 14px; flex:none; font-weight:650; }
+  .pcap{ margin:8px 0 2px; font-size:13.5px; line-height:1.4; white-space:pre-wrap; opacity:.9; max-height:7.2em; overflow:hidden; }
   .eauto{ display:flex; align-items:center; gap:12px; margin:0 0 14px; padding:10px 12px; border-radius:14px; border:1px solid rgba(255,255,255,.12); } .eauto.on{ border-color:rgba(94,178,255,.5); background:rgba(94,178,255,.08); } .eauto div{ flex:1; min-width:0; } .eauto b{ display:block; } .eauto span{ display:block; font-size:13px; opacity:.8; }
   .emix{ margin:10px 0 12px; padding:10px 12px; border-radius:14px; background:rgba(255,209,102,.08); border:1px solid rgba(255,209,102,.3); font-size:13.5px; } .emix span{ display:block; margin-bottom:8px; font-weight:600; }
   .ework.paused{ background:rgba(255,209,102,.08); border-color:rgba(255,209,102,.3); } .ework.paused span::before{ background:var(--gold); animation:none; }
@@ -1067,7 +1068,9 @@
       var vid = j.vid || (j.v && j.v.video) || '', open = PW === j.id && vid;
       return '<div class="ejobc"><b>'+esc(j.title)+'</b><span>'+esc(j.client)+(j.v ? ' · '+j.v.dur+' sec · v'+(j.ver || j.v.v) : '')+'</span>'+
         (open ? '<video class="evid" controls playsinline autoplay preload="metadata" src="/api/video?c='+encodeURIComponent(code)+'&p='+encodeURIComponent(vid)+'"></video>' : '')+
+        (j.cap ? '<p class="pcap">'+esc(j.cap)+'</p>' : '')+
         '<div class="pacts">'+(vid ? '<button class="chip" data-pw="'+j.id+'">'+(open ? 'Close' : '&#9654;&#xFE0E; Watch')+'</button>' : '')+
+        (j.cap ? '<button class="chip" data-pcap="'+j.id+'">Copy caption</button>' : '')+'<button class="chip" data-pdone="'+j.id+'">Posted</button>'+
         (j.drive ? '<button class="chip" data-pdrv="'+j.id+'">'+(j.sent ? 'Sent to Drive &#10003;' : '&#9729;&#65039; Send to Drive')+'</button>' : '<button class="chip" data-pj="'+j.id+'">Post</button>')+'</div></div>'; }).join('') : '<div class="muted">Approved edits show up here.</div>')+'</div>'+
       (P.length ? '<div class="card"><h2>Posts</h2>'+P.map(function(p){ return '<div class="item pit"><b>'+esc(p.title)+'<br><small style="color:var(--dim)">'+esc(p.client || '')+' · '+esc(p.date)+' '+esc(p.time || '')+'</small></b><span class="pst '+(p.status === 'Posted' ? 'ok' : /^(Failed|Missed|Partly)/.test(p.status) ? 'bad' : '')+'">'+esc(p.status)+'</span>'+(p.err ? '<small class="perr">'+esc(p.err)+'</small>' : '')+(p.retry ? '<button class="chip" style="margin-top:8px;width:100%" data-prt="'+esc(p.retry)+'">Post now</button>' : '')+'</div>'; }).join('')+'</div>' : '');
     PJ = null; PJ_LIST = d.ready;
@@ -1099,6 +1102,8 @@
   $('cPost').addEventListener('click', function(e){
     var pf = e.target.closest('[data-pcf]'); if(pf){ var fi = Number(pf.getAttribute('data-pcf')); PCF = fi < 0 ? '' : (PCN[fi] || ''); PW = ''; paintPost(); return; }
     var pw = e.target.closest('[data-pw]'); if(pw){ var wi = pw.getAttribute('data-pw'); PW = PW === wi ? '' : wi; paintPost(); return; }
+    var pcp = e.target.closest('[data-pcap]'); if(pcp){ var pc = pcp.parentNode.parentNode.querySelector('.pcap'); copyText(pc ? pc.textContent : '').then(function(){ flash('Caption copied.'); }); return; }
+    var pdn = e.target.closest('[data-pdone]'); if(pdn){ pdn.disabled = true; call('edPosted', {job:pdn.getAttribute('data-pdone')}).then(function(){ flash('Marked as posted.'); loadPost(); }).catch(why); return; }
     var pj = e.target.closest('[data-pj]'); if(pj){ openPost(pj.getAttribute('data-pj')); return; }
     var prt = e.target.closest('[data-prt]'); if(prt){ if(!confirm('Post it now?')) return; prt.disabled = true; prt.textContent = 'Posting…'; call('postRetry', {id:prt.getAttribute('data-prt')}).then(function(r){ (r && r.ok ? flash : say)(r && r.ok ? 'On its way.' : esc((r && r.error) || 'Didn’t go through.'), r && r.ok); loadPost(); }).catch(why); return; }
     var pd = e.target.closest('[data-pdrv]'); if(pd){ pd.disabled = true; pd.textContent = 'Sending…'; call('postDrive', {job:pd.getAttribute('data-pdrv')}).then(function(r){ if(r && r.say) (r.ok ? flash : say)(esc(r.say), r.ok); loadPost(); }).catch(why); return; }

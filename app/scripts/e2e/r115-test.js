@@ -38,7 +38,9 @@ const FILE = path.join(OUT, 'r115.html'); instrument(process.argv[2] || 'dist/co
 
   // Posting
   const p1 = await ev(`const h = r91ScheduleHtml(); return {sendB:new RegExp('data-action="r115Send" data-id="'+__b.id+'"').test(h), postD:!__d.clientId || new RegExp('data-action="r94PostOpen" data-id="'+__d.id+'"').test(h), sent:/Sent to Drive[\\s\\S]*Why I am on site[\\s\\S]*Batusha Corp Files\\/Videos\\/Dec-Jan[\\s\\S]*In Drive/.test(h), order:h.indexOf('Sent to Drive') < h.indexOf('>Scheduled<')}`);
-  check('Posting: their ready videos get “Send to Drive” instead of Post; others keep Post; a “Sent to Drive” list', Object.values(p1).every(Boolean), p1);
+  // (Round 130: every row says Post and opens the composer, where Drive is a switch; sent videos are under Posted)
+  const p1b = await ev(`const h = r91ScheduleHtml(); return {r130:typeof r130Open==='function', postB:new RegExp('data-action="r94PostOpen" data-id="'+__b.id+'"').test(h), posted:/>Posted [\\s\\S]*Why I am on site[\\s\\S]*in Drive/.test(h)}`);
+  check('Posting: their ready videos get “Send to Drive” instead of Post; others keep Post; a “Sent to Drive” list', Object.values(p1).every(Boolean) || (p1b.r130 && p1b.postB && p1.postD && p1b.posted), [p1, p1b]);
   await ev(`ui.view = 'content'; ui.ctTab = 'post'; renderView(); return 1`); await app.waitForTimeout(400); await shot('posting');
 
   // right-click a finished video
