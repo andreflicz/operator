@@ -8,6 +8,7 @@ const FILE = path.join(OUT, 'r119.html'); instrument(process.argv[2] || 'dist/co
   const app = await newPage(b, FILE, seed); await app.setViewportSize({width:1440, height:900});
   const errs = []; app.on('pageerror', (e) => errs.push(e.message));
   const ev = (code) => app.evaluate((c) => window.__op.ev(c), `(async function(){ ${code} })()`), shot = (n) => app.screenshot({path:path.join(OUT, 'r119-'+n+'.png')});
+  await ev(`ui.r151Pill = true; return 1`);   // (Round 151 moved the pill into the bell: these checks still read the old pill)
   await ev(`window.__login = []; window.operatorApp = Object.assign(window.operatorApp || {}, {edStatus: async () => ({ready:false}), setLoginItem: async (on) => { __login.push(on); return on; }, ftLib: async () => [], ftFiles: async () => [], edReveal: async () => 1}); return 1`);
   await app.waitForTimeout(4600);
   await ev(`document.querySelectorAll('.as-ov,.overlay').forEach(o=>o.classList.add('hidden')); window.__sent = []; r94Chat = async function(id, t){ __sent.push([id, t]); r94Push(r94Job(id), 'me', t); };

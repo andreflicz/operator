@@ -19,7 +19,7 @@ const FILE = path.join(OUT, 'r133.html'); instrument(process.argv[2] || 'dist/co
     window.wait = (ms) => new Promise(r => setTimeout(r, ms));
     window.vid = function(title){ const j = r94NewJob({clientId:__c1.id, status:'done', title:title, doneAt:Date.now()}); j.versions.push({v:1, at:Date.now() - 60000, video:'/V/Ai editing/'+title+'.mp4', plan:{title:title, duration:30, cuts:[], post:{caption:'', hashtags:[]}, notes:{guesses:[], questions:[]}}}); r94S().jobs.push(j); return j; };
     window.clean = function(){ r94S().jobs.length = 0; r94S().r131 = {cli:{}, tab:''}; r94S().r132 = null; r90Shoots().length = 0; __ai.length = 0; window.__idle = 9999; r129S().r129A.on = false; dismissToast(); document.querySelectorAll('.as-ov').forEach(o => o.classList.add('hidden')); };
-    window.go = async function(){ ui.view = 'content'; ui.ctTab = 'workers'; renderView(); await wait(200); };
+    window.go = async function(){ ui.view = 'content'; ui.ctTab = 'workers'; ui.r151W = 'full'; renderView(); await wait(200); };
     window.hello = (id, name, free) => r72PhoneCall('wkHello', {id, name, os:id==='pc' ? 'Windows' : 'Darwin', idle:free ? 900 : 5, free});
     r94Work = function(){}; clean(); return 1`);
 

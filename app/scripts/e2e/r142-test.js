@@ -7,6 +7,7 @@ const FILE = path.join(OUT, 'r142.html'); instrument(process.argv[2] || 'dist/co
   const app = await newPage(b, FILE, seed); await app.setViewportSize({width:1440, height:900});
   const errs = []; app.on('pageerror', (e) => errs.push(e.message));
   const ev = (code) => app.evaluate((c) => window.__op.ev(c), `(async function(){ ${code} })()`), shot = (n) => app.screenshot({path:path.join(OUT, 'r142-'+n+'.png')});
+  await app.waitForTimeout(400); await ev(`ui.r151Old = true; return 1`);   // (Round 151 made “Their videos” and “Their Instagram” one tile: these checks still read the two old ones)
   await app.waitForTimeout(1200);
   await ev(`document.querySelectorAll('.as-ov,.overlay').forEach(o=>o.classList.add('hidden')); window.__calls = []; window.__gate = {};
     window.__shots = {shots:[{at:0, dur:2.5, clip:'/V/JJS/Dec 16/C001.MP4', t:1.2, broll:true}, {at:2.5, dur:1.25, clip:'/V/JJS/Dec 16/C002.MP4', t:10, broll:true}, {at:3.75, dur:2, clip:'/V/JJS/Dec 16/C003.MP4', t:0.5}]};

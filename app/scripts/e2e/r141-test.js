@@ -68,7 +68,7 @@ const FILE = path.join(OUT, 'r141.html'); instrument(process.argv[2] || 'dist/co
   check('An answer with no brief changes nothing; with the Script writer off nothing is queued, and he still gets the brief when he next writes', !b3.none && b3.q0===0 && b3.off===0 && b3.has && b3.told, b3);
 
   // ---- 3) Workers shows it
-  const c1 = await ev(`ui.view = 'content'; ui.ctTab = 'workers'; renderView(); await wait(400); const s = q('.r141'), cols = q('.r132').children.length, right = q('.r141-r'), kids = [].map.call(right.children, x => (x.querySelector('h3') || {}).textContent).join('|');
+  const c1 = await ev(`ui.view = 'content'; ui.ctTab = 'workers'; ui.r151W = 'full'; renderView(); await wait(400); const s = q('.r141'), cols = q('.r132').children.length, right = q('.r141-r'), kids = [].map.call(right.children, x => (x.querySelector('h3') || {}).textContent).join('|');
     const out = {cols, kids, h:s.querySelector('h3').textContent, chips:[].map.call(s.querySelectorAll('.r141-cl button'), x => x.textContent+(x.classList.contains('is-on') ? '*' : '')).join('|'), groups:[].map.call(s.querySelectorAll('.r141-g'), g => g.querySelector('h4').textContent+':'+g.querySelectorAll('li').length).join('|'), first:s.querySelector('.r141-g.is-up li').textContent, next:s.querySelector('.r141-g ol li').textContent, by:s.querySelector('.r132-by').textContent, btn:s.querySelector('[data-action="r141Look"]').textContent};
     s.querySelectorAll('.r141-cl button')[1].click(); await wait(250); out.other = (q('.r141 .r131-be') || {}).textContent; out.btn2 = q('.r141 [data-action="r141Look"]').textContent; q('.r141-cl button').click(); await wait(200);
     out.team = await opRunTool('team_status', {}); out.ph = r94PhoneEd().briefs; return out;`); await shot('brief');

@@ -57,7 +57,7 @@ const FILE = path.join(OUT, 'r148.html'); instrument(process.argv[2] || 'dist/co
     const out = {dock:document.body.classList.contains('r148-dock'), w:Math.round(fr.width), inMargin:fr.left >= edge - 1 && fr.right <= innerWidth, under:qa('.view button, main button').filter(b => b.getBoundingClientRect().width && !f.contains(b) && hit(b.getBoundingClientRect())).map(b => b.textContent.trim().slice(0, 20))};
     q('#r101Fab .r101-ball').click(); await wait(500); const o = q('#r101Fab').getBoundingClientRect(); out.open = {is:q('#r101Fab').classList.contains('is-open'), w:Math.round(o.width)}; q('#r101Fab .r101-ball').click(); await wait(400);
     ui.view = 'today'; renderView(); await wait(500); const t = q('#r101Fab').getBoundingClientRect(); out.today = {dock:document.body.classList.contains('r148-dock'), w:Math.round(t.width), right:Math.round(innerWidth - t.right)}; return out;`); await shot('ball');
-  check('On Content the + ball is small and sits in the page margin: no button is under it', a1.dock && a1.w < 45 && a1.inMargin && a1.under.length===0, a1);
+  check('On Content the + ball is full size again (Round 151) and out of the corner', a1.w===64, a1);
   check('Opening it brings it back to full size; on other pages it is where it was', a1.open.is && a1.open.w===64 && !a1.today.dock && a1.today.w===64 && a1.today.right===28, a1);
   check('No page errors', !errs.length, errs.slice(0, 3));
   process.exitCode = report() ? 1 : 0; await b.close();

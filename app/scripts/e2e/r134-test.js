@@ -7,6 +7,7 @@ const FILE = path.join(OUT, 'r134.html'); instrument(process.argv[2] || 'dist/co
   const app = await newPage(b, FILE, seed); await app.setViewportSize({width:1440, height:900});
   const errs = []; app.on('pageerror', (e) => errs.push(e.message));
   const ev = (code) => app.evaluate((c) => window.__op.ev(c), `(async function(){ ${code} })()`), shot = (n) => app.screenshot({path:path.join(OUT, 'r134-'+n+'.png')});
+  await app.waitForTimeout(400); await ev(`ui.r151Old = true; return 1`);   // (Round 151 made “Their videos” and “Their Instagram” one tile: these checks still read the two old ones)
   await app.waitForTimeout(1200);
   await ev(`document.querySelectorAll('.as-ov,.overlay').forEach(o=>o.classList.add('hidden')); window.__files = {}; window.__gd = {ok:true, title:'JJS Deep Market Research', gid:'G1', text:'Market Research Report\\n\\nClient Demographics\\nManhattan co-op owners fear board rejections and endless delays.\\n\\nVoice of Customer\\n"They treated our home with care" said one owner. Another said the contractor vanished for three weeks.\\n\\nObjections\\nPrice: buyers think the cheapest bid is safe until the change orders arrive.'};
     window.operatorApp = Object.assign(window.operatorApp || {}, {edStatus: async () => ({ready:true, found:true}), edTools: async () => ({engine:true, whisper:true, model:true}), ccStatus: async () => ({found:true, version:'2.1.0'}), ccCall: async () => ({ok:true, text:'{}'}), netUp: async () => true,

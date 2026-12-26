@@ -428,6 +428,9 @@
   .bdcard > span{ display:block; font-size:46px; line-height:1; margin-bottom:10px; } .bdcard h2{ margin:0 0 8px; font-size:24px; font-weight:800; } .bdcard p{ margin:0 0 18px; font-size:15px; line-height:1.5; opacity:.85; }
   .bdcard .go{ margin:0 0 10px; } .bdcard .chip{ margin:0 auto; }
   .bdrow{ border-color:rgba(255,143,177,.5) !important; background:rgba(255,143,177,.1) !important; }
+  /* Round 151: Op takes tasks */
+  .opn{ display:flex; gap:8px; margin-bottom:6px; } .opn input{ flex:1; min-width:0; height:40px; border-radius:12px; border:1px solid rgba(255,255,255,.14); background:rgba(255,255,255,.06); color:inherit; font:inherit; font-size:16px; padding:0 12px; }
+  .opn .chip{ flex:none; height:40px; padding:0 14px; } .opr{ display:flex; align-items:center; gap:8px; padding:10px 0; border-top:1px solid var(--line, rgba(255,255,255,.08)); } .opr .chip{ flex:none; } .opr.is-run .idt span, .opr.is-ask .idt span{ color:#FBBF24; opacity:1; } .opr.is-done .idt span{ color:#34D399; opacity:1; }
   /* Round 149: ideas to approve, the research */
   .idr{ display:flex; align-items:center; gap:8px; padding:10px 0; border-top:1px solid var(--line, rgba(255,255,255,.08)); } #bIdeas h2 + .idr{ border-top:0; padding-top:0; }
   .idt{ flex:1; min-width:0; border:0; background:none; color:inherit; font:inherit; text-align:left; padding:0; display:flex; flex-direction:column; gap:2px; } .idt b{ font-size:15px; font-weight:650; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .idt span{ font-size:13px; opacity:.7; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -1184,6 +1187,23 @@
     var n = e.target.closest('[data-ino]'); if(n){ var nid = n.getAttribute('data-ino'); IDN = IDN === nid ? '' : nid; paintBots(); return; }
     var k = e.target.closest('[data-iok]'); if(k){ k.disabled = true; call('ideaOk', {id:k.getAttribute('data-iok')}).then(function(d){ ED = d; paintEd(true); flash('The Editor will make it.'); }).catch(why); return; }
     var w = e.target.closest('[data-iwhy]'); if(w){ w.disabled = true; IDN = ''; call('ideaNo', {id:w.getAttribute('data-id'), why:w.getAttribute('data-iwhy')}).then(function(d){ ED = d; paintEd(true); flash('Turned down.'); }).catch(why); return; }
+  });
+  // ---- Round 151: Op is a worker too: give him a task from the phone, answer his question, read what he did ----
+  var OPO = '';
+  botsN = (function(base){ return function(){ var L = (ED && ED.optasks && ED.optasks.list) || []; return base() + L.filter(function(t){ return t.st === 'ask'; }).length; }; })(botsN);
+  function opHtml(){
+    var O = ED && ED.optasks; if(!O) return '';
+    return '<div class="card" id="bOp"><h2>Op</h2><div class="opn"><input id="opT" placeholder="Give Op a task" autocomplete="off"><button class="chip on" id="opAdd">Give</button></div>'+(O.list || []).map(function(t){ var id = esc(t.id), open = OPO === t.id, lab = t.st === 'run' ? (t.step || 'Working') : t.st === 'wait' ? 'Waiting' : t.st === 'ask' ? 'Needs your OK' : t.st === 'done' ? 'Done' : 'Stopped';
+      return '<div class="opr is-'+esc(t.st)+'"><button class="idt" data-oop="'+id+'"><b>'+esc(t.text)+'</b><span>'+esc(lab)+'</span></button>'+(t.st === 'ask' ? '<button class="chip on" data-oyes="'+id+'">Yes</button><button class="chip" data-ono="'+id+'">No</button>' : '')+'</div>'+
+        (t.st === 'ask' && t.ask ? '<div class="idx">'+esc(t.ask)+'</div>' : '')+(open && t.out ? '<div class="idx" style="white-space:pre-wrap">'+esc(t.out)+'</div>' : ''); }).join('')+'</div>';
+  }
+  paintBots = (function(base){ return function(){ var k = document.getElementById('opT'), val = k ? k.value : '', foc = !!k && document.activeElement === k; base(); if(!ED || !ED.mac) return;
+    var old = document.getElementById('bOp'); if(old) old.parentNode.removeChild(old); var h = opHtml(); if(!h) return; $('bYou').insertAdjacentHTML('beforeend', h); var n = document.getElementById('opT'); if(n && val) n.value = val; if(n && foc) n.focus(); }; })(paintBots);
+  $('tBots').addEventListener('click', function(e){
+    var a = e.target.closest('#opAdd'); if(a){ var i = document.getElementById('opT'), v = i ? i.value.trim() : ''; if(v.length < 3){ if(i) i.focus(); return; } a.disabled = true; call('opTaskAdd', {text:v}).then(function(d){ if(d && d.error){ flash(d.error); return; } var i2 = document.getElementById('opT'); if(i2) i2.value = ''; ED = d; paintEd(true); flash('Op has it.'); }).catch(why); return; }
+    var o = e.target.closest('[data-oop]'); if(o){ var id = o.getAttribute('data-oop'); OPO = OPO === id ? '' : id; paintBots(); return; }
+    var y = e.target.closest('[data-oyes]'); if(y){ y.disabled = true; call('opTaskYes', {id:y.getAttribute('data-oyes')}).then(function(d){ ED = d; paintEd(true); flash('Op carries on.'); }).catch(why); return; }
+    var n = e.target.closest('[data-ono]'); if(n){ n.disabled = true; call('opTaskNo', {id:n.getAttribute('data-ono')}).then(function(d){ ED = d; paintEd(true); flash('Told him no.'); }).catch(why); return; }
   });
   // ---- Round 150: his birthday: confetti, a card, his song, and a line on the first screen for the day ----
   var BD = null, BDAC = null;

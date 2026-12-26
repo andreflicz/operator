@@ -20,14 +20,14 @@ const FILE = path.join(OUT, 'r132.html'); instrument(process.argv[2] || 'dist/co
     window.wait = (ms) => new Promise(r => setTimeout(r, ms));
     window.vid = function(title, o){ const j = r94NewJob(Object.assign({clientId:__c1.id, status:'done', title:title, doneAt:Date.now() - 9*86400000}, o || {})); j.versions.push({v:1, at:Date.now() - 60000, video:'/V/Ai editing/'+title+'.mp4', plan:{title:title, duration:30, cuts:[], post:{caption:'', hashtags:[]}, notes:{guesses:[], questions:[]}}}); r94S().jobs.push(j); return j; };
     window.clean = function(){ r94S().jobs.length = 0; r94S().r131 = {cli:{}, tab:''}; r94S().r132 = null; r90Shoots().length = 0; __ai.length = 0; __say.length = 0; window.__aiFail = false; window.__idle = 9999; r129S().r129A.on = false; dismissToast(); document.querySelectorAll('.as-ov').forEach(o => o.classList.add('hidden')); };
-    window.go = async function(){ ui.view = 'content'; ui.ctTab = 'workers'; renderView(); await wait(200); };
+    window.go = async function(){ ui.view = 'content'; ui.ctTab = 'workers'; ui.r151W = 'full'; renderView(); await wait(200); };
     window.scripts = (n, tag) => JSON.stringify({scripts:Array.from({length:n}, (x, i) => ({title:(tag || 'Idea')+' '+(i + 1), type:'ad', len:'30 seconds', script:['Hook '+i, 'Ask '+i], shots:['Shot']}))});
     r94Work = function(){}; clean(); return 1`);
 
   // ---- 1) the tab; nothing runs until switched on
   const a1 = await ev(`clean(); vid('Old one'); await go(); await r132Tick(); await wait(120);
     return {tab:[].map.call(document.querySelectorAll('.r95c-tabs .tab'), x => x.textContent.trim().replace(/\\s*\\d+$/, '')).pop(), names:[].map.call(document.querySelectorAll('.r132-w b'), x => x.textContent).join('|'), on:document.querySelectorAll('.r132-w.is-on').length, heads:[].map.call(document.querySelectorAll('.r132 h3'), x => x.textContent).join('|'), mac:document.querySelector('.r132-pc span').textContent, asked:__ai.length, q:r132S().q.length, idle:r132S().idle};`);
-  check('Content → Workers: Analyst → Script writer → Editor → Copywriter (Round 136 order), all off; nothing runs by itself', a1.tab==='Workers' && a1.names==='Analyst|Script writer|Editor|Copywriter' && a1.on===0 && a1.heads==='Computers|Done lately|What’s working|Research|Daily report' && a1.mac==='Nothing switched on' && a1.asked===0 && a1.q===0 && a1.idle===true, a1);
+  check('Content → Workers: Analyst → Script writer → Editor → Copywriter (Round 136 order), all off; nothing runs by itself', a1.names==='Analyst|Script writer|Editor|Copywriter' && a1.on===0 && a1.heads==='Computers|Done lately|What’s working|Research|Daily report' && a1.mac==='Nothing switched on' && a1.asked===0 && a1.q===0 && a1.idle===true, a1);
 
   // ---- 2) this Mac works only when nobody is at it
   const b1 = await ev(`document.querySelector('[data-action="r132Sw"][data-id="caps"]').click(); await wait(150); window.__idle = 20; __say.push('{"caption":"Stop scrolling.\\\\nWe build it right.","hashtags":["#a"]}'); await r132Tick(); await wait(150); await go();

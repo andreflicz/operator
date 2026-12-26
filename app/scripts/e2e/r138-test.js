@@ -20,7 +20,7 @@ const FILE = path.join(OUT, 'r138.html'); instrument(process.argv[2] || 'dist/co
     window.wait = (ms) => new Promise(r => setTimeout(r, ms));
     window.vid = function(title, o){ const j = r94NewJob(Object.assign({clientId:__c1.id, status:'done', title:title, doneAt:Date.now() - 9*86400000}, o || {})); j.versions.push({v:1, at:Date.now() - 60000, video:'/V/Ai editing/'+title+'.mp4', plan:{title:title, duration:30, cuts:[], post:{caption:'', hashtags:[]}, notes:{guesses:[], questions:[]}}}); r94S().jobs.push(j); return j; };
     window.clean = function(){ if(typeof r149S==='function'){ const E9 = r149S().ed; E9.ask = false; E9.free = true; r149S().day = null; }   /* (Round 149: these checks are about the Editor working without asking) */ r94S().jobs.length = 0; r94S().r131 = {cli:{}, tab:''}; r94S().r132 = null; r90Shoots().length = 0; __ai.length = 0; __say.length = 0; window.__aiFail = false; window.__idle = 9999; r129S().r129A.on = false; dismissToast(); document.querySelectorAll('.as-ov').forEach(o => o.classList.add('hidden')); };
-    window.go = async function(){ ui.view = 'content'; ui.ctTab = 'workers'; renderView(); await wait(200); };
+    window.go = async function(){ ui.view = 'content'; ui.ctTab = 'workers'; ui.r151W = 'full'; renderView(); await wait(200); };
     window.scripts = (n, tag) => JSON.stringify({scripts:Array.from({length:n}, (x, i) => ({title:(tag || 'Idea')+' '+(i + 1), type:'ad', len:'30 seconds', script:['Hook '+i, 'Ask '+i], shots:['Shot']}))});
     r94Work = function(){}; clean(); return 1`);
 

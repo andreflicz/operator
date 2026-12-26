@@ -221,8 +221,8 @@ async function r149Tick(){
   if(!W.on.review || X.an.every==='off' || (typeof navigator!=='undefined' && navigator.onLine===false) || R132.busy || Object.keys(R94.chat).length) return;
   if(W.idle){ let idle = 0; try{ idle = A.sysIdle ? Number(await A.sysIdle()) || 0 : 9999; }catch(e){} if(idle < 300) return; }
   const gap = X.an.every==='day' ? 20*3600000 : 6.5*86400000, now = Date.now(), at = function(c){ return (r149R(c.id) || {}).at || 0; };
-  const c = r94Clients().filter(function(c){ const C = r131C(c.id); return !C.r149G && now - at(c) > gap && now - (C.r149Try || 0) > 12*3600000; }).sort(function(a, b){ return at(a) - at(b); })[0];
-  if(c) await r149Run(c.id, X.an.google && R149.gg ? 'google' : 'own');
+  const c = r94Clients().filter(function(c){ const C = r131C(c.id); return !C.r149G && now - at(c) > gap && now - (C.r149Try || 0) > 12*3600000 && (typeof r151Worth!=='function' || r151Worth(c.id)); }).sort(function(a, b){ return at(a) - at(b); })[0];
+  if(c) await r149Run(c.id, 'own');
 }
 if(!R149.timer && typeof document!=='undefined'){ R149.timer = setInterval(function(){ r149Tick().catch(function(){}); }, 5*60000); setTimeout(function(){ try{ const A = r94App(); if(A && A.ggHas) A.ggHas().then(function(r){ R149.gg = !!(r && r.has); }); }catch(e){} r149Tick().catch(function(){}); }, 90000); }
 window.r149Tick = r149Tick; window.r149Run = r149Run;
@@ -277,9 +277,9 @@ r132Html = (function(base){ return function(){ const h = base.apply(this, argume
   const t = r124Tpl(h), left = t.content.querySelector('.r132 > .r132-l:not(.r141-r)'), w = t.content.querySelector('.r141'), box = t.content.querySelector('.r132');
   if(ideas && left) left.insertAdjacentHTML('afterbegin', ideas); if(rs){ if(w) w.insertAdjacentHTML('afterend', rs); else if(box) box.insertAdjacentHTML('beforeend', rs); } return t.innerHTML; }; })(r132Html);
 ACTIONS.r149Fold = function(el, e, id){ ui.r149F = ui.r149F===id ? '' : id; renderView(); };
-ACTIONS.r149Go = function(el, e, id){ if(R149.busy) return; const X = r149S(); r149Run(id, X.an.google && R149.gg ? 'google' : 'own'); };
+ACTIONS.r149Go = function(el, e, id){ if(R149.busy) return; const X = r149S(); r149Run(id, 'own'); };
 ACTIONS.r149Sign = function(el, e, id){ const A = r94App(); if(A && A.scOpen) A.scOpen(id==='tt' ? 'https://www.tiktok.com/login' : 'https://www.instagram.com/accounts/login/'); };
-ACTIONS.r149More = function(el, e, id){ const b = el.getBoundingClientRect(); ctxShow(ci('r149Mn', 'Accounts to watch', {a:id, b:'watch'})+ci('r149Mn', 'Paste a report', {a:id, b:'paste'})+(R149.gg ? ci('r149Mn', 'Use Google Deep Research', {a:id, b:'google'}) : '')+ci('r149Mn', 'Use his own research', {a:id, b:'own'})+(apHandle(r103Kit(id).ig || '') ? ci('r149Mn', 'Check what is posted', {a:id, b:'posted'}) : ''), Math.max(12, b.right - 220), b.bottom + 6); };
+ACTIONS.r149More = function(el, e, id){ const b = el.getBoundingClientRect(); ctxShow(ci('r149Mn', 'Accounts to watch', {a:id, b:'watch'})+ci('r149Mn', 'Paste a report', {a:id, b:'paste'})+ci('r151Mn', 'Deep Research in Gemini', {a:id, b:'gemini'})+(R149.gg ? ci('r149Mn', 'Google Deep Research by key', {a:id, b:'google'}) : '')+ci('r149Mn', 'Use his own research', {a:id, b:'own'})+(apHandle(r103Kit(id).ig || '') ? ci('r149Mn', 'Check what is posted', {a:id, b:'posted'}) : ''), Math.max(12, b.right - 220), b.bottom + 6); };
 ctxExtra = (function(base){ return function(op, a, b){
   if(op!=='r149Mn') return base.apply(this, arguments); ctxClose();
   if(b==='watch' || b==='paste'){ ui.r149W = a; addSheetOpen(b==='watch' ? 'r149Watch' : 'r149Paste', b==='watch' ? r149WatchHtml : r149PasteHtml); }
@@ -301,7 +301,7 @@ function r149SetHtml(id){
   if(id==='caps') return sw('cw.plan', X.cw.plan!==false, 'Plans the day and time');
   if(id==='review') return r149Row('Trend research', r149Seg('an.every', X.an.every, [['off', 'Off'], ['week', 'Weekly'], ['day', 'Daily']]))+r149Row('Depth', r149Seg('an.deep', X.an.deep===false ? 0 : 1, [[0, 'Quick'], [1, 'Deep']]))+
     r149Row('Reads Instagram and TikTok', r149Sw('an.social', X.an.social!==false, 'Reads Instagram and TikTok'))+r149Row('Sign him in', '<button class="btn btn-sm" data-action="r149Sign" data-id="ig">Instagram</button><button class="btn btn-sm" data-action="r149Sign" data-id="tt">TikTok</button>')+
-    (R149.gg ? r149Row('Google Deep Research', r149Sw('an.google', !!X.an.google, 'Google Deep Research')+'<button class="btn btn-sm btn-ghost" data-action="r149Key" data-id="x">Remove key</button>') : r149Row('Google Deep Research', '<input class="input" id="r149Gk" type="password" placeholder="Google AI key" autocomplete="off"><button class="btn btn-sm" data-action="r149Key" data-id="save">Save</button>'));
+    (R149.gg ? r149Row('Google AI key', '<button class="btn btn-sm btn-ghost" data-action="r149Key" data-id="x">Remove key</button>') : r149Row('Google AI key', '<input class="input" id="r149Gk" type="password" placeholder="Google AI key" autocomplete="off"><button class="btn btn-sm" data-action="r149Key" data-id="save">Save</button>'));
   return '';
 }
 r139WhoHtml = (function(base){ return function(){ const h = base.apply(this, arguments); let s = ''; try{ s = r149SetHtml(ui.r139W); }catch(e){} if(!s || typeof h!=='string') return h; const t = r124Tpl(h), at = t.content.querySelector('.r139-pf') || t.content.querySelector('.r139-who .r138-ar'); if(!at) return h; at.insertAdjacentHTML('beforebegin', '<div class="r149-set">'+s+'</div>'); return t.innerHTML; }; })(r139WhoHtml);
@@ -312,7 +312,7 @@ ACTIONS.r149Set = function(el, e, id){
   persist('business'); playTick(); try{ addSheetRefresh('r139Who'); }catch(x){} try{ r132Plan(); }catch(x){} renderView();
 };
 ACTIONS.r149Key = async function(el, e, id){ const A = r94App(); if(!A || !A.ggSet) return; try{ r139WhoKeep(); }catch(x){} const i = document.getElementById('r149Gk'), r = await A.ggSet(id==='x' ? '' : (i ? i.value : '')); if(!r || !r.ok){ showToast((r && r.error) || 'Couldn’t save the key.', {icon:'&#9888;&#65039;'}); return; }
-  R149.gg = !!r.has; const X = r149S(); X.an.google = R149.gg; persist('business'); addSheetRefresh('r139Who'); renderView(); showToast(R149.gg ? 'Saved. The Analyst uses Google Deep Research from now on.' : 'Key removed.', {icon:'&#128273;'}); };
+  R149.gg = !!r.has; const X = r149S(); X.an.google = R149.gg; persist('business'); addSheetRefresh('r139Who'); renderView(); showToast(R149.gg ? 'Saved. Google bills this key per run, so it only runs when you pick it in the Research menu.' : 'Key removed.', {icon:'&#128273;'}); };
 // a video of the Editor's in Review: "Not this" with the reason
 r94ReviewHtml = (function(base){ return function(){ const h = base.apply(this, arguments), j = r94Job(ui.r94Rev); if(typeof h!=='string' || !j || !j.r129A) return h; const t = r124Tpl(h), ra = t.content.querySelector('.r94-rv > .r94-ra'); if(!ra || ra.querySelector('[data-action="r149Bad"]')) return h;
   ra.insertAdjacentHTML('beforeend', '<span class="r91-sp"></span><button class="btn btn-sm btn-ghost" data-action="r149Bad" data-id="'+j.id+'">Not this &#9662;</button>'); return t.innerHTML; }; })(r94ReviewHtml);

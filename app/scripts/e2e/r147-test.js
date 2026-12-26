@@ -64,7 +64,7 @@ const FILE = path.join(OUT, 'r147.html'); instrument(process.argv[2] || 'dist/co
   check('The buttons under the video are one height on one line, and no Content tab is cut off beside Make · Queue · Review', a1.mkH==='30' && a1.mkTop===1 && a1.mkFits && a1.clip==='' && a1.tabsFit, a1);
 
   // ---- 2) the Daily report
-  const b1 = await ev(`clean5(); r132Tick = async function(){}; r132S().notes.unshift({at:Date.now(), text:'- All clients: 3 videos are ready.\\n- **JJS Construction:** 2 to post.\\n\\nDo today:\\n1. Post them.', by:'mac'}); ui.view = 'content'; ui.ctTab = 'workers'; renderView(); await wait(600); const n = q('.r132-note'); return {html:n ? n.innerHTML : '', txt:n ? n.textContent : ''};`);
+  const b1 = await ev(`clean5(); r132Tick = async function(){}; r132S().notes.unshift({at:Date.now(), text:'- All clients: 3 videos are ready.\\n- **JJS Construction:** 2 to post.\\n\\nDo today:\\n1. Post them.', by:'mac'}); ui.view = 'content'; ui.ctTab = 'workers'; ui.r151W = 'full'; renderView(); await wait(600); const n = q('.r132-note'); return {html:n ? n.innerHTML : '', txt:n ? n.textContent : ''};`);
   check('The Daily report shows Op’s “- ” lists as bullets and **bold** as bold', /^• All clients: 3 videos are ready\.\n• <b>JJS Construction:<\/b> 2 to post\./.test(b1.html) && !/\*\*/.test(b1.txt) && /Do today:\n1\. Post them\./.test(b1.txt), b1);
   check('No page errors', !errs.length, errs.slice(0, 3));
   process.exitCode = report() ? 1 : 0; await b.close();
