@@ -14495,3 +14495,7 @@ textarea.r134-full{ width:100%; white-space:pre-wrap; resize:vertical; }
 .r95c-tabs:has(.r95c-subr) .tab{ flex:none; white-space:nowrap; padding-left:8px !important; padding-right:8px !important; } .r95c-tabs:has(.r95c-subr) .r95c-subr .sub-pill{ padding-left:10px; padding-right:10px; white-space:nowrap; } .r95c-tabs:has(.r95c-subr) .r95c-subr{ flex:none; }
 .r95c-tabs:has(.r95c-subr){ flex-wrap:wrap; }
 .r94-sh.r147-sh h3{ flex:0 1 auto; min-width:72px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .r94-sh.r147-sh .r122-took{ flex:1 1 0; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:right; }
+
+/* ===== ROUND 148: the + ball sits in the page margin on Content ===== */
+body.r148-dock .r101-fab:not(.is-open){ right:5px; bottom:14px; transform:scale(.6); transform-origin:100% 100%; }
+body.r148-dock .r101-fab{ transition:transform .18s ease, right .18s ease, bottom .18s ease; }
