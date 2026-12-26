@@ -76,7 +76,7 @@ const FILE = path.join(OUT, 'r141.html'); instrument(process.argv[2] || 'dist/co
   check('Op and the phone get the brief too', /The Analyst’s brief to the Script writer:\n## JJS Construction\nWorking:\n- Opening on a price mistake/.test(c1.team) && c1.ph.length===1 && c1.ph[0].client==='JJS Construction' && c1.ph[0].working.length===2 && c1.ph[0].next[0]==='The quote that left out the permit', {team:c1.team.slice(-400), ph:c1.ph});
   {
     const src = fs.readFileSync(path.join(__dirname, '..', '..', 'mac', 'phone.html'), 'utf8');
-    check('The phone page shows the brief under the Daily report', /function briefsHtml\(\)/.test(src) && /What’s working · /.test(src) && /\+briefsHtml\(\)\);/.test(src), 0);
+    check('The phone page shows the brief in Workers → Reports, with the Daily report', /function briefsHtml\(\)/.test(src) && /What’s working · /.test(src) && /<h2>Daily report<\/h2>/.test(src) && /<h2>What’s working<\/h2>'\+briefsHtml\(\)/.test(src), 0);
   }
   check('No page errors', errs.length===0, errs);
   process.exitCode = report() ? 1 : 0; await b.close();

@@ -108,7 +108,7 @@ const FILE = path.join(OUT, 'r112.html'); instrument(process.argv[2] || 'dist/co
   await p.click('#eTabs [data-ev]:nth-child(2)'); await p.waitForTimeout(300);
   const ph = await p.evaluate(() => ({work:!!document.querySelector('#eWork .ework [data-estop]'), mine:document.querySelectorAll('#eMsgs .em.me.mine [data-eu]').length, song:!document.getElementById('eSongB').classList.contains('hide'), rev:document.querySelector('#eSeg [data-es="review"]').textContent}));
   check('Phone Edit: Op + each video as tabs, like the Mac', tabs[0]==='Op' && tabs.some(t => /Why I am on site/.test(t)), tabs);
-  check('Phone: the video’s chat shows what Op is on with Stop, ✎ / × on his latest messages, ♪ Song; Review still counts it', ph.work && ph.mine >= 1 && ph.song && /Review \(1\)/.test(ph.rev), ph);
+  check('Phone: the video’s chat shows what Op is on with Stop, ✎ / × on his latest messages, ♪ Song; it counts in the Queue, not in Review', ph.work && ph.mine >= 1 && ph.song && ph.rev==='Review', ph);
   await p.screenshot({path:path.join(OUT, 'phone-r112-chat.png')});
   await p.click('#eSongB'); await p.waitForTimeout(600);
   const ps = await p.evaluate(() => Array.from(document.querySelectorAll('#eSong [data-song]')).map(b => b.textContent));
@@ -118,11 +118,11 @@ const FILE = path.join(OUT, 'r112.html'); instrument(process.argv[2] || 'dist/co
   await p.click('#eMsgs .em.me.mine [data-eu$="|1"] >> nth=-1'); await p.waitForTimeout(600);
   const pe = await p.evaluate(() => document.getElementById('eText').value);
   check('Phone ✎ puts his message back in the box to change it', /and brighter captions/.test(pe), pe);
-  await p.click('#cEdit [data-es="review"]'); await p.waitForTimeout(500);
-  const pr = await p.evaluate(() => ({card:!!document.querySelector('#eReview [data-rj] .ework'), vid:!!document.querySelector('#eReview [data-rj] video')}));
+  await p.click('#cEdit [data-es="queue"]'); await p.waitForTimeout(500);
+  const pr = await p.evaluate(() => ({card:!!document.querySelector('#eQueue .qrow [data-estop]'), vid:/v2/.test((document.querySelector('#eQueue .qrow .ever') || {}).textContent || ''), rev:document.querySelectorAll('#eReview [data-rj]').length}));
   await p.screenshot({path:path.join(OUT, 'phone-r112-review.png')});
-  check('Phone Review: the video stays, with “Working on v2” and Stop', pr.card && pr.vid, pr);
-  await p.evaluate(() => document.querySelector('#eReview [data-estop]').click()); await p.waitForTimeout(700);
+  check('Phone Queue: the video being made again is there as v2, with Stop (and not in Review)', pr.card && pr.vid && pr.rev===0, pr);
+  await p.evaluate(() => document.querySelector('#eQueue [data-estop]').click()); await p.waitForTimeout(700);
   const pst = await ev(`return {st:__j.status, n:__stopped};`);
   check('Phone Stop stops Op', pst.st==='review' && calls.indexOf('edStop') >= 0, {pst, calls:calls.slice(-6)});
   check('No page errors (Mac + phone)', !errs.length && !perr.length, {errs:errs.slice(0, 3), perr:perr.slice(0, 3)});

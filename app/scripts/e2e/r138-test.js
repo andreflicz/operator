@@ -122,11 +122,13 @@ const FILE = path.join(OUT, 'r138.html'); instrument(process.argv[2] || 'dist/co
   await p.addInitScript(() => { window.__noStart = true; try{ localStorage.setItem('opCode', '123456'); }catch(e){} });
   await p.goto('http://op.local/'); await p.waitForTimeout(1600);
   await p.evaluate(() => window.__go('Shoot')); await p.waitForTimeout(500);
-  await p.click('#cSeg [data-cs="edit"]'); await p.waitForTimeout(900); await p.click('#eSeg [data-es="queue"]'); await p.waitForTimeout(500);
-  const pq = await p.evaluate(() => ({lights:(document.querySelector('.elights') || {}).textContent || '', bd:(document.querySelector('.ebd') || {}).textContent || '', rep:[].map.call(document.querySelectorAll('.enote b'), (x) => x.textContent).join()}));
+  await p.evaluate(() => window.__go('Bots')); await p.waitForTimeout(900);
+  const pq = await p.evaluate(() => ({lights:[].map.call(document.querySelectorAll('#bYou .brow b'), (x) => x.textContent).join(' · '), bd:(document.querySelector('.ebd') || {}).textContent || '', rep:[].map.call(document.querySelectorAll('.enote b'), (x) => x.textContent).join()}));
   await p.screenshot({path:path.join(OUT, 'r138-phone-queue.png')});
   await p.click('.ebd [data-bdi]'); await p.waitForTimeout(150); const arm = await p.evaluate(() => document.querySelector('.ebd [data-bdi]').textContent); await p.click('.ebd [data-bdi]'); await p.waitForTimeout(1300); const inst = await ev(`return __inst`);
+  await p.evaluate(() => window.__go('Shoot')); await p.waitForTimeout(500); await p.click('#cSeg [data-cs="edit"]'); await p.waitForTimeout(900);
   await p.click('#eSeg [data-es="review"]'); await p.waitForTimeout(700);
+  await p.evaluate(() => { document.querySelector('#subBar').style.display = 'none'; });   // (the test's clicks go by position: keep the fixed bottom bar from catching them)
   await p.click('#eReview [data-sh]'); await p.waitForTimeout(900);
   const p0 = await p.evaluate(() => ({chips:document.querySelectorAll('.k8c').length, rates:[].map.call(document.querySelectorAll('.k8r .chip'), (x) => x.textContent).join('|'), hd:document.querySelector('.k8h2').textContent, btn:document.querySelector('[data-sh]').textContent}));
   await p.click('.k8r [data-shr="bad"]'); await p.waitForTimeout(300); const need = await p.evaluate(() => document.querySelectorAll('.k8c[class*=" r-"]').length);
@@ -136,7 +138,7 @@ const FILE = path.join(OUT, 'r138.html'); instrument(process.argv[2] || 'dist/co
   await p.screenshot({path:path.join(OUT, 'r138-phone-shots.png')});
   await p.fill('[data-shmore]', 'Quicker.'); await p.evaluate(() => document.querySelector('[data-shm]').scrollIntoView({block:'center'})); await p.waitForTimeout(200); await p.click('[data-shm]'); await p.waitForTimeout(250); const armed = await p.evaluate(() => document.querySelector('[data-shm]').textContent); const sent0 = await ev(`return __chat.length`);
   await p.evaluate(() => document.querySelector('[data-shm]').scrollIntoView({block:'center'})); await p.waitForTimeout(200); await p.click('[data-shm]'); await p.waitForTimeout(1200); const sent = await ev(`return {n:__chat.length, t:(__chat[0] || [])[1] || '', id:(__chat[0] || [])[0]===__pj}`);
-  check('Phone: the Queue shows your green light, the Builder with its switch and Install (two taps), and the Daily report', /Your green light/.test(pq.lights) && /1video to review/.test(pq.lights) && /Operator 4\.71\.0 to install/.test(pq.lights) && /^BuilderOperator 4\.71\.0 is ready to installInstallTurn off$/.test(pq.bd) && arm==='Tap again' && inst===1 && calls.indexOf('bdInstall') >= 0, {pq, arm, inst, calls:calls.join()});
+  check('Phone: Workers → For you shows what waits on him, and the Builder with its switch and Install (two taps)', /1 video to review/.test(pq.lights) && /^BuilderOperator 4\.71\.0 is ready to installInstallTurn off$/.test(pq.bd) && arm==='Tap again' && inst===1 && calls.indexOf('bdInstall') >= 0, {pq, arm, inst, calls:calls.join()});
   check('Phone: a Review video opens shot by shot: a chip per shot and the same six ratings; nothing happens until a shot is picked', p0.chips===3 && p0.rates==='Good|OK|A bit shaky|Very shaky|Bad|Out of focus' && p0.hd==='Tap the shots to mark' && p0.btn==='Close shot by shot' && need===0, {p0, need});
   check('Phone: tap several shots, rate them at once, add a music note; the changes are listed and nothing is sent', p1.hd==='2 shots' && p1.rated===',shaky1,shaky1' && p1.on && p1.ch==='A bit shaky|A bit shaky|Off the beat' && p1.go==='Make v2 · 3 changes' && sent0===0, {p1, sent0});
   check('Phone: “Make v2” needs a second tap, then sends the one message with his words', /^Tap again/.test(armed) && sent.n===1 && sent.id && /^Make v2 from v1\./.test(sent.t) && /Shot 2 [^\n]*a bit shaky/.test(sent.t) && /In his words: “Quicker\.”/.test(sent.t), {armed, sent});

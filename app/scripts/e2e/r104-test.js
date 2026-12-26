@@ -63,7 +63,7 @@ const FILE = path.join(OUT, 'r104.html'); instrument(process.argv[2] || 'dist/co
   check('…and for one kind of video', await ev(`const r = r93S().rules[0]; return r.text==='Logo bigger' && r.scope==='contracting';`));
   const ph = await app.evaluate((c) => window.__op.ev(c), `r72PhoneCall('edNote', {text:'From the phone', scope:'bogus'})`); check('…and from the phone', ph && ph.notes[0].text==='From the phone' && ph.notes[0].scope==='Every video', ph && ph.notes);
   // Op
-  const op = await ev(`const a = JSON.parse(opRunTool('studio_status', {})), r = opRunTool('studio_redo', {video:'cart', notes:'shorter'}), j = r94S().jobs.find(x => x.title==='Cart race'); const q = {a:a.some(x => x.title==='Cart race' && x.status==='review'), r:r, redo:j.redo}; j.status = 'done'; return q;`);
+  const op = await ev(`return Promise.resolve(opRunTool('studio_status', {})).then(function(s){ const a = JSON.parse(s); return Promise.resolve(opRunTool('studio_redo', {video:'cart', notes:'shorter'})).then(function(r){ const j = r94S().jobs.find(x => x.title==='Cart race'); const q = {a:a.some(x => x.title==='Cart race' && x.status==='review'), r:r, redo:j.redo}; j.status = 'done'; return q; }); });`);
   check('Op sees the Studio and asks for a new version', op.a && /in the queue/.test(op.r) && op.redo==='shorter', op);
   await app.evaluate((c) => window.__op.ev(c), `opRunTool('open_on_mac', {app:'Finder'})`); check('Op opens things on the Mac', await ev(`return __c.some(x => x[0]==='open' && x[1].app==='Finder');`));
   check('no page errors', !errs.length, errs);

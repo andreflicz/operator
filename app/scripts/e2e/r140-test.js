@@ -153,7 +153,7 @@ const FILE = path.join(OUT, 'r140.html'); instrument(process.argv[2] || 'dist/co
     await p.addInitScript(() => { window.__noStart = true; try{ localStorage.setItem('opCode', '123456'); }catch(e){} });
     await p.goto('http://op.local/'); await p.waitForTimeout(1600);
     await p.evaluate(() => window.__go('Shoot')); await p.waitForTimeout(500);
-    await p.click('#cSeg [data-cs="edit"]'); await p.waitForTimeout(900); await p.click('#eSeg [data-es="queue"]'); await p.waitForTimeout(500);
+    await p.evaluate(() => window.__go('Bots')); await p.waitForTimeout(900);
     const pq = await p.evaluate(() => ({head:(document.querySelector('.epost > b') || {}).textContent || '', rows:[].map.call(document.querySelectorAll('.epo'), (x) => x.querySelector('b').textContent+':'+x.querySelector('button').textContent)}));
     await p.screenshot({path:path.join(OUT, 'r140-phone.png')});
     await p.evaluate(() => { window.__said = []; window.confirm = (m) => { window.__said.push(String(m)); return true; }; }); await p.click('.epo [data-pgo]'); await p.waitForTimeout(1500); (await p.evaluate(() => window.__said)).forEach((m) => said.push(m));

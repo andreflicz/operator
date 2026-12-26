@@ -136,6 +136,7 @@ const FILE = path.join(OUT, 'r120.html'); instrument(process.argv[2] || 'dist/co
   await p.evaluate(() => window.__go('Shoot')); await p.waitForTimeout(500);
   await p.click('#cSeg [data-cs="edit"]'); await p.waitForTimeout(800);
   await p.click('#eSeg [data-es="review"]'); await p.waitForTimeout(700);
+  await p.evaluate(() => { const o = document.querySelector('#eReview .eqc [data-qo]'), c = o && o.closest('[data-rj]'), b = c && document.querySelector('#eRevPick [data-rv="'+c.getAttribute('data-rj')+'"]'); if(b) b.click(); }); await p.waitForTimeout(300);
   const n0 = await ev(`return __sent.length`);
   const pq = await p.evaluate(() => ({opts:document.querySelectorAll('#eReview .eqc [data-qo]').length, go:document.querySelectorAll('#eReview .eqc .go').length}));
   if(pq.opts) await p.click('#eReview .eqc [data-qo] >> nth=-1'); await p.waitForTimeout(500);

@@ -414,6 +414,32 @@
   .gsecs{ display:flex; gap:8px; overflow-x:auto; margin:4px 0 14px; max-width:100%; scrollbar-width:none; } .gsecs::-webkit-scrollbar{ display:none; }
   .gsecs button{ flex:none; border:0; border-radius:999px; padding:11px 15px; font-family:inherit; font-size:14.5px; font-weight:600; line-height:1; color:inherit; background:rgba(255,255,255,.08); } .gsecs button.on{ background:#fff; color:#111; } .gsecs small{ opacity:.6; margin-left:3px; }
   textarea.fld{ resize:none; height:auto; min-height:92px; padding:13px 14px; font-size:16px; font-family:inherit; line-height:1.4; }
+  /* ---- Round 144: Workers, Scripts, one review at a time, short Queue and Post rows ---- */
+  .t-bots{ background:linear-gradient(135deg, #0ea5a4, #0b6e8f); }
+  #subSegs .seg{ gap:4px; } #subSegs .seg button{ padding:9px 9px; font-size:13.5px; }
+  .brow{ display:flex; align-items:center; gap:10px; width:100%; margin:0 0 14px; padding:12px; border-radius:14px; border:1px solid rgba(52,211,153,.4); background:rgba(52,211,153,.08); color:inherit; font:inherit; text-align:left; } .brow > div{ flex:1; min-width:0; } .brow b{ display:block; font-size:16px; } .brow span{ display:block; font-size:13px; opacity:.8; } .brow i{ font-style:normal; font-size:24px; opacity:.6; }
+  #tBots .card > :last-child{ margin-bottom:0; } #tBots .emk{ margin-top:0; padding-top:0; border-top:0; }
+  .blog{ display:flex; align-items:baseline; gap:10px; padding:8px 0; border-bottom:1px solid var(--line); font-size:14px; } .blog:last-child{ border-bottom:0; } .blog span{ flex:1; min-width:0; } .blog small{ flex:none; color:var(--dim); font-size:12px; }
+  .emk.solo{ margin-top:0; padding-top:0; border-top:0; }
+  .scr{ border-bottom:1px solid var(--line); } .scr:last-child{ border-bottom:0; } .scr-h{ display:flex; align-items:center; gap:10px; padding:12px 0; } .scr-h > div{ flex:1; min-width:0; } .scr-h b{ display:block; font-size:15.5px; } .scr-h span{ display:block; font-size:12.5px; color:var(--dim); }
+  .scr-h em{ flex:none; font-style:normal; font-size:11.5px; font-weight:700; padding:4px 9px; border-radius:999px; background:rgba(255,255,255,.08); } .scr-h em.is-draft{ background:rgba(245,166,35,.16); color:#f5c16b; } .scr-h em.is-made, .scr-h em.is-posted{ background:rgba(52,211,153,.14); color:#6ee7b7; }
+  .scr ol, .scr ul{ margin:0 0 12px; padding-left:22px; font-size:15px; line-height:1.5; } .scr small{ display:block; margin:0 0 4px; color:var(--dim); font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; }
+  .rpick{ margin-bottom:10px; }
+  #eReview .card{ display:flex; flex-direction:column; } #eReview .card > .evid{ align-self:center; } #eReview .card > .emsgs{ order:9; margin-top:12px; } #eReview .card > .eq{ order:8; margin-top:12px; } #eReview .card > textarea.say{ margin-top:10px; }
+  .emk select.say, #eNote select.say{ font-size:15px; color:var(--text); }
+  #eReview .evid{ aspect-ratio:auto; width:auto; max-width:100%; height:34vh; max-height:34vh; display:block; margin:8px auto; }
+  #eReview .emsgs > :not(:last-child):not(:has([data-qo])){ display:none; } #eReview .card{ margin-bottom:0; }
+  #eReview .emsgs:not(.open):not(:has([data-qo])){ max-height:78px; overflow:hidden; } #eReview .emsgs{ margin-top:8px; } #eReview .shh{ margin-bottom:4px; } #eReview .eshb{ margin-top:0; }
+  .qrow{ position:relative; padding:12px 0; } .qrow > b, .qrow > span{ padding-right:86px; display:block; } .qrow .bar{ margin-top:8px; }
+  .qx{ position:absolute; right:0; top:10px; min-width:40px; height:40px; padding:0 10px; border-radius:12px; border:1px solid var(--line); background:rgba(255,255,255,.05); color:var(--dim); font:inherit; font-size:20px; line-height:1; } .qx.qs{ font-size:13px; font-weight:700; color:var(--text); } .qx.arm{ font-size:13px; font-weight:700; color:#fff; background:#ef4444; border-color:#ef4444; }
+  .prow{ padding:12px 0; } .prh{ display:flex; align-items:center; gap:10px; } .prh > div{ flex:1; min-width:0; } .prh b{ display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .prh span{ display:block; font-size:12.5px; color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .pplay{ flex:none; width:40px; height:40px; border-radius:50%; border:1px solid var(--line); background:rgba(255,255,255,.06); color:inherit; font-size:14px; }
+  .pdt{ display:inline-block; margin-top:6px; font-style:normal; font-size:11.5px; font-weight:700; padding:3px 8px; border-radius:8px; border:1px solid rgba(52,211,153,.4); color:#6ee7b7; white-space:nowrap; } .pdt.late{ border-color:rgba(248,113,113,.5); color:#f87171; }
+  .prow .pcap{ max-height:2.8em; margin:8px 0 0; } .prow .pcap.open{ max-height:none; }
+  .prow .pacts{ margin-top:8px; gap:6px; } .prow .pacts .chip{ height:40px; padding:0 6px; font-size:13.5px; } .prow .pacts .chip.on{ border-color:rgba(52,211,153,.45); color:#6ee7b7; } .prow .pacts .pgo{ background:var(--gold, #f5b84b); border-color:transparent; color:#1a1206; font-weight:750; }
+  .pmore{ float:right; border:0; background:none; color:var(--dim); font:inherit; font-size:12px; font-weight:700; letter-spacing:0; text-transform:none; padding:0; }
+  .dnrow{ padding:10px 0; } .dnrow:not(.open){ display:flex; align-items:center; gap:10px; } .dnt{ flex:1; min-width:0; } .dnt b, .dnt span{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .presb{ flex:none; width:auto; max-width:48%; height:34px; padding:0 13px; border-radius:999px; border:1px solid var(--line); background:rgba(255,255,255,.05); color:inherit; font:inherit; font-size:12.5px; font-weight:650; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .presb.on{ border-color:rgba(52,211,153,.45); color:#6ee7b7; }
   /* ---- Round 143: mic beside every text box, make scripts, a version tag in the queue ---- */
   .mic{ display:block; position:relative; z-index:2; width:40px; height:40px; margin:-48px 8px 8px auto; padding:0; border:0; border-radius:50%; background:rgba(255,255,255,.1); color:inherit; font-size:18px; line-height:40px; text-align:center; -webkit-tap-highlight-color:transparent; }
   .mic.inrow{ flex:none; width:50px; height:50px; margin:0; line-height:50px; }
@@ -503,7 +529,8 @@
       <button data-tab="Now" class="t-now t-wide"><span>&#9201;&#65039;</span>Now<small id="tlNow"></small></button>
       <button data-tab="Tasks" class="t-tasks"><span>&#9989;</span>Tasks<small id="tlTasks"></small></button>
       <button data-tab="Cal" class="t-cal"><span>&#128197;</span>Calendar<small id="tlCal"></small></button>
-      <button data-tab="Shoot" class="t-shoot t-wide"><span>&#127916;</span>Content<small id="tlShoot"></small></button>
+      <button data-tab="Shoot" class="t-shoot"><span>&#127916;</span>Content<small id="tlShoot"></small></button>
+      <button data-tab="Bots" class="t-bots"><span>&#129302;</span>Workers<small id="tlBots"></small></button>
       <button data-tab="You" class="t-you"><span>&#128100;</span>Personal<small id="tlYou"></small></button>
       <button data-tab="Op" class="t-op"><span>&#128483;&#65039;</span>Op<small>Talk to him</small></button>
       <button data-tab="More" class="t-more t-wide"><span>&#9776;</span>More<small>Clients · Routine · Tags</small></button>
@@ -590,19 +617,27 @@
 
   <!-- SHOOT -->
   <section id="tShoot" class="hide">
-    <div class="seg" id="cSeg"><button data-cs="shoot" class="on">Shoot</button><button data-cs="edit">Edit</button><button data-cs="post">Post</button><button data-cs="back">Backlog</button></div>
+    <div class="seg" id="cSeg"><button data-cs="scripts">Scripts</button><button data-cs="shoot" class="on">Shoot</button><button data-cs="edit">Edit</button><button data-cs="post">Post</button><button data-cs="back">Backlog</button></div>
+    <div id="cScripts" class="hide"></div>
     <div id="cShoot"><div class="shc" id="shC"></div><div id="shBody"></div></div>
     <div id="cEdit" class="hide">
       <div class="seg" id="eSeg"><button data-es="chat" class="on">Op</button><button data-es="queue">Queue</button><button data-es="review">Review</button><button data-es="vids">Videos</button></div>
       <div id="eChat"><div class="seg etabs hide" id="eTabs"></div><div class="ejob" id="eJob"></div><div class="emsgs" id="eMsgs"></div><div id="eWork"></div><div id="eSong" class="esong hide"></div>
         <div class="ein"><textarea class="say" id="eText" rows="2" placeholder="e.g. Key Food shoot Dec 18, flowers hype, 15 seconds"></textarea><div class="eact"><button class="chip hide" id="eSongB">&#9835; Song</button><button class="go" id="eGo">Send</button></div></div></div>
       <div id="eQueue" class="hide"></div>
+      <div class="seg rpick hide" id="eRevPick"></div>
       <div id="eReview" class="hide"></div>
       <div id="eVids" class="hide"></div>
       <div id="eNote" class="card hide"><h2>Notes for the Algorithm</h2><textarea class="say" rows="2" id="eNoteT" placeholder="What to do, or never do, next time"></textarea><div class="row n2" style="margin-top:10px"><select class="say" id="eNoteS"></select><button class="chip" id="eNoteGo">Save note</button></div><div id="eNotes"></div></div>
     </div>
     <div id="cPost" class="hide"><div id="pForm"></div><div id="pBody"></div></div>
     <div id="cBack" class="hide"></div>
+  </section>
+
+  <!-- WORKERS (Round 144) -->
+  <section id="tBots" class="hide">
+    <div class="seg" id="bSeg"><button data-bs="you" class="on">For you</button><button data-bs="team">Team</button><button data-bs="rep">Reports</button><button data-bs="notes">Notes</button></div>
+    <div id="bYou"></div><div id="bTeam" class="hide"></div><div id="bRep" class="hide"></div><div id="bNotes" class="hide"></div>
   </section>
 
   <!-- MORE -->
@@ -839,7 +874,7 @@
 
   // ---- the tabs ----
   var tab = 'Now', more = 'clients';
-  var TABS = ['Start', 'Now', 'Tasks', 'Cal', 'You', 'Op', 'More', 'Tags', 'Log', 'Shoot'];
+  var TABS = ['Start', 'Now', 'Tasks', 'Cal', 'You', 'Op', 'More', 'Tags', 'Log', 'Shoot', 'Bots'];
   var SEGBACK = null;
   function moveSeg(t){
     if(SEGBACK){ SEGBACK.p.insertBefore(SEGBACK.el, SEGBACK.n); SEGBACK = null; }
@@ -852,7 +887,7 @@
     $('tlNow').textContent = $('title').textContent + ($('sub').textContent && $('sub').textContent !== '…' ? ' · ' + $('sub').textContent : '');
     call('dash').then(function(d){ if(!d) return; $('tlCal').textContent = d.next ? d.next.time + ' · ' + d.next.title : 'Nothing next'; $('tlYou').textContent = d.streak ? d.streak + '-day streak' : 'Today’s standard'; if(d.shooting) $('tlShoot').textContent = 'Shooting now'; }).catch(function(){});
     call('tasks').then(function(t){ var L = (t && (t.items || t.tasks || t)) || []; var n = Array.isArray(L) ? L.filter(function(x){ return !x.done && x.status !== 'done'; }).length : 0; $('tlTasks').textContent = n ? n + ' to do' : 'All clear'; }).catch(function(){});
-    call('edState').then(function(e){ if(!e || !e.jobs) return; var r = e.jobs.filter(function(j){ return j.status === 'review'; }).length, q = e.jobs.filter(function(j){ return ['queued', 'planning', 'rendering'].indexOf(j.status) >= 0; }).length; if(!$('tlShoot').textContent || !/Shooting/.test($('tlShoot').textContent)) $('tlShoot').textContent = (r ? r + ' to review' : '') + (r && q ? ' · ' : '') + (q ? q + ' editing' : '') || 'Shoot · Edit · Post'; }).catch(function(){});
+    call('edState').then(function(e){ if(!e || !e.jobs) return; ED = e; try{ tileBots(); }catch(z){} var r = e.jobs.filter(function(j){ return j.status === 'review'; }).length, q = e.jobs.filter(function(j){ return ['queued', 'planning', 'rendering'].indexOf(j.status) >= 0; }).length; if(!$('tlShoot').textContent || !/Shooting/.test($('tlShoot').textContent)) $('tlShoot').textContent = (r ? r + ' to review' : '') + (r && q ? ' · ' : '') + (q ? q + ' editing' : '') || 'Shoot · Edit · Post'; }).catch(function(){});
   }
   window.__go = function(t){ show(t); };
   function show(t){
@@ -864,6 +899,7 @@
     if(t === 'Cal') loadCal();
     if(t === 'You') loadYou();
     if(t === 'Shoot') showC(CS);
+    if(t === 'Bots') showB(BS);
     if(t === 'More') showMore(more);
   }
   function showMore(m){
@@ -880,7 +916,7 @@
   function showC(c){
     CS = c;
     [].forEach.call(document.querySelectorAll('#cSeg button'), function(x){ x.classList.toggle('on', x.getAttribute('data-cs') === c); });
-    $('cShoot').classList.toggle('hide', c !== 'shoot'); $('cEdit').classList.toggle('hide', c !== 'edit'); $('cPost').classList.toggle('hide', c !== 'post'); $('cBack').classList.toggle('hide', c !== 'back'); if(c === 'back') loadBack();
+    $('cScripts').classList.toggle('hide', c !== 'scripts'); if(c === 'scripts') loadScripts(); $('cShoot').classList.toggle('hide', c !== 'shoot'); $('cEdit').classList.toggle('hide', c !== 'edit'); $('cPost').classList.toggle('hide', c !== 'post'); $('cBack').classList.toggle('hide', c !== 'back'); if(c === 'back') loadBack();
     if(c === 'shoot') loadShoot(); if(c === 'edit') showE(ES); if(c === 'post'){ PJ = null; $('pForm').innerHTML = ''; loadPost(); }
   }
   $('cSeg').onclick = function(e){ var b = e.target.closest('[data-cs]'); if(b) showC(b.getAttribute('data-cs')); };
@@ -904,7 +940,7 @@
   function showE(s){
     ES = s;
     [].forEach.call(document.querySelectorAll('#eSeg button'), function(x){ x.classList.toggle('on', x.getAttribute('data-es') === s); });
-    $('eChat').classList.toggle('hide', s !== 'chat'); $('eQueue').classList.toggle('hide', s !== 'queue'); $('eReview').classList.toggle('hide', s !== 'review'); $('eNote').classList.toggle('hide', s !== 'review');
+    $('eChat').classList.toggle('hide', s !== 'chat'); $('eQueue').classList.toggle('hide', s !== 'queue'); $('eReview').classList.toggle('hide', s !== 'review'); $('eRevPick').classList.toggle('hide', s !== 'review' || !$('eRevPick').children.length);
     loadEd(true);
   }
   $('eSeg').onclick = function(e){ var b = e.target.closest('[data-es]'); if(b) showE(b.getAttribute('data-es')); };
@@ -921,10 +957,10 @@
     $('eJob').innerHTML = '<b>'+esc(d.client)+'</b> · '+esc(d.niche)+' · '+(d.len ? d.len+' sec' : 'any length')+(d.footage ? '<br>&#128193; '+esc(d.footage) : '')+(ED.engine ? '' : '<br>The editing engine isn’t set up on the Mac yet.');
     $('eMsgs').innerHTML = d.chat.length || d.busy ? msgsHtml(d) : '<div class="em op">Tell me what to edit. Like: “Key Food shoot from Dec 18, flowers hype, 15 seconds.” I find the footage on the drive and put it in the queue.</div>';
     var q = ED.jobs.filter(function(j){ return ['queued', 'planning', 'rendering', 'failed', 'waiting'].indexOf(j.status) >= 0; });
-    if(!$('eQueue').contains(document.activeElement)) $('eQueue').innerHTML = '<div class="card">'+(q.length ? q.map(function(j){ return '<div class="ejobc"><b>'+esc(j.title || 'Edit')+(j.n && j.status !== 'waiting' ? ' <i class="ever">v'+(j.n + 1)+'</i>' : '')+'</b><span>'+esc(j.client)+' · '+esc(j.stage)+'</span><div class="bar"><i style="width:'+Math.round(j.prog*100)+'%"></i></div>'+(j.status === 'queued' ? '<button class="chip" style="margin-top:10px;width:100%" data-ec="'+j.id+'">Take it out</button>' : '')+(j.status === 'waiting' ? '<div class="emsgs" data-rm="'+j.id+'" style="margin-top:10px">'+msgsHtml({id:j.id, chat:j.chat.slice(-2), busy:j.busy})+'</div><textarea class="say" rows="2" data-rt="'+j.id+'" placeholder="Answer Op"></textarea><button class="chip" style="margin-top:8px;width:100%" data-rs="'+j.id+'">Send</button>' : '')+'</div>'; }).join('') : '<div class="muted">Nothing in the queue.</div>')+'</div>';
+    if(!$('eQueue').contains(document.activeElement)) $('eQueue').innerHTML = '<div class="card">'+(q.length ? q.map(function(j){ return '<div class="ejobc qrow"><b>'+esc(j.title || 'Edit')+(j.n && j.status !== 'waiting' ? ' <i class="ever">v'+(j.n + 1)+'</i>' : '')+'</b><span>'+esc(j.client)+' · '+esc(j.stage)+'</span><div class="bar"><i style="width:'+Math.round(j.prog*100)+'%"></i></div>'+(j.status === 'queued' ? '<button class="qx" data-ec="'+j.id+'" aria-label="Take it out">&times;</button>' : (j.status === 'planning' || j.status === 'rendering') && j.working ? '<button class="qx qs" data-estop="'+j.id+'">Stop</button>' : '')+(j.status === 'waiting' ? '<div class="emsgs" data-rm="'+j.id+'" style="margin-top:10px">'+msgsHtml({id:j.id, chat:j.chat.slice(-2), busy:j.busy})+'</div><textarea class="say" rows="2" data-rt="'+j.id+'" placeholder="Answer Op"></textarea><button class="chip" style="margin-top:8px;width:100%" data-rs="'+j.id+'">Send</button>' : '')+'</div>'; }).join('') : '<div class="muted">Nothing in the queue.</div>')+'</div>';
     var qc = $('eQueue').querySelector('.card'); if(qc && !qc.querySelector('h2')) qc.insertAdjacentHTML('afterbegin', '<h2>Queue</h2>');
     if(qc && ED.auto && !qc.querySelector('.eauto')) qc.insertAdjacentHTML('beforeend', '<div class="eauto'+(ED.auto.on ? ' on' : '')+'"><div><b>'+esc((ED.auto && ED.auto.name) || 'Editor')+'</b>'+(ED.auto.on && ED.auto.line ? '<span>'+esc(ED.auto.line)+'</span>' : '')+'</div><button class="chip" data-eauto="'+(ED.auto.on ? '0' : '1')+'">'+(ED.auto.on ? 'Turn off' : 'Turn on')+'</button></div>');
-    if(qc && ED.workers && !qc.querySelector('.ewk')){ var ea = qc.querySelector('.eauto'); (ea || qc.lastElementChild).insertAdjacentHTML('afterend', mkHtml()+lightsHtml()+postsHtml()+ED.workers.filter(function(w){ return w.id !== 'edit'; }).map(function(w){ return '<div class="eauto ewk'+(w.on ? ' on' : '')+'"><div><b>'+esc(w.name)+'</b><span>'+esc(w.line || '')+'</span></div><button class="chip" data-ewk="'+w.id+'" data-on="'+(w.on ? '0' : '1')+'">'+(w.on ? 'Turn off' : 'Turn on')+'</button></div>'; }).join('')+bdHtml()+(ED.note ? '<div class="enote"><b>Daily report</b><p>'+esc(ED.note.text)+'</p></div>' : '')+briefsHtml()); }
+    // (Round 144) the workers, their reports and what waits on him live on the Workers screen now
     if(full || !$('eReview').innerHTML){
       var rv = ED.jobs.filter(function(j){ return j.status === 'review'; });
       $('eReview').innerHTML = rv.length ? rv.map(function(j){
@@ -949,7 +985,7 @@
   };
   $('cEdit').addEventListener('click', function(e){
     var r = e.target.closest('[data-er]'); if(r){ var p = r.getAttribute('data-er').split('|'); call('edRule', {job:p[0], i:Number(p[1]), ok:p[2] === '1'}).then(function(d){ ED = d; paintEd(true); flash(p[2] === '1' ? 'In the algorithm.' : 'Left out.'); }).catch(why); return; }
-    var c = e.target.closest('[data-ec]'); if(c){ call('edCancel', {job:c.getAttribute('data-ec')}).then(function(d){ ED = d; paintEd(); }).catch(why); return; }
+    var c = e.target.closest('[data-ec]'); if(c){ if(c.classList.contains('qx') && c.getAttribute('data-arm') !== '1'){ c.setAttribute('data-arm', '1'); c.classList.add('arm'); c.textContent = 'Take out'; setTimeout(function(){ if(c.isConnected){ c.removeAttribute('data-arm'); c.classList.remove('arm'); c.innerHTML = '&times;'; } }, 3000); return; } call('edCancel', {job:c.getAttribute('data-ec')}).then(function(d){ ED = d; paintEd(); }).catch(why); return; }
     var a = e.target.closest('[data-ra]'); if(a){ call('edApprove', {job:a.getAttribute('data-ra')}).then(function(d){ ED = d; paintEd(true); flash('Done. It’s in Post.'); }).catch(why); return; }
     var s = e.target.closest('[data-rs]'); if(s){ var id = s.getAttribute('data-rs'), oq = qOpen(id); if(oq){ qSend(oq); return; } var t = document.querySelector('[data-rt="'+id+'"]'), v = t && t.value.trim(); if(!v) return; t.value = '';
       var box = document.querySelector('[data-rm="'+id+'"]'); if(box) box.insertAdjacentHTML('beforeend', '<div class="em me">'+esc(v)+'</div><div class="em op busy">Op is thinking…</div>');
@@ -982,6 +1018,7 @@
       // (Round 143) a video Op is making again belongs in the Queue: its card leaves Review, and a new one to review gets its card
       var gone = false; $('eReview').querySelectorAll('[data-rj]').forEach(function(c){ var x = edJob(c.getAttribute('data-rj')); if(!x || x.status !== 'review'){ c.remove(); gone = true; } });
       if(gone || ED.jobs.some(function(x){ return x.status === 'review' && !$('eReview').querySelector('[data-rj="'+x.id+'"]'); })){ $('eReview').innerHTML = ''; paintEd0(true); }
+      revPick();
       $('eReview').querySelectorAll('[data-rj]').forEach(function(c){ var x = edJob(c.getAttribute('data-rj')); if(!x) return; var w = c.querySelector('.ework'); if(x.working && !w){ var m = c.querySelector('.emsgs'); if(m) m.insertAdjacentHTML('beforebegin', workBar(x)); } else if(!x.working && w) w.remove(); var m2 = c.querySelector('[data-rm]'); if(m2) m2.innerHTML = msgsHtml({id:x.id, chat:x.chat.slice(-4), busy:false}); });
       var sg = document.querySelector('#eSeg [data-es="review"]'); if(sg){ var n = ED.jobs.filter(function(x){ return x.status === 'review'; }).length; sg.textContent = 'Review'+(n ? ' ('+n+')' : ''); }
     }
@@ -989,9 +1026,9 @@
   // ---- Round 138: your green light, the Builder, and marking a video shot by shot (the same marks as on the Mac) ----
   var SH = {};
   // ---- Round 143: make scripts from the phone ----
-  function mkHtml(){ var C = (ED && ED.mkCl) || []; if(!C.length) return ''; return '<div class="emk"><b>Make scripts</b><div class="row n2"><select class="say" id="mkC">'+C.map(function(c){ return '<option value="'+esc(c[0])+'">'+esc(c[1])+'</option>'; }).join('')+'</select><select class="say" id="mkN"><option value="3">3 scripts</option><option value="5" selected>5 scripts</option><option value="10">10 scripts</option></select></div><textarea class="say" id="mkA" rows="2" placeholder="What about? Or paste a link"></textarea><button class="chip" id="mkGo" style="width:100%;margin-top:10px">Make scripts</button></div>'; }
-  document.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('#mkGo'); if(!b || b.disabled) return; var t = $('mkA').value.trim(), cid = $('mkC').value; b.disabled = true; b.textContent = 'Writing…';
-    call('edScripts', {client:cid, n:Number($('mkN').value) || 5, about:t}).then(function(r){ b.disabled = false; b.textContent = 'Make scripts'; if(r && r.ok){ $('mkA').value = ''; flash(r.n ? r.n+' new script'+(r.n === 1 ? '' : 's')+'. They’re in Scripts on the Mac.' : 'Nothing new came back.'); } else flash((r && r.error) || 'That didn’t work.'); }).catch(function(x){ b.disabled = false; b.textContent = 'Make scripts'; why(x); }); });
+  function mkHtml(cid){ var C = (ED && ED.mkCl) || (SC.d && SC.d.cl) || []; if(!C.length && !cid) return ''; return '<div class="emk'+(cid ? ' solo' : '')+'"><b>Make scripts</b><div class="row n2">'+(cid ? '<input type="hidden" class="mkC" value="'+esc(cid)+'">' : '<select class="say mkC">'+C.map(function(c){ return '<option value="'+esc(c[0])+'">'+esc(c[1])+'</option>'; }).join('')+'</select>')+'<select class="say mkN"'+(cid ? ' style="grid-column:span 2"' : '')+'><option value="3">3 scripts</option><option value="5" selected>5 scripts</option><option value="10">10 scripts</option></select></div><textarea class="say mkA" rows="2" placeholder="What about? Or paste a link"></textarea><button class="chip mkGo" style="width:100%;margin-top:10px">Make scripts</button></div>'; }
+  document.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('.mkGo'); if(!b || b.disabled) return; var box = b.closest('.emk'), ta = box.querySelector('.mkA'), t = ta.value.trim(), cid = box.querySelector('.mkC').value; b.disabled = true; b.textContent = 'Writing…';
+    call('edScripts', {client:cid, n:Number(box.querySelector('.mkN').value) || 5, about:t}).then(function(r){ b.disabled = false; b.textContent = 'Make scripts'; if(r && r.ok){ ta.value = ''; flash(r.n ? r.n+' new script'+(r.n === 1 ? '' : 's')+'.' : 'Nothing new came back.'); if(CS === 'scripts' && tab === 'Shoot'){ try{ document.activeElement.blur(); }catch(z){} loadScripts(); } } else flash((r && r.error) || 'That didn’t work.'); }).catch(function(x){ b.disabled = false; b.textContent = 'Make scripts'; why(x); }); });
   // ---- Round 143: talk instead of typing (the Mac turns it into text) ----
   var MIC = null;
   function micStop(){ var M = MIC; if(!M) return; try{ if(M.rec && M.rec.state !== 'inactive') M.rec.stop(); else if(M.sr) M.sr.stop(); }catch(e){} }
@@ -1029,6 +1066,55 @@
   document.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('.mic'); if(b){ e.preventDefault(); micGo(b); } });
   try{ var micT = 0; new MutationObserver(function(){ clearTimeout(micT); micT = setTimeout(micWire, 120); }).observe(document.body, {childList:true, subtree:true}); }catch(e){}
   micWire();
+  // ---- Round 144: Review shows one video at a time (a strip of names on top picks it) ----
+  var RV = '';
+  function revPick(){
+    var C = $('eReview').querySelectorAll('[data-rj]'), ids = [].map.call(C, function(c){ return c.getAttribute('data-rj'); }); if(ids.indexOf(RV) < 0) RV = ids[0] || '';
+    [].forEach.call(C, function(c){ c.classList.toggle('hide', c.getAttribute('data-rj') !== RV); });
+    var pk = $('eRevPick'); pk.innerHTML = ids.length > 1 ? ids.map(function(id){ var x = edJob(id); return '<button data-rv="'+esc(id)+'" class="'+(id === RV ? 'on' : '')+'">'+esc((x && x.title) || 'Video')+'</button>'; }).join('') : ''; pk.classList.toggle('hide', ES !== 'review' || ids.length < 2);
+  }
+  $('eReview').addEventListener('click', function(e){ var m = e.target.closest('.emsgs'); if(m && !e.target.closest('button')) m.classList.toggle('open'); });
+  $('eRevPick').onclick = function(e){ var b = e.target.closest('[data-rv]'); if(!b) return; var v = $('eReview').querySelector('video'); [].forEach.call($('eReview').querySelectorAll('video'), function(x){ try{ x.pause(); }catch(z){} }); RV = b.getAttribute('data-rv'); revPick(); window.scrollTo(0, 0); };
+  // ---- Round 144: Workers: what waits on him, the team, their reports, notes for the Algorithm ----
+  var BS = 'you', BSET = false;
+  function showB(s){ BS = s; [].forEach.call(document.querySelectorAll('#bSeg button'), function(x){ x.classList.toggle('on', x.getAttribute('data-bs') === s); });
+    $('bYou').classList.toggle('hide', s !== 'you'); $('bTeam').classList.toggle('hide', s !== 'team'); $('bRep').classList.toggle('hide', s !== 'rep'); $('bNotes').classList.toggle('hide', s !== 'notes');
+    if($('eNote').parentNode !== $('bNotes')) $('bNotes').appendChild($('eNote')); $('eNote').classList.remove('hide');
+    call('edState').then(function(d){ ED = d; paintEd(false); }).catch(why); }
+  $('bSeg').onclick = function(e){ var b = e.target.closest('[data-bs]'); if(b){ BSET = true; showB(b.getAttribute('data-bs')); } };
+  function botsN(){ if(!ED) return 0; return (ED.revN || 0) + ((ED.posts || []).length) + (ED.builder && ED.builder.ready ? 1 : 0); }
+  function paintBots(){
+    if(!ED || !ED.mac){ $('bYou').innerHTML = $('bTeam').innerHTML = '<div class="card">Open Operator on the Mac.</div>'; return; }
+    var n = botsN(), sy = document.querySelector('#bSeg [data-bs="you"]'); if(sy) sy.textContent = 'For you'+(n ? ' ('+n+')' : '');
+    if(!$('bYou').contains(document.activeElement)){
+      var B = ED.builder, h = (ED.lights || []).filter(function(l){ return l.k !== 'app' && l.n; }).map(function(l){ return '<button class="brow" data-bgo="'+esc(l.k)+'"><div><b>'+l.n+' '+esc(l.label)+'</b></div><i>&rsaquo;</i></button>'; }).join('');
+      h += postsHtml();
+      if(B && B.ready) h += bdHtml();
+      $('bYou').innerHTML = '<div class="card"><h2>Waiting on you</h2>'+(h || '<div class="muted">Nothing is waiting on you.</div>')+'</div>'+(ED.note ? '<div class="card"><h2>Today</h2><div class="enote" style="margin:0"><p>'+esc(ED.note.text)+'</p></div></div>' : '');
+    }
+    var W = (ED.workers || []).map(function(w){ if(w.id === 'edit' && ED.auto) return '<div class="eauto'+(ED.auto.on ? ' on' : '')+'"><div><b>'+esc(ED.auto.name || w.name)+'</b><span>'+esc(ED.auto.on ? (ED.auto.line || w.line || '') : 'Off')+'</span></div><button class="chip" data-eauto="'+(ED.auto.on ? '0' : '1')+'">'+(ED.auto.on ? 'Turn off' : 'Turn on')+'</button></div>';
+      return '<div class="eauto ewk'+(w.on ? ' on' : '')+'"><div><b>'+esc(w.name)+'</b><span>'+esc(w.on ? (w.line || '') : 'Off')+'</span></div><button class="chip" data-ewk="'+w.id+'" data-on="'+(w.on ? '0' : '1')+'">'+(w.on ? 'Turn off' : 'Turn on')+'</button></div>'; }).join('');
+    $('bTeam').innerHTML = '<div class="card"><h2>The team</h2>'+W+(ED.builder && !ED.builder.ready ? bdHtml() : '')+'</div>'+
+      ((ED.log || []).length ? '<div class="card"><h2>Done lately</h2>'+ED.log.map(function(x){ return '<div class="blog"><span>'+esc(x.t)+'</span><small>'+esc(x.ago)+'</small></div>'; }).join('')+'</div>' : '');
+    $('bRep').innerHTML = (ED.note ? '<div class="card"><h2>Daily report</h2><div class="enote" style="margin:0"><p>'+esc(ED.note.text)+'</p></div></div>' : '')+(((ED.briefs || []).length) ? '<div class="card"><h2>What’s working</h2>'+briefsHtml()+'</div>' : '')+(!ED.note && !(ED.briefs || []).length ? '<div class="card"><div class="muted">No reports yet. Turn on the Analyst in Team.</div></div>' : '');
+  }
+  $('tBots').addEventListener('click', function(e){
+    var g = e.target.closest('[data-bgo]'); if(g){ var k = g.getAttribute('data-bgo'); show('Shoot'); if(k === 'review'){ showC('edit'); showE('review'); } else showC(k === 'post' ? 'post' : 'scripts'); return; }
+    var wk = e.target.closest('[data-ewk]'); if(wk){ wk.disabled = true; call('wkSwitch', {id:wk.getAttribute('data-ewk'), on:wk.getAttribute('data-on') === '1'}).then(function(d){ ED = d; paintEd(true); }).catch(why); return; }
+    var au = e.target.closest('[data-eauto]'); if(au){ au.disabled = true; call('edAuto', {on:au.getAttribute('data-eauto') === '1'}).then(function(d){ ED = d; paintEd(true); flash(d.auto && d.auto.on ? 'The Editor is on.' : 'The Editor is off.'); }).catch(why); return; }
+  });
+  var paintEd144 = paintEd; paintEd = function(full){ paintEd144(full); try{ paintBots(); }catch(e){} try{ tileBots(); }catch(e){} };
+  function tileBots(){ if(!ED || !ED.r144 || !$('tlBots')) return; var n = botsN(), on = (ED.workers || []).filter(function(w){ return w.id === 'edit' ? (ED.auto && ED.auto.on) : w.on; }).length; $('tlBots').textContent = n ? n+' waiting on you' : on ? on+' on' : 'All off'; }
+  // ---- Round 144: Content → Scripts: make them, read them ----
+  var SC = {cid:'', d:null, open:''};
+  function loadScripts(){ return call('edScriptList', {client:SC.cid}).then(function(d){ SC.d = d; SC.cid = d.cid; paintScripts(); }).catch(function(){ $('cScripts').innerHTML = '<div class="card"><b style="color:var(--dim)">Update Operator on the Mac to see scripts here.</b></div>'; }); }
+  function paintScripts(){ var d = SC.d; if(!d) return; if($('cScripts').contains(document.activeElement) && document.activeElement.tagName === 'TEXTAREA') return;
+    if(!d.cl.length){ $('cScripts').innerHTML = '<div class="card"><div class="muted">No clients yet.</div></div>'; return; }
+    var chips = d.cl.length > 1 ? '<div class="pcf">'+d.cl.map(function(c){ return '<button class="'+(c[0] === d.cid ? 'on' : '')+'" data-scc="'+esc(c[0])+'">'+esc(c[1])+(c[2] ? ' '+c[2] : '')+'</button>'; }).join('')+'</div>' : '';
+    $('cScripts').innerHTML = chips+'<div class="card">'+mkHtml(d.cid)+'</div><div class="card"><h2>Scripts'+(d.rows.length ? ' <small style="color:var(--dim);font-weight:500">'+d.rows.length+'</small>' : '')+'</h2>'+(d.rows.length ? d.rows.map(function(r){ var o = SC.open === r.id;
+      return '<div class="scr'+(o ? ' on' : '')+'" data-scr="'+esc(r.id)+'"><div class="scr-h"><div><b>'+esc(r.title)+'</b><span>'+esc(r.sub)+'</span></div><em class="is-'+esc(r.st)+'">'+esc(r.label)+'</em></div>'+(o ? '<ol>'+r.lines.map(function(l){ return '<li>'+esc(l)+'</li>'; }).join('')+'</ol>'+(r.shots.length ? '<small>Shots</small><ul>'+r.shots.map(function(l){ return '<li>'+esc(l)+'</li>'; }).join('')+'</ul>' : '') : '')+'</div>'; }).join('') : '<div class="muted">No scripts yet.</div>')+'</div>'; }
+  $('cScripts').addEventListener('click', function(e){ var c = e.target.closest('[data-scc]'); if(c){ SC.cid = c.getAttribute('data-scc'); SC.open = ''; loadScripts(); return; }
+    var r = e.target.closest('.scr-h'); if(r){ var id = r.parentNode.getAttribute('data-scr'); SC.open = SC.open === id ? '' : id; paintScripts(); } });
   function briefsHtml(){ var B = (ED && ED.briefs) || []; var ul = function(t, L){ return L && L.length ? '<b>'+t+'</b><p>'+L.map(function(x){ return '· '+esc(x); }).join('\n')+'</p>' : ''; }; return B.map(function(b){ return '<div class="enote ebrief"><b>What’s working · '+esc(b.client)+'</b>'+ul('Working', b.working)+ul('Not working', b.not)+ul('To the Script writer', b.next)+'</div>'; }).join(''); }
   function postsHtml(){ var P = (ED && ED.posts) || []; return P.length ? '<div class="epost"><b>Posts to approve</b>'+P.map(function(p){ return '<div class="epo"><div><b>'+esc(p.title)+'</b><span>'+esc(p.client)+' · '+esc(p.late ? 'time passed' : p.when)+'</span><p>'+esc(p.cap)+'</p></div><button class="chip" data-pgo="'+esc(p.id)+'" data-to="'+esc(p.to)+'" data-when="'+esc(p.when)+'"'+(p.late ? ' disabled' : '')+'>'+(p.when === 'now' ? 'Post now' : 'Schedule')+'</button></div>'; }).join('')+'</div>' : ''; }
   function lightsHtml(){ var L = (ED && ED.lights) || []; return L.length ? '<div class="elights"><b>Your green light</b>'+L.map(function(l){ return '<span><i>'+(l.k === 'app' ? '&#8593;' : l.n)+'</i>'+esc(l.label)+'</span>'; }).join('')+'</div>' : ''; }
@@ -1178,22 +1264,24 @@
     PCN = names;
     $('pBody').innerHTML = chips+'<div class="card"><h2>Ready to post'+(L.length ? ' <small style="color:var(--dim);font-weight:500">'+L.length+'</small>' : '')+'</h2>'+(L.length ? L.map(function(j){
       var vid = j.vid || (j.v && j.v.video) || '', open = PW === j.id && vid;
-      return '<div class="ejobc"><b>'+esc(j.title)+'</b><span>'+esc(j.client)+(j.v ? ' · '+j.v.dur+' sec · v'+(j.ver || j.v.v) : '')+'</span>'+
+      return '<div class="ejobc prow"><div class="prh">'+(vid ? '<button class="pplay" data-pw="'+j.id+'" aria-label="Watch">'+(open ? '&times;' : '&#9654;&#xFE0E;')+'</button>' : '')+'<div><b>'+esc(j.title)+'</b><span>'+esc(j.client)+(j.v ? ' · '+j.v.dur+' sec · v'+(j.ver || j.v.v) : '')+(j.made ? ' · made '+esc(j.made) : '')+'</span>'+(j.plan ? '<em class="pdt'+(j.late ? ' late' : '')+'">'+esc(j.plan)+(j.late ? ' · late' : '')+'</em>' : '')+'</div></div>'+
         (open ? '<video class="evid" controls playsinline autoplay preload="metadata" src="/api/video?c='+encodeURIComponent(code)+'&p='+encodeURIComponent(vid)+'"></video>' : '')+
         (j.cap ? '<p class="pcap">'+esc(j.cap)+'</p>' : '')+
-        '<div class="pacts">'+(vid ? '<button class="chip" data-pw="'+j.id+'">'+(open ? 'Close' : '&#9654;&#xFE0E; Watch')+'</button>' : '')+
-        (j.cap ? '<button class="chip" data-pcap="'+j.id+'">Copy caption</button>' : '')+'<button class="chip" data-pdone="'+j.id+'">Posted</button>'+
-        (j.drive ? '<button class="chip" data-pdrv="'+j.id+'">'+(j.sent ? 'Sent to Drive &#10003;' : '&#9729;&#65039; Send to Drive')+'</button>' : '<button class="chip" data-pj="'+j.id+'">Post</button>')+'</div></div>'; }).join('') : '<div class="muted">Approved edits show up here.</div>')+'</div>'+
+        '<div class="pacts">'+(j.cap ? '<button class="chip" data-pcap="'+j.id+'">Caption</button>' : '')+
+        (j.drv || j.drive ? '<button class="chip'+(j.inDrive || j.sent ? ' on' : '')+'" data-pdrv="'+j.id+'">'+(j.inDrive || j.sent ? '&#10003; In Drive' : 'Drive')+'</button>' : '')+'<button class="chip" data-pdone="'+j.id+'">Posted</button>'+
+        (j.them || (j.drive && !j.drv) ? '' : '<button class="chip pgo" data-pj="'+j.id+'">Post</button>')+'</div></div>'; }).join('') : '<div class="muted">Approved edits show up here.</div>')+'</div>'+
       (P.length ? '<div class="card"><h2>Posts</h2>'+P.map(function(p){ return '<div class="item pit"><b>'+esc(p.title)+'<br><small style="color:var(--dim)">'+esc(p.client || '')+' · '+esc(p.date)+' '+esc(p.time || '')+'</small></b><span class="pst '+(p.status === 'Posted' ? 'ok' : /^(Failed|Missed|Partly)/.test(p.status) ? 'bad' : '')+'">'+esc(p.status)+'</span>'+(p.err ? '<small class="perr">'+esc(p.err)+'</small>' : '')+(p.retry ? '<button class="chip" style="margin-top:8px;width:100%" data-prt="'+esc(p.retry)+'">Post now</button>' : '')+'</div>'; }).join('')+'</div>' : '');
     var DN = (d.done || []).filter(function(j){ return !PCF || j.client === PCF; });
-    if(DN.length) $('pBody').insertAdjacentHTML('beforeend', '<div class="card"><h2>Posted</h2>'+DN.map(function(j){ var R = j.res || {}, open = PR === j.id;
-      return '<div class="ejobc"><b>'+esc(j.title)+'</b><span>'+esc(j.client)+' · '+esc(j.at)+'</span>'+(open ?
+    var dnAll = DN.length; if(!PDALL && !PR) DN = DN.slice(0, 4);
+    if(DN.length) $('pBody').insertAdjacentHTML('beforeend', '<div class="card"><h2>Posted'+(dnAll > 4 ? '<button class="pmore" data-pdall="1">'+(PDALL ? 'Show fewer' : 'All '+dnAll)+'</button>' : '')+'</h2>'+DN.map(function(j){ var R = j.res || {}, open = PR === j.id;
+      return '<div class="ejobc dnrow'+(open ? ' open' : '')+'"><div class="dnt"><b>'+esc(j.title)+'</b><span>'+esc(j.client)+' · '+esc(j.at)+'</span></div>'+(open ?
         '<div class="pres">'+[['views', 'Views'], ['likes', 'Likes'], ['comments', 'Comments'], ['shares', 'Shares'], ['saves', 'Saves'], ['leads', 'Leads']].map(function(f){ return '<input class="jcl" inputmode="numeric" data-rk="'+f[0]+'" placeholder="'+f[1]+'" value="'+(R[f[0]] ? R[f[0]] : '')+'">'; }).join('')+'</div>'+
         '<div class="seg">'+[['up', 'It worked'], ['', 'Not sure'], ['down', 'It didn’t']].map(function(x){ return '<button class="'+((R.rate || '') === x[0] ? 'on' : '')+'" data-rr="'+x[0]+'">'+x[1]+'</button>'; }).join('')+'</div><button class="go" data-rsave="'+j.id+'">Save</button>' :
-        '<div class="pacts"><button class="chip'+(j.line ? ' on' : '')+'" data-pres="'+j.id+'">'+esc(j.line || 'Results')+'</button></div>')+'</div>'; }).join('')+'</div>');
+        '<button class="presb'+(j.line ? ' on' : '')+'" data-pres="'+j.id+'">'+esc(j.line || 'Results')+'</button>')+'</div>'; }).join('')+'</div>');
     PJ = null; PJ_LIST = d.ready;
   }
-  var PR = '';
+  var PR = '', PDALL = false;
+  document.addEventListener('click', function(e){ var m = e.target.closest && e.target.closest('[data-pdall]'); if(m){ PDALL = !PDALL; paintPost(); } var c = e.target.closest && e.target.closest('.prow .pcap'); if(c) c.classList.toggle('open'); });
   var PCN = [];
   var PJ_LIST = [];
   function openPost(id){
@@ -1224,7 +1312,7 @@
     var psv = e.target.closest('[data-rsave]'); if(psv){ var box = psv.parentNode, o = {job:psv.getAttribute('data-rsave'), rate:(box.querySelector('[data-rr].on') || psv).getAttribute('data-rr') || ''}; [].forEach.call(box.querySelectorAll('[data-rk]'), function(i){ o[i.getAttribute('data-rk')] = i.value.trim() || 0; }); psv.disabled = true; call('edResults', o).then(function(){ PR = ''; flash('Saved.'); loadPost(); }).catch(why); return; }
     var pf = e.target.closest('[data-pcf]'); if(pf){ var fi = Number(pf.getAttribute('data-pcf')); PCF = fi < 0 ? '' : (PCN[fi] || ''); PW = ''; paintPost(); return; }
     var pw = e.target.closest('[data-pw]'); if(pw){ var wi = pw.getAttribute('data-pw'); PW = PW === wi ? '' : wi; paintPost(); return; }
-    var pcp = e.target.closest('[data-pcap]'); if(pcp){ var pc = pcp.parentNode.parentNode.querySelector('.pcap'); copyText(pc ? pc.textContent : '').then(function(){ flash('Caption copied.'); }); return; }
+    var pcp = e.target.closest('[data-pcap]'); if(pcp){ var pc = pcp.closest('.ejobc').querySelector('.pcap'); copyText(pc ? pc.textContent : '').then(function(){ flash('Caption copied.'); }); return; }
     var pdn = e.target.closest('[data-pdone]'); if(pdn){ pdn.disabled = true; call('edPosted', {job:pdn.getAttribute('data-pdone')}).then(function(){ flash('Marked as posted.'); loadPost(); }).catch(why); return; }
     var pj = e.target.closest('[data-pj]'); if(pj){ openPost(pj.getAttribute('data-pj')); return; }
     var prt = e.target.closest('[data-prt]'); if(prt){ if(!confirm('Post it now?')) return; prt.disabled = true; prt.textContent = 'Posting…'; call('postRetry', {id:prt.getAttribute('data-prt')}).then(function(r){ (r && r.ok ? flash : say)(r && r.ok ? 'On its way.' : esc((r && r.error) || 'Didn’t go through.'), r && r.ok); loadPost(); }).catch(why); return; }
