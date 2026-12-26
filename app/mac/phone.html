@@ -1198,9 +1198,13 @@
         (t.st === 'ask' && t.ask ? '<div class="idx">'+esc(t.ask)+'</div>' : '')+(open && t.out ? '<div class="idx" style="white-space:pre-wrap">'+esc(t.out)+'</div>' : ''); }).join('')+'</div>';
   }
   paintBots = (function(base){ return function(){ var k = document.getElementById('opT'), val = k ? k.value : '', foc = !!k && document.activeElement === k; base(); if(!ED || !ED.mac) return;
-    var old = document.getElementById('bOp'); if(old) old.parentNode.removeChild(old); var h = opHtml(); if(!h) return; $('bYou').insertAdjacentHTML('beforeend', h); var n = document.getElementById('opT'); if(n && val) n.value = val; if(n && foc) n.focus(); }; })(paintBots);
+    var old = document.getElementById('bOp'); if(old) old.parentNode.removeChild(old); var h = opHtml(); if(!h) return;
+    // (Round 152: his card sits right under "Waiting on you"; he is on the Team list too)
+    var wy = [].filter.call($('bYou').querySelectorAll('.card'), function(c){ var t = c.querySelector('h2'); return t && /^Waiting on you$/i.test(t.textContent.trim()); })[0]; if(wy) wy.insertAdjacentHTML('afterend', h); else $('bYou').insertAdjacentHTML('beforeend', h);
+    var tm = $('bTeam') && $('bTeam').querySelector('.card'), O = ED.optasks; if(tm && O && !tm.querySelector('.eop')) tm.insertAdjacentHTML('beforeend', '<div class="eauto eop'+(O.on ? ' on' : '')+'"><div><b>Op</b><span>'+esc(O.on ? (O.line || '') : 'Off')+'</span></div><button class="chip" data-opsw="'+(O.on ? '0' : '1')+'">'+(O.on ? 'Turn off' : 'Turn on')+'</button></div>'); var n = document.getElementById('opT'); if(n && val) n.value = val; if(n && foc) n.focus(); }; })(paintBots);
   $('tBots').addEventListener('click', function(e){
     var a = e.target.closest('#opAdd'); if(a){ var i = document.getElementById('opT'), v = i ? i.value.trim() : ''; if(v.length < 3){ if(i) i.focus(); return; } a.disabled = true; call('opTaskAdd', {text:v}).then(function(d){ if(d && d.error){ flash(d.error); return; } var i2 = document.getElementById('opT'); if(i2) i2.value = ''; ED = d; paintEd(true); flash('Op has it.'); }).catch(why); return; }
+    var sw = e.target.closest('[data-opsw]'); if(sw){ sw.disabled = true; call('opSw', {on:sw.getAttribute('data-opsw') === '1'}).then(function(d){ ED = d; paintEd(true); }).catch(why); return; }
     var o = e.target.closest('[data-oop]'); if(o){ var id = o.getAttribute('data-oop'); OPO = OPO === id ? '' : id; paintBots(); return; }
     var y = e.target.closest('[data-oyes]'); if(y){ y.disabled = true; call('opTaskYes', {id:y.getAttribute('data-oyes')}).then(function(d){ ED = d; paintEd(true); flash('Op carries on.'); }).catch(why); return; }
     var n = e.target.closest('[data-ono]'); if(n){ n.disabled = true; call('opTaskNo', {id:n.getAttribute('data-ono')}).then(function(d){ ED = d; paintEd(true); flash('Told him no.'); }).catch(why); return; }

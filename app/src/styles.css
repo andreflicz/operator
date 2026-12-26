@@ -14540,7 +14540,7 @@ body.r148-dock .r101-fab{ transition:transform .18s ease, right .18s ease, botto
 /* the ball: full size and out of the corner on every page (it steps aside by itself) */
 body.r148-dock .r101-fab:not(.is-open){ right:28px; bottom:28px; transform:none; }
 .r101-fab{ transition:bottom .25s ease, right .25s ease, transform .25s ease; }
-.r101-fab.r151-tuck:not(.is-open), body.r148-dock .r101-fab.r151-tuck:not(.is-open){ right:8px; transform:scale(.8); transform-origin:100% 100%; }
+.r101-fab.r151-tuck:not(.is-open), body.r148-dock .r101-fab.r151-tuck:not(.is-open){ right:8px; bottom:72px; transform:scale(.8); transform-origin:100% 100%; }
 /* Workers: its own page, a tab per worker */
 .r151-tabs{ margin-bottom:16px; } .r151-tabs .tab{ cursor:pointer; }
 .r151-tabs .tab .r95c-n{ font-style:normal; font-size:10.5px; font-weight:800; margin-left:5px; padding:1px 6px; border-radius:8px; background:var(--accent); color:#1a1206; }
@@ -14601,3 +14601,6 @@ body.r148-dock .r101-fab:not(.is-open){ right:28px; bottom:28px; transform:none;
 .r41-timer{ color:var(--text); } .r41-k.is-next{ color:var(--text-dim); }
 .r41-cur .btn-good{ background:var(--accent); border-color:var(--accent); color:#1a1305; box-shadow:none; }
 .r41-cur.has-task ~ .r41-next .btn-primary{ background:transparent; border-color:rgba(var(--ink), .16); color:var(--text); box-shadow:none; }
+
+/* ===== ROUND 152 ===== */
+.r152-st{ margin-top:12px; }

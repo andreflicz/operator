@@ -208,8 +208,8 @@ function r151Ball(){
   const W = window.innerWidth, H = window.innerHeight;
   const small = function(x, y){ const L = document.elementsFromPoint(x, y); for(let i = 0; i < L.length; i++){ const el = L[i]; if(f.contains(el)) continue; const c = el.closest && el.closest('button, a, input, textarea, select, [role="switch"]'); if(!c) return false; const r = c.getBoundingClientRect(); return r.width <= 280 && r.height <= 120; } return false; };
   const hit = function(b, R, S){ const x0 = W - R - S, y0 = H - b - S, g = (S - 16)/2; for(let i = 0; i < 3; i++) for(let k = 0; k < 3; k++){ if(small(x0 + 8 + i*g, y0 + 8 + k*g)) return true; } return false; };
-  // full size where it always was; a small button under it: move up; a whole column of them (a list): a little smaller, in the page's margin
-  let b = 28, tuck = false; if(hit(28, 28, 64)){ let ok = 0; for(let n = 1; n <= 14; n++){ const t = 28 + n*26; if(t + 64 > H*0.62) break; if(!hit(t, 28, 64)){ ok = t; break; } } if(ok) b = ok; else if(!hit(28, 8, 51)) tuck = true; }
+  // full size where it always was; a small button under it: move up; a whole column of them (a list): a little smaller, in the page's margin, higher up so it stays out of the Mac's corner
+  let b = 28, tuck = false; if(hit(28, 28, 64)){ let ok = 0; for(let n = 1; n <= 14; n++){ const t = 28 + n*26; if(t + 64 > H*0.62) break; if(!hit(t, 28, 64)){ ok = t; break; } } if(ok) b = ok; else if(!hit(72, 8, 51)) tuck = true; }
   const want = b===28 ? '' : b+'px'; if(f.style.bottom!==want) f.style.bottom = want; if(f.classList.contains('r151-tuck')!==tuck) f.classList.toggle('r151-tuck', tuck);
 }
 function r151BallSoon(){ clearTimeout(R151.bt); R151.bt = setTimeout(r151Ball, 140); }

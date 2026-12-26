@@ -54,7 +54,7 @@ His two App updates notes of Dec 25 (11:42 PM and 11:57 PM) and what he asked fo
    - The number on Workers in the left menu counts only what the workers wait on him for (ideas to approve, Op's questions).
    - Captions list: what still has no caption first, then by planned day.
 10. **The ball, part two.** Next to a whole column of small buttons (the Post list) there is no clear spot at full size, so
-    there it goes a little smaller (51) into the page margin, still 28 from the bottom, well off the corner.
+    there it goes a little smaller (51) into the page margin, 72 from the bottom (Round 152), out of the Mac's corner.
 11. **The "something is here" glow in the left menu and the glow under the main buttons** were the default amber whatever
     colour he picked. They follow the app's colour now.
 
