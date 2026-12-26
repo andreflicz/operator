@@ -36,9 +36,9 @@ const FILE = path.join(OUT, 'r120.html'); instrument(process.argv[2] || 'dist/co
 
   // Review
   await ev(`ACTIONS.r107T(null, null, __k.id); ui.r94Seg = 'review'; ui.r94Rev = __k.id; renderView(); return 1`); await app.waitForTimeout(500);
-  const r1 = await ev(`const ra = document.querySelector('.r94-rv .r94-ra'); return {btns:[...ra.querySelectorAll('button')].map(b => b.getAttribute('data-action')), first:ra.firstElementChild.getAttribute('data-action'), ref:!!document.querySelector('.r120-ra [data-action="r120Ref"]')}`);
+  const r1 = await ev(`const ra = document.querySelector('.r94-rv .r94-ra'); return {btns:[...ra.querySelectorAll('button')].map(b => b.getAttribute('data-action')), first:ra.firstElementChild.getAttribute('data-action'), ref:!!document.querySelector('.r120-ra [data-action="r120Ref"]'), done:document.querySelectorAll('.r94-rv [data-action="r94Approve"]').length}`);
   await shot('review');
-  check('Review: one Files button (first), no Finder / Open / Remove / Make it better; Done stays', r1.first==='r115Files' && !r1.btns.some(a => /r94Reveal|r94OpenVid|r94Cancel|r107Better/.test(a)) && r1.btns.indexOf('r94Approve') >= 0, r1);
+  check('Review: one Files button (first), no Finder / Open / Remove / Make it better; Done stays', r1.first==='r115Files' && !r1.btns.some(a => /r94Reveal|r94OpenVid|r94Cancel|r107Better/.test(a)) && r1.done===1, r1);   // (Round 147: Done is in the card's header)
   const r2 = await ev(`const h = r115Menu(__k); return {del:/r120Del/.test(h) && /ctx-danger/.test(h) && /Delete this video from Studio/.test(h), ref:/Add a reference video/.test(h)}`);
   await app.click('.r94-ra [data-action="r115Files"]'); await app.waitForTimeout(250); await shot('files');
   await ev(`ctxHide && ctxHide(); return 1`).catch(() => 0);

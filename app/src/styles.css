@@ -14488,3 +14488,10 @@ textarea.r134-full{ width:100%; white-space:pre-wrap; resize:vertical; }
 /* ===== ROUND 146: Post groups fold ===== */
 .r146-f{ display:inline-flex; align-items:center; gap:6px; border:0; background:none; color:inherit; font:inherit; padding:0; cursor:pointer; } .r146-f svg{ width:12px; height:12px; opacity:.6; transform:rotate(90deg); transition:transform .15s; } .r146-f[aria-expanded="false"] svg{ transform:none; }
 .r146-f:hover b{ opacity:1; } .r142-gh.is-shut{ border-bottom-color:transparent; padding-bottom:2px; }
+
+/* ===== ROUND 147: Studio Review: Done in the header, level buttons, tabs that fit ===== */
+.r94-sh.r147-sh .r147-done{ flex:none; height:30px; padding:0 18px; border-radius:999px; font-size:13px; font-weight:750; margin-left:2px; }
+.r121-mk{ flex-wrap:wrap; gap:5px; row-gap:6px; } .r121-mk > button{ flex:none; white-space:nowrap; padding-left:9px; padding-right:9px; } .r121-mk > .r121-pin{ padding-left:7px; gap:5px; }
+.r95c-tabs:has(.r95c-subr) .tab{ flex:none; white-space:nowrap; padding-left:8px !important; padding-right:8px !important; } .r95c-tabs:has(.r95c-subr) .r95c-subr .sub-pill{ padding-left:10px; padding-right:10px; white-space:nowrap; } .r95c-tabs:has(.r95c-subr) .r95c-subr{ flex:none; }
+.r95c-tabs:has(.r95c-subr){ flex-wrap:wrap; }
+.r94-sh.r147-sh h3{ flex:0 1 auto; min-width:72px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .r94-sh.r147-sh .r122-took{ flex:1 1 0; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:right; }
