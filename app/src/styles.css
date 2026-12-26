@@ -14610,3 +14610,30 @@ body.r148-dock .r101-fab:not(.is-open){ right:28px; bottom:28px; transform:none;
 .r151-ta .r153-say{ flex:1; min-width:180px; height:30px; padding:0 10px; border-radius:9px; border:1px solid rgba(var(--ink), .14); background:rgba(var(--ink), .05); color:var(--text); font:inherit; font-size:13px; }
 .r151-ta .r153-say:focus{ outline:none; border-color:var(--accent); }
 .btn-primary:hover{ box-shadow:0 5px 18px color-mix(in srgb, var(--accent) 45%, transparent); }
+
+/* ===== ROUND 154 ===== */
+/* what a worker needs: one level row each, a dot that says ready / missing / checking */
+.r154-nd{ display:flex; flex-direction:column; } .r154-nd.r94-c > .r94-sh{ margin-bottom:4px; }
+.r154-n{ display:flex; align-items:center; gap:10px; min-height:44px; padding:6px 0; border-top:1px solid rgba(var(--ink), .08); } .r154-nd > .r94-sh + .r154-n, .r154-sheet > .r154-n:first-child, .r154-src > .r154-n:first-child{ border-top:0; }
+.r154-n > i{ flex:none; width:8px; height:8px; border-radius:50%; background:rgba(var(--ink), .28); } .r154-n.is-ok > i{ background:#34D399; } .r154-n.is-no > i{ background:#F87171; } .r154-n.is-part > i{ background:#FBBF24; }
+.r154-n > b{ flex:0 1 auto; min-width:0; font-size:13.5px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .r154-n > em{ font-style:normal; font-size:12.5px; font-weight:650; color:var(--text-dim); white-space:nowrap; }
+.r154-n.is-ok > em{ color:var(--good-text, var(--good)); } .r154-n .btn{ flex:none; }
+.r154-sheet .r138-ar{ margin-top:14px; } .r154-src{ margin:2px 0 4px; }
+/* his questions for the boss */
+.r154-q{ padding:12px 0 4px; border-top:1px solid rgba(var(--ink), .08); } .r154-qs > .r94-sh + .r154-q{ border-top:0; padding-top:2px; }
+.r154-q > b{ display:block; font-size:14.5px; font-weight:650; line-height:1.4; overflow-wrap:anywhere; } .r154-q > span{ display:block; margin-top:2px; font-size:12.5px; font-weight:650; color:var(--accent); }
+.r154-q .r151-ta{ margin-top:8px; } .r154-q .r153-say{ height:32px; }
+.r154-all{ border-color:color-mix(in srgb, var(--accent) 45%, transparent); }
+.r154-rp{ margin-bottom:14px; } .r154-all{ margin-bottom:14px; }
+/* what was made before the update */
+.r154-nw{ margin:0 0 6px; font-size:13.5px; line-height:1.45; }
+.r154-o{ display:flex; align-items:center; gap:12px; min-height:40px; padding:6px 0; border-top:1px solid rgba(var(--ink), .08); font-size:13.5px; } .r154-old > .r94-sh + .r154-o, .r154-old > .r154-nw + .r154-o, .r154-sub + .r154-o{ border-top:0; }
+.r154-o > b{ flex:0 1 auto; min-width:0; max-width:46%; font-weight:650; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .r154-o > span{ flex:1; min-width:0; color:var(--text-dim); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.r154-o > em{ font-style:normal; font-size:12.5px; font-weight:650; color:var(--accent); white-space:nowrap; } .r154-o.is-done > b{ max-width:40%; }
+.r154-v{ display:flex; align-items:center; gap:12px; min-height:52px; padding:8px 0; border-top:1px solid rgba(var(--ink), .08); } .r154-old > .r94-sh + .r154-v, .r154-old > .r154-nw + .r154-v{ border-top:0; }
+.r154-vt{ flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; border:0; background:none; padding:0; color:var(--text); font:inherit; text-align:left; cursor:pointer; }
+.r154-vt b{ font-size:13.5px; font-weight:650; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .r154-vt span{ font-size:12.5px; color:var(--text-dim); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .r154-vt:hover b{ color:var(--accent); }
+.r154-va{ flex:none; display:flex; gap:6px; }
+.r154-old .r138-ar{ margin-top:12px; } .r154-st{ font-size:13px; font-weight:600; color:var(--text-dim); }
+.r154-sub{ margin:16px 0 4px; font-size:11px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:var(--text-dim); }
+@media (max-width:760px){ .r154-v{ flex-direction:column; align-items:stretch; } .r154-va{ justify-content:flex-end; } }

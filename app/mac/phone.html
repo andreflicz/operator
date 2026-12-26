@@ -428,6 +428,15 @@
   .bdcard > span{ display:block; font-size:46px; line-height:1; margin-bottom:10px; } .bdcard h2{ margin:0 0 8px; font-size:24px; font-weight:800; } .bdcard p{ margin:0 0 18px; font-size:15px; line-height:1.5; opacity:.85; }
   .bdcard .go{ margin:0 0 10px; } .bdcard .chip{ margin:0 auto; }
   .bdrow{ border-color:rgba(255,143,177,.5) !important; background:rgba(255,143,177,.1) !important; }
+  /* Round 154: the workers report to him: questions, a report each, what a switch needs */
+  .wkq{ padding:12px 0; border-top:1px solid var(--line, rgba(255,255,255,.08)); } #bAsks h2 + .wkq{ border-top:0; padding-top:0; } .wkq > b{ display:block; font-size:16px; line-height:1.35; } .wkq > span{ display:block; margin:3px 0 10px; font-size:13px; opacity:.7; } .wkq .opn{ margin:0; }
+  .wkr.on .idt b{ color:#8EC9FF; } .wkn{ flex:none; min-width:24px; height:24px; padding:0 7px; border-radius:12px; display:inline-grid; place-items:center; background:#FBBF24; color:#1a1206 !important; font-size:13px !important; font-weight:800; }
+  .wkx h3{ margin:12px 0 6px; font-size:11px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; opacity:.7; } .wkx h3:first-child{ margin-top:0; } .wkx p{ margin:0 0 8px; }
+  .wkm{ display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:0 0 6px; } .wkm b{ font-size:13px; } .wkm span{ padding:4px 9px; border-radius:9px; background:rgba(251,191,36,.14); color:#FBBF24; font-size:13px; }
+  .wkv{ padding:10px 0; border-top:1px solid var(--line, rgba(255,255,255,.08)); } .wkv b{ display:block; font-size:15px; } .wkv span{ display:block; font-size:13px; opacity:.7; margin:2px 0 8px; }
+  .wkrow{ display:flex; align-items:center; gap:8px; } .wkrow > span{ flex:1; min-width:0; font-size:14px; } .wkrow .chip{ flex:1; height:40px; padding:0 10px; } .wkrow > span ~ .chip{ flex:none; padding:0 14px; }
+  #bWk h2 + .idr{ border-top:0; padding-top:0; }
+  #bNeed{ border-color:rgba(251,191,36,.5); } #bNeed .wkm{ margin:0 0 12px; } #bNeed .chip{ height:40px; padding:0 16px; }
   /* Round 151: Op takes tasks */
   .opn.ops{ margin:2px 0 10px; }
   .opn{ display:flex; gap:8px; margin-bottom:6px; } .opn input{ flex:1; min-width:0; height:40px; border-radius:12px; border:1px solid rgba(255,255,255,.14); background:rgba(255,255,255,.06); color:inherit; font:inherit; font-size:16px; padding:0 12px; }
@@ -1212,6 +1221,65 @@
     var n = e.target.closest('[data-ono]'); if(n){ n.disabled = true; call('opTaskNo', {id:n.getAttribute('data-ono')}).then(function(d){ ED = d; paintEd(true); flash('Told him no.'); }).catch(why); return; }
   });
   $('tBots').addEventListener('keydown', function(e){ if(e.key !== 'Enter' || !e.target || !e.target.getAttribute) return; var id = e.target.getAttribute('data-osay'), b = id ? document.querySelector('[data-osend="'+id+'"]') : e.target.id === 'opT' ? document.getElementById('opAdd') : null; if(b){ e.preventDefault(); b.click(); } });
+  // ---- Round 154: the workers report to him. Their questions (For you), a report each (Reports), what a switch needs (Team) ----
+  var WKO = '', WNEED = null;
+  function asksL(){ return (ED && ED.asks) || []; }
+  function oldWait(){ var n = 0; ((ED && ED.lights) || []).forEach(function(l){ if(l.k === 'old') n += l.n || 0; }); return n; }
+  botsN = (function(base){ return function(){ return base() + asksL().length + oldWait(); }; })(botsN);
+  function asksHtml(){
+    // one question at a time, so For you stays short: answer or skip and the next one comes up
+    var L = asksL(); if(!L.length) return ''; var a = L[0], id = esc(a.id);
+    return '<div class="card" id="bAsks"><h2>Questions for you</h2><div class="wkq"><b>'+esc(a.q)+'</b><span>'+esc((a.who || '')+(L.length > 1 ? ' · 1 of '+L.length : ''))+'</span><div class="opn"><input data-wsay="'+id+'" placeholder="Your answer" autocomplete="off"><button class="chip on" data-wsend="'+id+'">Send</button><button class="chip" data-wskip="'+id+'">Skip</button></div></div></div>';
+  }
+  function repsHtml(){
+    var L = (ED && ED.reports) || []; if(!L.length) return '';
+    return '<div class="card" id="bWk"><h2>Your team</h2>'+L.map(function(r){ var id = esc(r.id), open = WKO === r.id, n = (r.asks || 0) + (r.mode === 'ask' ? (r.old || 0) : 0);
+      var h = '<div class="idr wkr'+(r.on ? ' on' : '')+'"><button class="idt" data-wop="'+id+'"><b>'+esc(r.name)+'</b><span>'+esc(r.line || '')+'</span></button>'+(n ? '<em class="wkn">'+n+'</em>' : '')+'</div>';
+      if(!open) return h; var x = '';
+      if((r.miss || []).length) x += '<div class="wkm"><b>Needs</b>'+r.miss.map(function(m){ return '<span>'+esc(m)+'</span>'; }).join('')+'</div>';
+      if(r.old){ x += '<h3>Made before the update</h3>'+(r.nw ? '<p>'+esc(r.nw)+'</p>' : '');
+        if(r.id === 'edit') x += (r.vids || []).map(function(v){ var vid = esc(v.id); return '<div class="wkv"><b>'+esc(v.title)+'</b><span>'+esc(v.cli+' · '+v.why)+'</span><div class="wkrow"><button class="chip on" data-wvid="redo" data-id="'+vid+'">Redo</button><button class="chip" data-wvid="keep" data-id="'+vid+'">Keep</button><button class="chip" data-wvid="out" data-id="'+vid+'">Take out</button></div></div>'; }).join('');
+        else x += '<div class="wkrow"><span>'+r.old+(r.id === 'scripts' ? ' draft script' : ' caption')+(r.old === 1 ? '' : 's')+'</span><button class="chip on" data-wold="go" data-id="'+id+'"'+(r.going ? ' disabled' : '')+'>'+(r.going ? 'Working…' : 'Go over')+'</button><button class="chip" data-wold="keep" data-id="'+id+'">Keep</button></div>'; }
+      if((r.says || []).length) x += '<h3>He says</h3>'+r.says.map(function(t){ return '<div class="blog"><span>'+esc(t)+'</span></div>'; }).join('');
+      x += '<h3>What he did</h3>'+((r.did || []).length ? r.did.map(function(d){ return '<div class="blog"><span>'+esc(d.t)+'</span><small>'+esc(d.ago)+'</small></div>'; }).join('') : '<div class="muted">Nothing yet.</div>');
+      return h+'<div class="idx wkx">'+x+'</div>'; }).join('')+'</div>';
+  }
+  paintBots = (function(base){ return function(){
+    var keep = {}, fid = ''; [].forEach.call(document.querySelectorAll('[data-wsay]'), function(i){ var id = i.getAttribute('data-wsay'); keep[id] = i.value; if(document.activeElement === i) fid = id; });
+    base(); if(!ED || !ED.mac) return;
+    // (questions have their own card; old work opens that worker's report: neither jumps to Scripts)
+    [].forEach.call(document.querySelectorAll('#bYou [data-bgo="asks"]'), function(g){ g.parentNode.removeChild(g); });
+    [].forEach.call(document.querySelectorAll('#bYou [data-bgo="old"]'), function(g){ g.removeAttribute('data-bgo'); g.setAttribute('data-wrep', '1'); });
+    var wy = [].filter.call($('bYou').querySelectorAll('.card'), function(c){ var t = c.querySelector('h2'); return t && /^Waiting on you$/i.test(t.textContent.trim()); })[0];
+    if(wy && wy.children.length < 2) wy.insertAdjacentHTML('beforeend', '<div class="muted">Nothing is waiting on you.</div>');
+    var oa = document.getElementById('bAsks'); if(oa) oa.parentNode.removeChild(oa); var ah = asksHtml(); if(ah){ var ob = document.getElementById('bOp'), at = ob && ob.parentNode === $('bYou') ? ob : wy; if(at) at.insertAdjacentHTML('afterend', ah); else $('bYou').insertAdjacentHTML('afterbegin', ah); }   // (what waits on him stays first, then Op, then the team's questions)
+    [].forEach.call(document.querySelectorAll('[data-wsay]'), function(i){ var id = i.getAttribute('data-wsay'); if(keep[id]) i.value = keep[id]; if(fid === id) i.focus(); });
+    var ow = document.getElementById('bWk'); if(ow) ow.parentNode.removeChild(ow); var rh = repsHtml();
+    if(rh){ [].forEach.call($('bRep').querySelectorAll('.card'), function(c){ if(c.children.length === 1 && c.firstElementChild.className === 'muted' && /No reports yet/.test(c.textContent)) c.parentNode.removeChild(c); }); $('bRep').insertAdjacentHTML('afterbegin', rh); }
+    // Team: a worker that is off says what he still needs; a switch that was refused says why
+    var miss = {}; ((ED && ED.reports) || []).forEach(function(r){ if(!r.on && (r.miss || []).length) miss[r.id] = r.miss[0]; });
+    var put = function(row, id){ var sp = row && row.querySelector('div > span'); if(sp && miss[id]) sp.textContent = 'Off · '+miss[id]; };
+    [].forEach.call($('bTeam').querySelectorAll('[data-ewk]'), function(b){ put(b.closest('.eauto'), b.getAttribute('data-ewk')); });
+    put(($('bTeam').querySelector('[data-eauto]') || {closest:function(){ return null; }}).closest('.eauto'), 'edit'); put($('bTeam').querySelector('.eop'), 'op'); put($('bTeam').querySelector('.ebd'), 'build');
+    var on = document.getElementById('bNeed'); if(on) on.parentNode.removeChild(on);
+    if(WNEED) $('bTeam').insertAdjacentHTML('afterbegin', '<div class="card" id="bNeed"><h2>'+esc(WNEED.name)+' can’t start yet</h2><div class="wkm">'+(WNEED.list || []).map(function(m){ return '<span>'+esc(m)+'</span>'; }).join('')+'</div><button class="chip" id="bNeedX">OK</button></div>');
+  }; })(paintBots);
+  // (a switch the Mac refused comes back with what is missing)
+  call = (function(base){ return function(name, args){ var p = base.apply(this, arguments); if(!/^(wkSwitch|edAuto|bdSwitch|opSw|wkOld|wkVid)$/.test(name)) return p;
+    return p.then(function(d){ if(d && d.need){ WNEED = d.need; delete d.need; setTimeout(function(){ flash(WNEED ? WNEED.name+' can’t start yet.' : ''); if(BS !== 'team') showB('team'); }, 60); } else if(/Switch|edAuto|opSw/.test(name)) WNEED = null; return d; }); }; })(call);
+  $('tBots').addEventListener('click', function(e){
+    var x = e.target.closest('#bNeedX'); if(x){ WNEED = null; paintBots(); return; }
+    var r = e.target.closest('[data-wrep]'); if(r){ var L = (ED && ED.reports) || [], f = L.filter(function(q){ return q.mode === 'ask' && q.old; })[0]; WKO = f ? f.id : 'edit'; BSET = true; showB('rep'); paintBots(); return; }
+    var o = e.target.closest('[data-wop]'); if(o){ var id = o.getAttribute('data-wop'); WKO = WKO === id ? '' : id; paintBots(); return; }
+    var s = e.target.closest('[data-wsend]'); if(s){ var sid = s.getAttribute('data-wsend'), si = document.querySelector('[data-wsay="'+sid+'"]'), sv = si ? si.value.trim() : ''; if(sv.length < 1){ if(si) si.focus(); return; } s.disabled = true; if(si){ si.value = ''; si.blur(); }
+      call('wkAnswer', {id:sid, text:sv}).then(function(d){ ED = d; paintEd(true); flash('Sent.'); }).catch(why); return; }
+    var k = e.target.closest('[data-wskip]'); if(k){ k.disabled = true; call('wkSkip', {id:k.getAttribute('data-wskip')}).then(function(d){ ED = d; paintEd(true); }).catch(why); return; }
+    var g = e.target.closest('[data-wold]'); if(g){ var act = g.getAttribute('data-wold'); g.disabled = true; call('wkOld', {w:g.getAttribute('data-id'), act:act}).then(function(d){ ED = d; paintEd(true); flash(act === 'go' ? 'He is going over them.' : 'Kept as they are.'); }).catch(why); return; }
+    var v = e.target.closest('[data-wvid]'); if(v){ var va = v.getAttribute('data-wvid'), vid = v.getAttribute('data-id');
+      if(va === 'out' && v.getAttribute('data-sure') !== '1'){ v.setAttribute('data-sure', '1'); v.textContent = 'Sure?'; setTimeout(function(){ if(v.parentNode){ v.removeAttribute('data-sure'); v.textContent = 'Take out'; } }, 4000); return; }
+      v.disabled = true; call('wkVid', {id:vid, act:va}).then(function(d){ ED = d; paintEd(true); flash(va === 'redo' ? 'The Editor is redoing it.' : va === 'keep' ? 'Kept.' : 'Taken out.'); }).catch(why); return; }
+  });
+  $('tBots').addEventListener('keydown', function(e){ if(e.key !== 'Enter' || !e.target || !e.target.getAttribute) return; var id = e.target.getAttribute('data-wsay'), b = id ? document.querySelector('[data-wsend="'+id+'"]') : null; if(b){ e.preventDefault(); b.click(); } });
   // ---- Round 150: his birthday: confetti, a card, his song, and a line on the first screen for the day ----
   var BD = null, BDAC = null;
   var BD_F = {G4:392, A4:440, B4:493.88, C5:523.25, D5:587.33, E5:659.25, F5:698.46, G5:783.99};

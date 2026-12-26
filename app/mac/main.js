@@ -1047,13 +1047,18 @@ function ccFind() {
   return null;
 }
 function ccModel(m) { m = String(m || ''); if (/^claude-(fable|opus|sonnet|haiku)-\d+-\d+$/.test(m)) return m; return /opus/.test(m) ? 'opus' : /haiku/.test(m) ? 'haiku' : /fable/.test(m) ? 'fable' : 'sonnet'; }
+// Round 154: nothing the app starts may open Instagram, TikTok, Facebook or Threads pages from this Mac: his accounts
+// and his address stay out of it. Public numbers come through Meta's own key and through Apify's servers instead.
+const CC_SOCIAL = ['instagram.com', 'tiktok.com', 'facebook.com', 'threads.net', 'threads.com', 'fb.com', 'fb.watch'];
+const CC_NO_SOCIAL = CC_SOCIAL.reduce((a, d) => a.concat(['WebFetch(domain:' + d + ')', 'WebFetch(domain:www.' + d + ')', 'WebFetch(domain:m.' + d + ')', 'WebFetch(domain:*.' + d + ')']), []).join(',');
+const CC_SOCIAL_SAY = '\n\nNever open, fetch or scrape pages of instagram.com, tiktok.com, facebook.com or threads from this computer (no WebFetch, no curl, no script, no browser): the owner’s accounts must not be put at risk. Use what web search results say about them, and the numbers you are given.';
 function ccExec(prompt, sys, o) {
   o = o || {};
   return new Promise((res) => {
     const bin = ccFind(); if (!bin) return res({ ok: false, notFound: true, error: 'Claude Code isn’t installed on this Mac.' });
     const dir = o.dir || fs.mkdtempSync(path.join(os.tmpdir(), 'op-cc-'));
     const sf = path.join(dir, 'system.txt'); fs.writeFileSync(sf, sys || '');
-    const args = ['-p', '--output-format', 'json', '--model', ccModel(o.model), '--system-prompt-file', sf, '--tools', (o.tools || []).join(','), '--no-session-persistence', '--strict-mcp-config', '--max-turns', String(o.turns || 1)];
+    const args = ['-p', '--output-format', 'json', '--model', ccModel(o.model), '--system-prompt-file', sf, '--tools', (o.tools || []).join(','), '--disallowedTools', CC_NO_SOCIAL, '--no-session-persistence', '--strict-mcp-config', '--max-turns', String(o.turns || 1)];
     let out = '', err = '', done = false;
     const p = spawn(bin, args, { cwd: dir, env: Object.assign({}, process.env, { PATH: ccEnvPath() }), stdio: ['pipe', 'pipe', 'pipe'] });
     const t = setTimeout(() => { if (!done) { try { p.kill('SIGKILL'); } catch (e) {} } }, o.timeout || 600000);
@@ -1092,7 +1097,7 @@ async function ccMessages(req) {
   const webMax = (req.tools || []).reduce((m, t) => t && /web_search/.test(String(t.type || '')) ? Math.max(m, Number(t.max_uses) || 0) : m, 0);   // (Round 149: a deep research asks for more searches)
   let sys = typeof req.system === 'string' ? req.system : (req.system || []).map(block).join('\n\n');
   if (tools.length) sys += '\n\n# Tools\nYou can use these tools. To call tools, end your answer with exactly one block:\n<tool_calls>[{"name":"tool_name","input":{…}}]</tool_calls>\n(several calls in the array run together; any text before the block is shown as what you say). You get the results in the next message as <tool_result> blocks. When you need no tool, just answer.\n' + tools.map((t) => '## ' + t.name + '\n' + (t.description || '') + '\nInput (JSON Schema): ' + JSON.stringify(t.input_schema)).join('\n\n');
-  if (web) sys += '\n\nYou can search the web with your WebSearch and WebFetch tools when it helps.';
+  if (web) sys += '\n\nYou can search the web with your WebSearch and WebFetch tools when it helps.' + CC_SOCIAL_SAY;
   sys += '\n\nFiles mentioned as ./file-N are in your working folder; open pictures and documents with the Read tool when you need to see them.';
   const msgs = req.messages || [];
   const prompt = msgs.length === 1 && msgs[0].role === 'user' ? content(msgs[0].content)
@@ -1145,38 +1150,79 @@ ipcMain.handle('gg:get', async (e, id) => {
   const r = await ggReq('GET', '/interactions/' + id); if (!(r.status >= 200 && r.status < 300)) return { ok: false, status: r.status, error: ggErr(r) };
   const st = String(r.j.status || '').toLowerCase(); return { ok: true, status: st, text: st === 'completed' ? ggText(r.j).slice(0, 120000) : '', error: st === 'failed' || st === 'cancelled' ? ggErr(r) : '' };
 });
-// 2) The research window: a browser of its own inside Operator. He signs in to Instagram / TikTok there once (the sign-in
-//    stays in this window's own storage); the Analyst then opens pages in it, in the background, and reads what is on
-//    them. One page at a time, at a reading pace, and only pages on the sites listed here.
-const SC_PART = 'persist:op-research', SC_OK = /(^|\.)(instagram\.com|tiktok\.com|youtube\.com|facebook\.com)$/i;
-let scWin = null, scBusy = false;
-const scUrl = (u) => { try { const x = new URL(String(u || '')); return x.protocol === 'https:' && SC_OK.test(x.hostname) ? x : null; } catch (e) { return null; } };
-ipcMain.handle('sc:open', (e, u) => {
-  const x = scUrl(u); if (!x) return { ok: false, error: 'not a page the research window opens' };
-  if (scWin && !scWin.isDestroyed()) { scWin.loadURL(x.href); scWin.show(); scWin.focus(); return { ok: true }; }
-  scWin = new BrowserWindow({ width: 480, height: 820, title: 'Research window', autoHideMenuBar: true, webPreferences: { partition: SC_PART, contextIsolation: true, nodeIntegration: false, sandbox: true } });
-  scWin.webContents.setWindowOpenHandler(({ url }) => { const y = scUrl(url); if (y) scWin.loadURL(y.href); return { action: 'deny' }; });
-  scWin.on('closed', () => { scWin = null; }); scWin.loadURL(x.href); return { ok: true };
+// 2) (Round 154) The signed-in research window is gone: he does not want an account or this Mac's address put at risk.
+//    Public Instagram / TikTok data now comes through Apify: their servers fetch public pages, logged out. Nothing is
+//    signed in, and no request to Instagram or TikTok leaves this Mac. The token is his (free plan: $5 of use a month,
+//    it pauses when that is used up). Only the Actors listed here can be started, and every run has a cost cap.
+const AP_ACTS = { tt: 'clockworks~tiktok-scraper', ig: 'apify~instagram-hashtag-scraper' };
+function apKey() { try { return fs.readFileSync(path.join(DATA_DIR, 'apify.key'), 'utf8').split('\n')[0].trim(); } catch (e) { return ''; } }
+function apReq(method, p, body, ms) {
+  const https = require('https'), key = apKey();
+  if (!key) return Promise.resolve({ status: 401, j: { error: { message: 'No Apify key saved.' } } });
+  return new Promise((res) => {
+    const data = body ? Buffer.from(JSON.stringify(body)) : null;
+    const rq = https.request({ hostname: 'api.apify.com', path: '/v2' + p, method, headers: Object.assign({ Authorization: 'Bearer ' + key, Accept: 'application/json' }, data ? { 'Content-Type': 'application/json', 'Content-Length': data.length } : {}), timeout: ms || 60000 }, (r) => {
+      let t = ''; r.on('data', (d) => { t += d; if (t.length > 6e6) rq.destroy(); }); r.on('end', () => { let j = null; try { j = JSON.parse(t); } catch (e) { j = { raw: t.slice(0, 300) }; } res({ status: r.statusCode, j }); });
+    });
+    rq.on('timeout', () => { rq.destroy(); res({ status: 0, j: { error: { message: 'Apify took too long to answer.' } } }); });
+    rq.on('error', (e) => res({ status: 0, j: { error: { message: String(e.message) } } }));
+    if (data) rq.write(data); rq.end();
+  });
+}
+const apErr = (r) => { const e = (r.j && r.j.error) || {}; return String(e.message || e.type || (r.j && r.j.raw) || ('Apify answered ' + r.status)).slice(0, 240); };
+const apWords = (L, n) => (Array.isArray(L) ? L : []).map((w) => String(w || '').replace(/[^\p{L}\p{N} _.-]/gu, '').trim().slice(0, 50)).filter(Boolean).slice(0, n);
+ipcMain.handle('ap:has', () => ({ ok: true, has: !!apKey() }));
+ipcMain.handle('ap:set', async (e, key) => {
+  const f = path.join(DATA_DIR, 'apify.key'); key = String(key || '').trim();
+  if (!key) { try { fs.unlinkSync(f); } catch (x) {} return { ok: true, has: false }; }
+  if (!/^[\w-]{20,120}$/.test(key)) return { ok: false, error: 'That doesn’t look like an Apify key.' };
+  let old = ''; try { old = fs.readFileSync(f, 'utf8'); } catch (x) {}
+  try { fs.writeFileSync(f, key + '\n', { mode: 0o600 }); } catch (x) { return { ok: false, error: String(x && x.message || x) }; }
+  const r = await apReq('GET', '/users/me', null, 20000);
+  if (r.status === 200) return { ok: true, has: true };
+  try { if (old) fs.writeFileSync(f, old, { mode: 0o600 }); else fs.unlinkSync(f); } catch (x) {}
+  return { ok: false, error: r.status === 401 ? 'Apify didn’t accept that key.' : apErr(r) };
 });
-ipcMain.handle('sc:read', async (e, o) => {
-  o = o || {}; const x = scUrl(o.url); if (!x) return { ok: false, error: 'not a page the research window opens' };
-  if (scBusy) return { ok: false, error: 'busy' }; scBusy = true; let w = null;
-  const nap = (ms) => new Promise((r) => setTimeout(r, ms));
-  try {
-    w = new BrowserWindow({ width: 430, height: 900, show: false, webPreferences: { partition: SC_PART, contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false } });
-    w.webContents.setAudioMuted(true); w.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-    w.webContents.on('will-navigate', (ev, url) => { if (!scUrl(url)) ev.preventDefault(); });
-    await Promise.race([w.loadURL(x.href), nap(30000)]); await nap(4000 + Math.random() * 2500);
-    const n = Math.max(0, Math.min(6, Number(o.scroll) || 3));
-    for (let i = 0; i < n; i++) { if (w.isDestroyed()) break; await w.webContents.executeJavaScript('window.scrollBy(0, Math.round(window.innerHeight * 0.9)); 1', true).catch(() => {}); await nap(2500 + Math.random() * 2500); }
-    const r = await w.webContents.executeJavaScript(`(function(){ var seen = {}, links = []; [].slice.call(document.querySelectorAll('a[href]')).forEach(function(a){ var h = a.href || ''; if(!/\\/(reel|reels|p|video|shorts)\\/[\\w-]+/.test(h) || seen[h]) return; seen[h] = 1; var img = a.querySelector('img'), t = (a.getAttribute('aria-label') || (img && img.alt) || a.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 220); links.push({u:h.split('?')[0], t:t}); });
-      var wall = !!document.querySelector('input[name="username"], input[name="password"], input[type="password"]');
-      return {title:document.title, url:location.href, text:(document.body ? document.body.innerText : '').replace(/\\n{3,}/g, '\\n\\n').slice(0, 9000), links:links.slice(0, 40), wall:wall}; })()`, true);
-    return Object.assign({ ok: true }, r);
-  } catch (x2) { return { ok: false, error: String(x2 && x2.message || x2) }; }
-  finally { try { if (w && !w.isDestroyed()) w.destroy(); } catch (x3) {} scBusy = false; }
+// one pull: the top public videos for a few words (kind tt = TikTok, ig = Instagram reels), or an account's latest (tt)
+ipcMain.handle('ap:find', async (e, o) => {
+  o = o || {}; const kind = o.kind === 'ig' ? 'ig' : 'tt', act = AP_ACTS[kind], per = Math.max(3, Math.min(20, Number(o.n) || 10));
+  const words = apWords(o.words, 3), who = kind === 'tt' ? apWords(o.accounts, 3).map((w) => w.replace(/\s+/g, '')) : [];
+  if (!words.length && !who.length) return { ok: false, error: 'nothing to look for' };
+  const tags = words.map((w) => w.replace(/[\s.-]+/g, '').toLowerCase()).filter(Boolean);
+  const input = kind === 'tt'
+    ? Object.assign({ resultsPerPage: per, shouldDownloadVideos: false, shouldDownloadCovers: false, shouldDownloadSlideshowImages: false, shouldDownloadAvatars: false, shouldDownloadMusicCovers: false, proxyCountryCode: 'None' }, who.length ? { profiles: who, profileSorting: 'latest' } : { hashtags: tags })
+    : { hashtags: words, keywordSearch: words.some((w) => /\s/.test(w)), resultsType: 'reels', resultsLimit: per };
+  const total = per * Math.max(1, who.length || words.length), cap = Math.min(0.5, Math.max(0.05, total * 0.006));
+  const r = await apReq('POST', '/acts/' + act + '/run-sync-get-dataset-items?timeout=240&maxItems=' + total + '&maxTotalChargeUsd=' + cap.toFixed(2) + '&clean=true&format=json&limit=' + total, input, 290000);
+  if (!(r.status >= 200 && r.status < 300) || !Array.isArray(r.j)) return { ok: false, status: r.status, error: r.status === 408 ? 'Apify was still working after 4 minutes.' : r.status === 402 || r.status === 403 ? 'Apify’s free use for this month is used up.' : apErr(r) };
+  const num = (v) => { v = Number(v); return isFinite(v) && v >= 0 ? v : null; }, cut = (t, n) => String(t || '').replace(/\s+/g, ' ').trim().slice(0, n);
+  const items = r.j.filter((x) => x && !x.error).map((x) => kind === 'tt'
+    ? { site: 'tt', url: cut(x.webVideoUrl, 300), text: cut(x.text, 260), views: num(x.playCount), likes: num(x.diggCount), comments: num(x.commentCount), shares: num(x.shareCount), saves: num(x.collectCount), secs: num(x.videoMeta && x.videoMeta.duration), by: cut(x.authorMeta && x.authorMeta.name, 60), fans: num(x.authorMeta && x.authorMeta.fans), sound: x.musicMeta && !x.musicMeta.musicOriginal ? cut(x.musicMeta.musicName, 80) : '', at: cut(x.createTimeISO, 30), ad: !!x.isAd, q: cut(x.searchQuery || x.input, 60) }
+    : { site: 'ig', url: cut(x.url, 300), text: cut(x.caption, 260), views: num(x.videoPlayCount != null ? x.videoPlayCount : x.igPlayCount), likes: num(x.likesCount), comments: num(x.commentsCount), shares: num(x.reshareCount != null ? x.reshareCount : x.sharesCount), saves: null, secs: num(x.videoDuration), by: cut(x.ownerUsername, 60), fans: null, sound: cut(x.musicInfo && (x.musicInfo.song_name || x.musicInfo.songName), 80), at: cut(x.timestamp, 30), ad: false, q: cut(x.inputUrl, 80) })
+    .filter((x) => x.url || x.text);
+  return { ok: true, kind, items: items.slice(0, total) };
 });
-ipcMain.handle('sc:clear', async () => { try { const { session } = require('electron'); await session.fromPartition(SC_PART).clearStorageData(); return { ok: true }; } catch (x) { return { ok: false, error: String(x && x.message || x) }; } });
+// ---------- Round 154: what the workers need, in one look ----------
+// Claude Code installed and signed in (asked of Claude Code itself; only yes / no leaves this function), the editing
+// tools, which keys are saved (never their contents), the app's source, Op's permissions.
+let WK_AUTH = { at: 0, v: null, p: null };
+function wkSigned() {
+  const b = ccFind(); if (!b) return Promise.resolve(null); if (Date.now() - WK_AUTH.at < 60000) return Promise.resolve(WK_AUTH.v); if (WK_AUTH.p) return WK_AUTH.p;
+  const read = (t) => { try { t = String(t || ''); const j = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)); return typeof j.loggedIn === 'boolean' ? j.loggedIn : null; } catch (x) { return null; } };
+  WK_AUTH.p = new Promise((res) => {
+    try { require('child_process').execFile(b, ['auth', 'status'], { timeout: 15000, encoding: 'utf8', env: Object.assign({}, process.env, { PATH: ccEnvPath() }) }, (err, out) => res(read(out))); } catch (x) { res(null); }
+  }).then((v) => { WK_AUTH = { at: Date.now(), v, p: null }; return v; });
+  return WK_AUTH.p;
+}
+ipcMain.handle('wk:env', async () => {
+  const out = { ok: true, cc: { found: !!ccFind(), signed: null }, ed: { ready: false }, fx: { ready: false }, mt: false, ap: false, gg: false, repo: false, hands: { access: false, screen: false, helper: false } };
+  try { out.cc.signed = await wkSigned(); } catch (x) {}
+  try { out.ed.ready = edReady(); } catch (x) {} try { out.fx.ready = fxReady(); } catch (x) {}
+  try { out.mt = !!metaInit().hasKey(); } catch (x) {} try { out.ap = !!apKey(); } catch (x) {} try { out.gg = !!ggKey(); } catch (x) {}
+  try { out.repo = [path.join(HOME, 'Documents', 'operator-repo')].some((d) => fs.existsSync(path.join(d, 'app', 'scripts', 'build.py')) && fs.existsSync(path.join(d, '.git'))); } catch (x) {}
+  try { const { systemPreferences } = require('electron'); out.hands = { access: systemPreferences.isTrustedAccessibilityClient(false), screen: systemPreferences.getMediaAccessStatus('screen') === 'granted', helper: fs.existsSync(OP_HAND) }; } catch (x) {}
+  return out;
+});
 // ---------- Round 99: teleprompter text out: save to Downloads + the macOS share menu (AirDrop) ----------
 ipcMain.handle('tp:share', (e, o) => {
   try {
@@ -1664,8 +1710,8 @@ function opTaskLabel(b) {
 ipcMain.handle('op:task', (e, o) => new Promise((res) => {
   o = o || {}; const bin = ccFind(); if (!bin) return res({ ok: false, error: 'Claude Code isn’t installed on this Mac.' });
   const id = String(o.id || Date.now()), work = path.join(app.getPath('userData'), 'Op-work'); try { fs.mkdirSync(work, { recursive: true }); } catch (x) {}
-  const sf = path.join(work, o.sys ? 'op-edit-' + id.replace(/[^\w-]/g, '') + '.txt' : 'op-task.txt'); fs.writeFileSync(sf, o.sys ? String(o.sys) : opTaskSys(o));
-  const args = ['-p', '--output-format', 'stream-json', '--verbose', '--model', ccModel(o.model || 'sonnet'), '--append-system-prompt-file', sf, '--allowedTools', o.tools ? String(o.tools) : 'Bash,Read,Write,Edit,Glob,Grep,WebSearch,WebFetch', '--disallowedTools', 'Bash(rm:*),Bash(sudo:*),Bash(rm -rf:*)', '--add-dir', HOME, '--add-dir', '/Volumes', '--strict-mcp-config', '--max-turns', String(o.turns || 120)];
+  const sf = path.join(work, o.sys ? 'op-edit-' + id.replace(/[^\w-]/g, '') + '.txt' : 'op-task.txt'); fs.writeFileSync(sf, (o.sys ? String(o.sys) : opTaskSys(o)) + CC_SOCIAL_SAY);
+  const args = ['-p', '--output-format', 'stream-json', '--verbose', '--model', ccModel(o.model || 'sonnet'), '--append-system-prompt-file', sf, '--allowedTools', o.tools ? String(o.tools) : 'Bash,Read,Write,Edit,Glob,Grep,WebSearch,WebFetch', '--disallowedTools', 'Bash(rm:*),Bash(sudo:*),Bash(rm -rf:*),' + CC_NO_SOCIAL, '--add-dir', HOME, '--add-dir', '/Volumes', '--strict-mcp-config', '--max-turns', String(o.turns || 120)];
   if (o.resume) args.push('--resume', String(o.resume));
   const pre = (id.match(/^(ed-.+-)\d+$/) || [])[1], twin = pre ? Object.keys(OP_TASKS).filter((k) => k !== id && k.startsWith(pre)) : []; if (twin.length) procEnd(twin.map((k) => OP_TASKS[k].pid));   // (the page was reloaded in the middle of this video's edit)
   let buf = '', err = '', session = o.resume || '', last = '', done = false;

@@ -35,6 +35,10 @@ fn = (function(base){ return function(){ const r = base.apply(this, arguments); 
 - In `String.replace` with HTML that may contain `$`, pass a function as the replacement.
 - Grep a name before declaring it (clashes happen). One-time migrations go in `setTimeout(…, 0)`.
 - Op's tools: push to `OP_TOOLS`, handle in an `opRunTool` wrapper. Phone calls: wrap `r72PhoneCall(name, args)`.
+- Workers: a round that changes how a worker works (his prompt, his rules) raises his number in `R154_PROC`
+  (`src/js/32z9zzx-r154.js`) and adds a line to `R154_NEW`: that is what makes him go over what he made before.
+  A new thing a worker can't run without goes in `r154Needs`. Never let the app sign in to, or fetch pages of,
+  Instagram/TikTok/Facebook (his words: "i dont want to risk getting my IP or account banned").
 - Frames: since R83 `requestAnimationFrame` is one scheduler (idle = 1 fps, asleep = waits); keep cancel working.
 
 ## On Andre's Mac (where rounds are built now)
