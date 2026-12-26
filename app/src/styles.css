@@ -14484,3 +14484,7 @@ textarea.r134-full{ width:100%; white-space:pre-wrap; resize:vertical; }
 .r124-list h5 .r145-all{ float:right; border:0; background:none; color:var(--accent, #F5B84B); font:inherit; font-size:12px; font-weight:700; letter-spacing:0; text-transform:none; cursor:pointer; padding:0; }
 .r124-hd .r145-ea{ margin-left:auto; flex:none; }
 .r145-lnks{ display:flex; justify-content:center; align-items:center; gap:22px; } .r145-lnks .r94-lnk{ margin:0; }
+
+/* ===== ROUND 146: Post groups fold ===== */
+.r146-f{ display:inline-flex; align-items:center; gap:6px; border:0; background:none; color:inherit; font:inherit; padding:0; cursor:pointer; } .r146-f svg{ width:12px; height:12px; opacity:.6; transform:rotate(90deg); transition:transform .15s; } .r146-f[aria-expanded="false"] svg{ transform:none; }
+.r146-f:hover b{ opacity:1; } .r142-gh.is-shut{ border-bottom-color:transparent; padding-bottom:2px; }

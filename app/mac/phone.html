@@ -145,6 +145,7 @@
   .hstats b{ display:block; font-size:18px; font-weight:750; } .hstats small{ font-size:11px; color:var(--dim); }
   .hbar{ height:6px; border-radius:99px; background:rgba(255,255,255,.07); overflow:hidden; margin-top:14px; } .hbar i{ display:block; height:100%; border-radius:99px; background:linear-gradient(90deg, var(--hc), #fff); }
   .hacts{ display:grid; grid-template-columns:2fr 1fr; gap:8px; margin-bottom:12px; }
+  .hwait{ display:flex; align-items:center; gap:10px; width:100%; height:50px; margin:0 0 12px; padding:0 14px; border-radius:16px; border:1px solid rgba(52,211,153,.4); background:rgba(52,211,153,.08); color:inherit; font:inherit; text-align:left; } .hwait.hide{ display:none; } .hwait b{ flex:1; min-width:0; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .hwait i{ font-style:normal; font-size:22px; opacity:.6; }
   .hacts .big{ height:58px; } .hacts .chip{ height:58px; }
   .je small b{ color:var(--text); font-weight:700; }
 
@@ -309,6 +310,7 @@
   .k8go{ width:100%; margin-top:8px; background:#F5A623; color:#1a1203; font-weight:700; }
   .pres{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; margin:10px 0 8px; } .pres input{ width:100%; min-width:0; }
   .pcap{ margin:8px 0 2px; font-size:13.5px; line-height:1.4; white-space:pre-wrap; opacity:.9; max-height:7.2em; overflow:hidden; }
+  .enote p b{ display:inline; margin:0; }
   .enote{ margin:0 0 14px; padding:12px; border-radius:14px; background:rgba(255,255,255,.05); } .enote b{ display:block; margin-bottom:6px; } .enote p{ margin:0; white-space:pre-wrap; font-size:14px; line-height:1.5; }
   .eauto{ display:flex; align-items:center; gap:12px; margin:0 0 14px; padding:10px 12px; border-radius:14px; border:1px solid rgba(255,255,255,.12); } .eauto.on{ border-color:rgba(94,178,255,.5); background:rgba(94,178,255,.08); } .eauto div{ flex:1; min-width:0; } .eauto b{ display:block; } .eauto span{ display:block; font-size:13px; opacity:.8; }
   .emix{ margin:10px 0 12px; padding:10px 12px; border-radius:14px; background:rgba(255,209,102,.08); border:1px solid rgba(255,209,102,.3); font-size:13.5px; } .emix span{ display:block; margin-bottom:8px; font-weight:600; }
@@ -438,9 +440,9 @@
   .prow .pcap{ max-height:2.8em; margin:8px 0 0; } .prow .pcap.open{ max-height:none; }
   .prow .pacts{ margin-top:8px; gap:6px; } .prow .pacts .chip{ height:40px; padding:0 6px; font-size:13.5px; } .prow .pacts .chip.on{ border-color:rgba(52,211,153,.45); color:#6ee7b7; } .prow .pacts .pgo{ background:var(--gold, #f5b84b); border-color:transparent; color:#1a1206; font-weight:750; }
   .psort{ margin:0 0 4px; gap:6px; } .psort button{ padding:7px 14px; font-size:13px; }
-  .pdh{ display:flex; align-items:center; gap:8px; padding:14px 0 4px; border-bottom:1px solid var(--line); } .pdh b{ font-size:11px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); } .pdh.late b{ color:#f87171; }
+  .pdh{ display:flex; align-items:center; gap:8px; width:100%; padding:14px 0 8px; border:0; border-bottom:1px solid var(--line); background:none; color:inherit; font:inherit; text-align:left; } .pdh em{ margin-left:auto; font-style:normal; font-size:20px; line-height:1; color:var(--dim); transition:transform .15s; } .pdh.open em{ transform:rotate(90deg); } .pdh b{ font-size:11px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); } .pdh.late b{ color:#f87171; }
   .pdh i{ font-style:normal; min-width:20px; height:18px; padding:0 6px; border-radius:999px; background:rgba(255,255,255,.08); font-size:11px; font-weight:700; line-height:18px; text-align:center; } .pdh + .prow{ border-top:0; }
-  .prow .pacts .pmo{ flex:none; width:44px; font-size:18px; padding:0; } .prow .pacts2{ margin-top:6px; } .pacts2{ display:flex; gap:6px; margin-top:8px; } .pacts2 .chip{ flex:1; height:40px; font-size:13.5px; }
+  .prow{ padding:9px 0; } .prow .prh .pdt{ flex:none; margin:0; } .prow.open .prh{ flex-wrap:wrap; } .prow.open .prh > div{ flex:1 1 60%; } .prow.open .prh b{ white-space:normal; } .prow .pacts2{ margin-top:6px; } .pacts2{ display:flex; gap:6px; margin-top:8px; } .pacts2 .chip{ flex:1; height:40px; font-size:13.5px; }
   .oldb{ display:block; width:100%; margin:12px 0 0; height:44px; border-radius:14px; border:1px solid var(--line); background:none; color:var(--dim); font:inherit; font-size:14px; font-weight:650; } .oldb.hide{ display:none; }
   #eOld .jcl{ width:100%; margin:0 0 4px; } #eOld .presb{ max-width:none; }
   .pmore{ float:right; border:0; background:none; color:var(--dim); font:inherit; font-size:12px; font-weight:700; letter-spacing:0; text-transform:none; padding:0; }
@@ -562,6 +564,7 @@
       <button class="chip" id="brk"><span>&#9749;</span><em id="brkT" style="font-style:normal">Break</em></button>
       <button class="chip hide" id="brk5">+5 min</button><button class="chip hide" id="brk15">+15</button>
     </div>
+    <button class="hwait hide" id="hWait"><span>&#129302;</span><b id="hWaitT"></b><i>&rsaquo;</i></button>
     <button class="wkb hide" id="gmB" data-al="gm"><span>&#9728;&#65039;</span>Start good morning</button>
     <div class="card nite" id="nite">
       <div class="nite-h"><div><small id="niteK">Alarm</small><b id="niteA">–</b></div><button class="chip" id="niteSet">Change</button></div>
@@ -878,6 +881,8 @@
     $('today').innerHTML = rows.join('') || '<div class="item"><b style="color:var(--dim)">Nothing on today.</b></div>';
   }
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); }
+  // (Round 146) Op writes **bold**, - lists and # headings: show them as that, not as symbols
+  function rich(s){ return esc(s).replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/(^|\n)[ \t]*[-*] +/g, '$1• ').replace(/(^|\n)#{1,4} +([^\n]+)/g, '$1<b>$2</b>'); }
 
   // ---- the tabs ----
   var tab = 'Now', more = 'clients';
@@ -955,7 +960,7 @@
   function msgsHtml(j){
     return j.chat.map(function(m){
       var r = m.rule ? '<div class="erule"><b>'+esc(m.rule.text)+'</b><small>'+esc(m.rule.scope)+'</small>'+(m.rule.state === 'ask' ? '<div class="row"><button class="chip" data-er="'+j.id+'|'+m.i+'|0">Not that</button><button class="chip" data-er="'+j.id+'|'+m.i+'|1">Add it</button></div>' : '<em>'+(m.rule.state === 'ok' ? '&#10003; In the algorithm' : 'Left out')+'</em>')+'</div>' : '';
-      return '<div class="em '+(m.who === 'me' ? 'me' : 'op')+'">'+esc(m.text)+r+'</div>';
+      return '<div class="em '+(m.who === 'me' ? 'me' : 'op')+'">'+(m.who === 'me' ? esc(m.text) : rich(m.text))+r+'</div>';
     }).join('') + (j.busy ? '<div class="em op busy">Op is thinking…</div>' : '');
   }
   function paintEd(full){
@@ -1097,7 +1102,7 @@
     if(btn){ btn.disabled = true; btn.textContent = 'Opening…'; }
     return call('edBack', {job:id}).then(function(d){
       if(!d || d.say || !d.back){ say(esc((d && d.say) || 'Update Operator on the Mac for this.')); if(btn){ btn.disabled = false; btn.textContent = 'Edit again'; } return; }
-      ED = d; OLD = false; PM = ''; PR = ''; RV = id; if(CS !== 'edit') showC('edit'); $('eReview').innerHTML = ''; showE('review'); paintEd(true); RV = id; revPick(); window.scrollTo(0, 0); flash('Back in Review.');
+      ED = d; OLD = false; PO = ''; PR = ''; RV = id; if(CS !== 'edit') showC('edit'); $('eReview').innerHTML = ''; showE('review'); paintEd(true); RV = id; revPick(); window.scrollTo(0, 0); flash('Back in Review.');
     }).catch(why);
   }
   $('eOldB').onclick = function(){ OLD = true; OLDQ = ''; $('eOld').innerHTML = ''; oldShow(); loadOld(); window.scrollTo(0, 0); };
@@ -1115,16 +1120,18 @@
     if(!ED || !ED.mac){ $('bYou').innerHTML = $('bTeam').innerHTML = '<div class="card">Open Operator on the Mac.</div>'; return; }
     var n = botsN(), sy = document.querySelector('#bSeg [data-bs="you"]'); if(sy) sy.textContent = 'For you'+(n ? ' ('+n+')' : '');
     if(!$('bYou').contains(document.activeElement)){
+      // the full report is in Reports; here only what to do today
+      var nt = ED.note ? String(ED.note.text || '') : '', di = nt.search(/(^|\n)Do today:?[ \t]*(\n|$)/i), todo = di >= 0 ? nt.slice(di).replace(/^\n?Do today:?[ \t]*\n?/i, '').trim() : (nt.length <= 260 ? nt : '');
       var B = ED.builder, h = (ED.lights || []).filter(function(l){ return l.k !== 'app' && l.n; }).map(function(l){ return '<button class="brow" data-bgo="'+esc(l.k)+'"><div><b>'+l.n+' '+esc(l.label)+'</b></div><i>&rsaquo;</i></button>'; }).join('');
       h += postsHtml();
       if(B && B.ready) h += bdHtml();
-      $('bYou').innerHTML = '<div class="card"><h2>Waiting on you</h2>'+(h || '<div class="muted">Nothing is waiting on you.</div>')+'</div>'+(ED.note ? '<div class="card"><h2>Today</h2><div class="enote" style="margin:0"><p>'+esc(ED.note.text)+'</p></div></div>' : '');
+      $('bYou').innerHTML = '<div class="card"><h2>Waiting on you</h2>'+(h || '<div class="muted">Nothing is waiting on you.</div>')+'</div>'+(todo ? '<div class="card"><h2>'+(di >= 0 ? 'Do today' : 'Today')+'</h2><div class="enote" style="margin:0"><p>'+rich(todo)+'</p></div></div>' : '');
     }
     var W = (ED.workers || []).map(function(w){ if(w.id === 'edit' && ED.auto) return '<div class="eauto'+(ED.auto.on ? ' on' : '')+'"><div><b>'+esc(ED.auto.name || w.name)+'</b><span>'+esc(ED.auto.on ? (ED.auto.line || w.line || '') : 'Off')+'</span></div><button class="chip" data-eauto="'+(ED.auto.on ? '0' : '1')+'">'+(ED.auto.on ? 'Turn off' : 'Turn on')+'</button></div>';
       return '<div class="eauto ewk'+(w.on ? ' on' : '')+'"><div><b>'+esc(w.name)+'</b><span>'+esc(w.on ? (w.line || '') : 'Off')+'</span></div><button class="chip" data-ewk="'+w.id+'" data-on="'+(w.on ? '0' : '1')+'">'+(w.on ? 'Turn off' : 'Turn on')+'</button></div>'; }).join('');
     $('bTeam').innerHTML = '<div class="card"><h2>The team</h2>'+W+(ED.builder && !ED.builder.ready ? bdHtml() : '')+'</div>'+
       ((ED.log || []).length ? '<div class="card"><h2>Done lately</h2>'+ED.log.map(function(x){ return '<div class="blog"><span>'+esc(x.t)+'</span><small>'+esc(x.ago)+'</small></div>'; }).join('')+'</div>' : '');
-    $('bRep').innerHTML = (ED.note ? '<div class="card"><h2>Daily report</h2><div class="enote" style="margin:0"><p>'+esc(ED.note.text)+'</p></div></div>' : '')+(((ED.briefs || []).length) ? '<div class="card"><h2>What’s working</h2>'+briefsHtml()+'</div>' : '')+(!ED.note && !(ED.briefs || []).length ? '<div class="card"><div class="muted">No reports yet. Turn on the Analyst in Team.</div></div>' : '');
+    $('bRep').innerHTML = (ED.note ? '<div class="card"><h2>Daily report</h2><div class="enote" style="margin:0"><p>'+rich(ED.note.text)+'</p></div></div>' : '')+(((ED.briefs || []).length) ? '<div class="card"><h2>What’s working</h2>'+briefsHtml()+'</div>' : '')+(!ED.note && !(ED.briefs || []).length ? '<div class="card"><div class="muted">No reports yet. Turn on the Analyst in Team.</div></div>' : '');
   }
   $('tBots').addEventListener('click', function(e){
     var g = e.target.closest('[data-bgo]'); if(g){ var k = g.getAttribute('data-bgo'); show('Shoot'); if(k === 'review'){ showC('edit'); showE('review'); } else showC(k === 'post' ? 'post' : 'scripts'); return; }
@@ -1132,7 +1139,10 @@
     var au = e.target.closest('[data-eauto]'); if(au){ au.disabled = true; call('edAuto', {on:au.getAttribute('data-eauto') === '1'}).then(function(d){ ED = d; paintEd(true); flash(d.auto && d.auto.on ? 'The Editor is on.' : 'The Editor is off.'); }).catch(why); return; }
   });
   var paintEd144 = paintEd; paintEd = function(full){ paintEd144(full); try{ paintBots(); }catch(e){} try{ tileBots(); }catch(e){} };
-  function tileBots(){ if(!ED || !ED.r144 || !$('tlBots')) return; var n = botsN(), on = (ED.workers || []).filter(function(w){ return w.id === 'edit' ? (ED.auto && ED.auto.on) : w.on; }).length; $('tlBots').textContent = n ? n+' waiting on you' : on ? on+' on' : 'All off'; }
+  function homeWait(){ var b = $('hWait'); if(!b) return; var P = []; if(ED && ED.r144){ (ED.lights || []).forEach(function(l){ if(!l.n) return; if(l.k === 'review') P.push(l.n+' to review'); else if(l.k === 'post') P.push(l.n+' to post'); }); if((ED.posts || []).length) P.push(ED.posts.length+' to approve'); if(ED.builder && ED.builder.ready) P.push('update ready'); } $('hWaitT').textContent = P.join(' · '); b.classList.toggle('hide', !P.length); }
+  $('hWait').onclick = function(){ show('Bots'); };
+  setTimeout(function(){ if(!ED) call('edState').then(function(e){ if(e && e.jobs){ ED = e; tileBots(); } }).catch(function(){}); }, 1200);
+  function tileBots(){ try{ homeWait(); }catch(z){} if(!ED || !ED.r144 || !$('tlBots')) return; var n = botsN(), on = (ED.workers || []).filter(function(w){ return w.id === 'edit' ? (ED.auto && ED.auto.on) : w.on; }).length; $('tlBots').textContent = n ? n+' waiting on you' : on ? on+' on' : 'All off'; }
   // ---- Round 144: Content → Scripts: make them, read them ----
   var SC = {cid:'', d:null, open:''};
   function loadScripts(){ return call('edScriptList', {client:SC.cid}).then(function(d){ SC.d = d; SC.cid = d.cid; paintScripts(); }).catch(function(){ $('cScripts').innerHTML = '<div class="card"><b style="color:var(--dim)">Update Operator on the Mac to see scripts here.</b></div>'; }); }
@@ -1291,22 +1301,29 @@
     var L = d.ready.filter(function(j){ return !PCF || j.client === PCF; }), P = d.posts.filter(function(p){ return !PCF || (p.client || '') === PCF; });
     var chips = names.length > 1 ? '<div class="pcf"><button class="'+(PCF ? '' : 'on')+'" data-pcf="-1">All</button>'+names.map(function(n, i){ return '<button class="'+(PCF === n ? 'on' : '')+'" data-pcf="'+i+'">'+esc(n)+'</button>'; }).join('')+'</div>' : '';
     PCN = names;
-    var many = !PCF && names.length > 1, mode = PS === 'client' && !many ? 'day' : PS, lastH = null;
+    var many = !PCF && names.length > 1, mode = PS === 'client' && !many ? 'day' : PS;
     L = L.slice().sort(function(a, b){ var pa = a.planAt || 0, pb = b.planAt || 0;
       if(mode === 'new') return (b.madeAt || 0) - (a.madeAt || 0);
       if(mode === 'client' && a.client !== b.client) return a.client < b.client ? -1 : 1;
       if(!!pa !== !!pb) return pa ? -1 : 1; if(pa !== pb) return pa - pb; return a.client < b.client ? -1 : a.client > b.client ? 1 : 0; });
+    PMODE = mode;
     var sortSeg = L.length > 1 ? '<div class="seg psort">'+[['client', 'Client'], ['day', 'Day'], ['new', 'Newest']].filter(function(x){ return many || x[0] !== 'client'; }).map(function(x){ return '<button class="'+(mode === x[0] ? 'on' : '')+'" data-psort="'+x[0]+'">'+x[1]+'</button>'; }).join('')+'</div>' : '';
-    var head = function(j){ if(mode === 'new') return ''; var k = mode === 'client' ? j.client : (j.planDay || 'No date'); if(k === lastH) return ''; lastH = k; var n = L.filter(function(x){ return (mode === 'client' ? x.client : (x.planDay || 'No date')) === k; }).length; return '<div class="pdh'+(mode === 'day' && j.late ? ' late' : '')+'"><b>'+esc(k)+'</b><i>'+n+'</i></div>'; };
-    $('pBody').innerHTML = chips+'<div class="card"><h2>Ready to post'+(L.length ? ' <small style="color:var(--dim);font-weight:500">'+L.length+'</small>' : '')+'</h2>'+sortSeg+(L.length ? L.map(function(j){
-      var vid = j.vid || (j.v && j.v.video) || '', open = PW === j.id && vid, more = PM === j.id;
-      return head(j)+'<div class="ejobc prow"><div class="prh">'+(vid ? '<button class="pplay" data-pw="'+j.id+'" aria-label="Watch">'+(open ? '&times;' : '&#9654;&#xFE0E;')+'</button>' : '')+'<div><b>'+esc(j.title)+'</b><span>'+esc([mode === 'client' ? '' : j.client, j.v ? j.v.dur+' sec · v'+(j.ver || j.v.v) : '', j.made ? 'made '+j.made : ''].filter(Boolean).join(' · '))+'</span>'+(j.plan ? '<em class="pdt'+(j.late ? ' late' : '')+'">'+esc(mode === 'day' && j.planTime ? j.planTime : j.plan)+(j.late ? ' · late' : '')+'</em>' : '')+'</div></div>'+
-        (open ? '<video class="evid" controls playsinline autoplay preload="metadata" src="/api/video?c='+encodeURIComponent(code)+'&p='+encodeURIComponent(vid)+'"></video>' : '')+
-        (j.cap ? '<p class="pcap">'+esc(j.cap)+'</p>' : '')+
+    // (Round 146) one short line per video (tap it for the caption and the buttons); a client's or a day's videos fold
+    var keyOf = function(j){ return mode === 'new' ? '' : mode === 'client' ? j.client : (j.planDay || 'No date'); }, G = [];
+    L.forEach(function(j){ var k = keyOf(j), g = G[G.length - 1]; if(!g || g.k !== k){ g = {k:k, rows:[], late:false}; G.push(g); } g.rows.push(j); if(mode === 'day' && j.late) g.late = true; });
+    var few = L.length <= 6, gOpen = function(g, gi){ var f = PF[mode+'|'+g.k]; return f != null ? f : (few || mode === 'new' || (mode === 'day' && gi === 0) || G.length === 1); };
+    var rowH = function(j){
+      var vid = j.vid || (j.v && j.v.video) || '', play = PW === j.id && vid, open = PO === j.id;
+      return '<div class="ejobc prow'+(open ? ' open' : '')+'"><div class="prh" data-po="'+j.id+'">'+(vid ? '<button class="pplay" data-pw="'+j.id+'" aria-label="Watch">'+(play ? '&times;' : '&#9654;&#xFE0E;')+'</button>' : '')+'<div><b>'+esc(j.title)+'</b><span>'+esc([mode === 'client' ? '' : j.client, j.v ? j.v.dur+' sec · v'+(j.ver || j.v.v) : '', j.made ? 'made '+j.made : ''].filter(Boolean).join(' · '))+'</span></div>'+(j.plan ? '<em class="pdt'+(j.late ? ' late' : '')+'">'+esc(open ? j.plan : mode === 'day' && j.planTime ? j.planTime : (j.planShort || j.plan))+(j.late ? ' · late' : '')+'</em>' : '')+'</div>'+
+        (play ? '<video class="evid" controls playsinline autoplay preload="metadata" src="/api/video?c='+encodeURIComponent(code)+'&p='+encodeURIComponent(vid)+'"></video>' : '')+
+        (open ? (j.cap ? '<p class="pcap open">'+esc(j.cap)+'</p>' : '')+
         '<div class="pacts">'+(j.cap ? '<button class="chip" data-pcap="'+j.id+'">Caption</button>' : '')+
         (j.drv || j.drive ? '<button class="chip'+(j.inDrive || j.sent ? ' on' : '')+'" data-pdrv="'+j.id+'">'+(j.inDrive || j.sent ? '&#10003; In Drive' : 'Drive')+'</button>' : '')+
-        (j.them || (j.drive && !j.drv) ? '' : '<button class="chip pgo" data-pj="'+j.id+'">Post</button>')+'<button class="chip pmo'+(more ? ' on' : '')+'" data-pmo="'+j.id+'" aria-label="More">&#8943;</button></div>'+
-        (more ? '<div class="pacts pacts2"><button class="chip" data-pback="'+j.id+'">Edit again</button><button class="chip" data-pdone="'+j.id+'">Mark posted</button></div>' : '')+'</div>'; }).join('') : '<div class="muted">Approved edits show up here.</div>')+'</div>'+
+        (j.them || (j.drive && !j.drv) ? '' : '<button class="chip pgo" data-pj="'+j.id+'">Post</button>')+'</div>'+
+        '<div class="pacts pacts2"><button class="chip" data-pback="'+j.id+'">Edit again</button><button class="chip" data-pdone="'+j.id+'">Mark posted</button></div>' : '')+'</div>'; };
+    var body = G.map(function(g, gi){ var op = gOpen(g, gi), rows = g.rows, cut = mode === 'new' && !PNALL && rows.length > 12 ? rows.slice(0, 12) : rows;
+      return (mode === 'new' ? '' : '<button class="pdh'+(g.late ? ' late' : '')+(op ? ' open' : '')+'" data-pf="'+esc(g.k)+'" aria-expanded="'+(op ? 'true' : 'false')+'"><b>'+esc(g.k)+'</b><i>'+rows.length+'</i><em>&rsaquo;</em></button>')+(op ? cut.map(rowH).join('')+(cut.length < rows.length ? '<button class="oldb" data-pnall="1">All '+rows.length+'</button>' : '') : ''); }).join('');
+    $('pBody').innerHTML = chips+'<div class="card"><h2>Ready to post'+(L.length ? ' <small style="color:var(--dim);font-weight:500">'+L.length+'</small>' : '')+'</h2>'+sortSeg+(L.length ? body : '<div class="muted">Approved edits show up here.</div>')+'</div>'+
       (P.length ? '<div class="card"><h2>Posts</h2>'+P.map(function(p){ return '<div class="item pit"><b>'+esc(p.title)+'<br><small style="color:var(--dim)">'+esc(p.client || '')+' · '+esc(p.date)+' '+esc(p.time || '')+'</small></b><span class="pst '+(p.status === 'Posted' ? 'ok' : /^(Failed|Missed|Partly)/.test(p.status) ? 'bad' : '')+'">'+esc(p.status)+'</span>'+(p.err ? '<small class="perr">'+esc(p.err)+'</small>' : '')+(p.retry ? '<button class="chip" style="margin-top:8px;width:100%" data-prt="'+esc(p.retry)+'">Post now</button>' : '')+'</div>'; }).join('')+'</div>' : '');
     var DN = (d.done || []).filter(function(j){ return !PCF || j.client === PCF; });
     var dnAll = DN.length; if(!PDALL && !PR) DN = DN.slice(0, 4);
@@ -1317,7 +1334,7 @@
         '<button class="presb'+(j.line ? ' on' : '')+'" data-pres="'+j.id+'">'+esc(j.line || 'Results')+'</button>')+'</div>'; }).join('')+'</div>');
     PJ = null; PJ_LIST = d.ready;
   }
-  var PR = '', PDALL = false, PS = '', PM = '';
+  var PR = '', PDALL = false, PS = '', PM = '', PO = '', PF = {}, PNALL = false, PMODE = '';
   document.addEventListener('click', function(e){ var m = e.target.closest && e.target.closest('[data-pdall]'); if(m){ PDALL = !PDALL; paintPost(); } var c = e.target.closest && e.target.closest('.prow .pcap'); if(c) c.classList.toggle('open'); });
   var PCN = [];
   var PJ_LIST = [];
@@ -1345,7 +1362,8 @@
   }
   $('cPost').addEventListener('click', function(e){
     var pso = e.target.closest('[data-psort]'); if(pso){ PS = pso.getAttribute('data-psort'); call('postSort', {sort:PS}).catch(function(){}); paintPost(); return; }
-    var pmo = e.target.closest('[data-pmo]'); if(pmo){ var mi = pmo.getAttribute('data-pmo'); PM = PM === mi ? '' : mi; paintPost(); return; }
+    var pfo = e.target.closest('[data-pf]'); if(pfo){ var fk = PMODE+'|'+pfo.getAttribute('data-pf'); PF[fk] = !pfo.classList.contains('open'); paintPost(); return; }
+    if(e.target.closest('[data-pnall]')){ PNALL = true; paintPost(); return; }
     var pbk = e.target.closest('[data-pback]'); if(pbk){ editAgain(pbk.getAttribute('data-pback'), pbk); return; }
     var pun = e.target.closest('[data-pundo]'); if(pun){ pun.disabled = true; call('edPosted', {job:pun.getAttribute('data-pundo'), undo:1}).then(function(){ PR = ''; flash('Back in Ready to post.'); loadPost(); }).catch(why); return; }
     var prs = e.target.closest('[data-pres]'); if(prs){ var ri = prs.getAttribute('data-pres'); PR = PR === ri && prs.classList.contains('dnt') ? '' : ri; paintPost(); return; }
@@ -1353,8 +1371,9 @@
     var psv = e.target.closest('[data-rsave]'); if(psv){ var box = psv.parentNode, o = {job:psv.getAttribute('data-rsave'), rate:(box.querySelector('[data-rr].on') || psv).getAttribute('data-rr') || ''}; [].forEach.call(box.querySelectorAll('[data-rk]'), function(i){ o[i.getAttribute('data-rk')] = i.value.trim() || 0; }); psv.disabled = true; call('edResults', o).then(function(){ PR = ''; flash('Saved.'); loadPost(); }).catch(why); return; }
     var pf = e.target.closest('[data-pcf]'); if(pf){ var fi = Number(pf.getAttribute('data-pcf')); PCF = fi < 0 ? '' : (PCN[fi] || ''); PW = ''; paintPost(); return; }
     var pw = e.target.closest('[data-pw]'); if(pw){ var wi = pw.getAttribute('data-pw'); PW = PW === wi ? '' : wi; paintPost(); return; }
+    var pop = e.target.closest('[data-po]'); if(pop){ var oi = pop.getAttribute('data-po'); PO = PO === oi ? '' : oi; paintPost(); return; }
     var pcp = e.target.closest('[data-pcap]'); if(pcp){ var pc = pcp.closest('.ejobc').querySelector('.pcap'); copyText(pc ? pc.textContent : '').then(function(){ flash('Caption copied.'); }); return; }
-    var pdn = e.target.closest('[data-pdone]'); if(pdn){ pdn.disabled = true; call('edPosted', {job:pdn.getAttribute('data-pdone')}).then(function(){ PM = ''; flash('Marked as posted.'); loadPost(); }).catch(why); return; }
+    var pdn = e.target.closest('[data-pdone]'); if(pdn){ pdn.disabled = true; call('edPosted', {job:pdn.getAttribute('data-pdone')}).then(function(){ PO = ''; flash('Marked as posted.'); loadPost(); }).catch(why); return; }
     var pj = e.target.closest('[data-pj]'); if(pj){ openPost(pj.getAttribute('data-pj')); return; }
     var prt = e.target.closest('[data-prt]'); if(prt){ if(!confirm('Post it now?')) return; prt.disabled = true; prt.textContent = 'Posting…'; call('postRetry', {id:prt.getAttribute('data-prt')}).then(function(r){ (r && r.ok ? flash : say)(r && r.ok ? 'On its way.' : esc((r && r.error) || 'Didn’t go through.'), r && r.ok); loadPost(); }).catch(why); return; }
     var pd = e.target.closest('[data-pdrv]'); if(pd){ pd.disabled = true; pd.textContent = 'Sending…'; call('postDrive', {job:pd.getAttribute('data-pdrv')}).then(function(r){ if(r && r.say) (r.ok ? flash : say)(esc(r.say), r.ok); loadPost(); }).catch(why); return; }
