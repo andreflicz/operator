@@ -1089,6 +1089,7 @@ async function ccMessages(req) {
   };
   const content = (c) => typeof c === 'string' ? c : (c || []).map(block).filter(Boolean).join('\n');
   const tools = (req.tools || []).filter((t) => t && t.name && t.input_schema), web = (req.tools || []).some((t) => t && /web_search|web_fetch/.test(String(t.type || '')));
+  const webMax = (req.tools || []).reduce((m, t) => t && /web_search/.test(String(t.type || '')) ? Math.max(m, Number(t.max_uses) || 0) : m, 0);   // (Round 149: a deep research asks for more searches)
   let sys = typeof req.system === 'string' ? req.system : (req.system || []).map(block).join('\n\n');
   if (tools.length) sys += '\n\n# Tools\nYou can use these tools. To call tools, end your answer with exactly one block:\n<tool_calls>[{"name":"tool_name","input":{…}}]</tool_calls>\n(several calls in the array run together; any text before the block is shown as what you say). You get the results in the next message as <tool_result> blocks. When you need no tool, just answer.\n' + tools.map((t) => '## ' + t.name + '\n' + (t.description || '') + '\nInput (JSON Schema): ' + JSON.stringify(t.input_schema)).join('\n\n');
   if (web) sys += '\n\nYou can search the web with your WebSearch and WebFetch tools when it helps.';
@@ -1096,7 +1097,7 @@ async function ccMessages(req) {
   const msgs = req.messages || [];
   const prompt = msgs.length === 1 && msgs[0].role === 'user' ? content(msgs[0].content)
     : '<conversation>\n' + msgs.map((m) => '<' + (m.role === 'assistant' ? 'assistant' : 'user') + '>\n' + content(m.content) + '\n</' + (m.role === 'assistant' ? 'assistant' : 'user') + '>').join('\n') + '\n</conversation>\n\nYou are the assistant. Write your next turn (reply to the last user message) — only the new turn, no tags around it.';
-  const r = await ccExec(prompt, sys, { dir, model: req.model, tools: ['Read'].concat(web ? ['WebSearch', 'WebFetch'] : []), turns: 2 + nf + (web ? 8 : 0), timeout: req.timeout_ms || 600000 });
+  const r = await ccExec(prompt, sys, { dir, model: req.model, tools: ['Read'].concat(web ? ['WebSearch', 'WebFetch'] : []), turns: 2 + nf + (web ? Math.max(8, Math.min(30, webMax + 4)) : 0), timeout: req.timeout_ms || 600000 });
   if (!r.ok) return { ok: false, status: r.notFound ? 503 : 500, cc: true, j: { error: { type: r.notFound ? 'cc_missing' : 'cc_error', message: r.error } } };
   let text = r.text, calls = [];
   const m = text.match(/<tool_calls>\s*([\s\S]*?)\s*<\/tool_calls>/);
@@ -1110,6 +1111,72 @@ async function ccMessages(req) {
 ipcMain.handle('cc:status', () => { const b = ccFind(); let v = ''; if (b) { try { v = execFileSync(b, ['--version'], { timeout: 15000, encoding: 'utf8', env: Object.assign({}, process.env, { PATH: ccEnvPath() }) }).trim(); } catch (e) {} } return { found: !!b, path: b || '', version: v }; });
 ipcMain.handle('cc:call', (e, req) => ccMessages(req || {}).catch((x) => ({ ok: false, status: 500, cc: true, j: { error: { message: String(x && x.message || x) } } })));
 ipcMain.handle('cc:test', async () => { const r = await ccExec('Reply with exactly: OK', 'Answer briefly.', { timeout: 90000 }); return r; });
+// ---------- Round 149: the Analyst's research ----------
+// 1) Google Deep Research (Gemini API, Interactions). The key is saved here and never reaches the page.
+function ggKey() { try { return fs.readFileSync(path.join(DATA_DIR, 'google.key'), 'utf8').split('\n')[0].trim(); } catch (e) { return ''; } }
+function ggReq(method, p, body) {
+  const https = require('https'), key = ggKey();
+  if (!key) return Promise.resolve({ status: 401, j: { error: { message: 'No Google AI key saved.' } } });
+  return new Promise((res) => {
+    const data = body ? Buffer.from(JSON.stringify(body)) : null;
+    const rq = https.request({ hostname: 'generativelanguage.googleapis.com', path: '/v1beta' + p, method, headers: Object.assign({ 'x-goog-api-key': key, 'Api-Revision': '2026-05-20', Accept: 'application/json' }, data ? { 'Content-Type': 'application/json', 'Content-Length': data.length } : {}), timeout: 60000 }, (r) => {
+      let t = ''; r.on('data', (d) => { t += d; }); r.on('end', () => { let j = null; try { j = JSON.parse(t); } catch (e) { j = { raw: t.slice(0, 400) }; } res({ status: r.statusCode, j }); });
+    });
+    rq.on('timeout', () => { rq.destroy(); res({ status: 0, j: { error: { message: 'Google took too long to answer.' } } }); });
+    rq.on('error', (e) => res({ status: 0, j: { error: { message: String(e.message) } } }));
+    if (data) rq.write(data); rq.end();
+  });
+}
+const ggErr = (r) => { const j = r.j || {}, e = j.error || (Array.isArray(j.errors) ? j.errors[0] : j.errors) || {}; return String((e && (e.message || e.status)) || (typeof e === 'string' ? e : '') || j.raw || ('Google answered ' + r.status)).slice(0, 300); };
+function ggText(j) {
+  if (!j) return '';
+  if (typeof j.output_text === 'string' && j.output_text.trim()) return j.output_text;
+  const pick = (L) => (Array.isArray(L) ? L : []).filter((s) => s && (!s.type || s.type === 'model_output' || s.type === 'text')).map((s) => typeof s.text === 'string' ? s.text : (Array.isArray(s.content) ? s.content : []).filter((c) => c && typeof c.text === 'string').map((c) => c.text).join('\n')).filter(Boolean);
+  const a = pick(j.steps), b = pick(j.outputs); return (a.length ? a[a.length - 1] : b.length ? b[b.length - 1] : '') || '';
+}
+ipcMain.handle('gg:has', () => ({ ok: true, has: !!ggKey() }));
+ipcMain.handle('gg:set', (e, key) => { try { const f = path.join(DATA_DIR, 'google.key'); key = String(key || '').trim(); if (!key) { try { fs.unlinkSync(f); } catch (x) {} return { ok: true, has: false }; } if (!/^[\w-]{20,200}$/.test(key)) return { ok: false, error: 'That doesn’t look like a Google AI key.' }; fs.writeFileSync(f, key + '\n', { mode: 0o600 }); return { ok: true, has: true }; } catch (x) { return { ok: false, error: String(x && x.message || x) }; } });
+ipcMain.handle('gg:start', async (e, o) => {
+  o = o || {}; const r = await ggReq('POST', '/interactions', { input: String(o.input || '').slice(0, 60000), agent: o.max ? 'deep-research-max-preview-04-2026' : 'deep-research-preview-04-2026', background: true });
+  const id = r.j && (r.j.id || (r.j.interaction && r.j.interaction.id)); return r.status >= 200 && r.status < 300 && id ? { ok: true, id: String(id) } : { ok: false, status: r.status, error: ggErr(r) };
+});
+ipcMain.handle('gg:get', async (e, id) => {
+  id = String(id || '').replace(/[^\w.-]/g, ''); if (!id) return { ok: false, error: 'no id' };
+  const r = await ggReq('GET', '/interactions/' + id); if (!(r.status >= 200 && r.status < 300)) return { ok: false, status: r.status, error: ggErr(r) };
+  const st = String(r.j.status || '').toLowerCase(); return { ok: true, status: st, text: st === 'completed' ? ggText(r.j).slice(0, 120000) : '', error: st === 'failed' || st === 'cancelled' ? ggErr(r) : '' };
+});
+// 2) The research window: a browser of its own inside Operator. He signs in to Instagram / TikTok there once (the sign-in
+//    stays in this window's own storage); the Analyst then opens pages in it, in the background, and reads what is on
+//    them. One page at a time, at a reading pace, and only pages on the sites listed here.
+const SC_PART = 'persist:op-research', SC_OK = /(^|\.)(instagram\.com|tiktok\.com|youtube\.com|facebook\.com)$/i;
+let scWin = null, scBusy = false;
+const scUrl = (u) => { try { const x = new URL(String(u || '')); return x.protocol === 'https:' && SC_OK.test(x.hostname) ? x : null; } catch (e) { return null; } };
+ipcMain.handle('sc:open', (e, u) => {
+  const x = scUrl(u); if (!x) return { ok: false, error: 'not a page the research window opens' };
+  if (scWin && !scWin.isDestroyed()) { scWin.loadURL(x.href); scWin.show(); scWin.focus(); return { ok: true }; }
+  scWin = new BrowserWindow({ width: 480, height: 820, title: 'Research window', autoHideMenuBar: true, webPreferences: { partition: SC_PART, contextIsolation: true, nodeIntegration: false, sandbox: true } });
+  scWin.webContents.setWindowOpenHandler(({ url }) => { const y = scUrl(url); if (y) scWin.loadURL(y.href); return { action: 'deny' }; });
+  scWin.on('closed', () => { scWin = null; }); scWin.loadURL(x.href); return { ok: true };
+});
+ipcMain.handle('sc:read', async (e, o) => {
+  o = o || {}; const x = scUrl(o.url); if (!x) return { ok: false, error: 'not a page the research window opens' };
+  if (scBusy) return { ok: false, error: 'busy' }; scBusy = true; let w = null;
+  const nap = (ms) => new Promise((r) => setTimeout(r, ms));
+  try {
+    w = new BrowserWindow({ width: 430, height: 900, show: false, webPreferences: { partition: SC_PART, contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false } });
+    w.webContents.setAudioMuted(true); w.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    w.webContents.on('will-navigate', (ev, url) => { if (!scUrl(url)) ev.preventDefault(); });
+    await Promise.race([w.loadURL(x.href), nap(30000)]); await nap(4000 + Math.random() * 2500);
+    const n = Math.max(0, Math.min(6, Number(o.scroll) || 3));
+    for (let i = 0; i < n; i++) { if (w.isDestroyed()) break; await w.webContents.executeJavaScript('window.scrollBy(0, Math.round(window.innerHeight * 0.9)); 1', true).catch(() => {}); await nap(2500 + Math.random() * 2500); }
+    const r = await w.webContents.executeJavaScript(`(function(){ var seen = {}, links = []; [].slice.call(document.querySelectorAll('a[href]')).forEach(function(a){ var h = a.href || ''; if(!/\\/(reel|reels|p|video|shorts)\\/[\\w-]+/.test(h) || seen[h]) return; seen[h] = 1; var img = a.querySelector('img'), t = (a.getAttribute('aria-label') || (img && img.alt) || a.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 220); links.push({u:h.split('?')[0], t:t}); });
+      var wall = !!document.querySelector('input[name="username"], input[name="password"], input[type="password"]');
+      return {title:document.title, url:location.href, text:(document.body ? document.body.innerText : '').replace(/\\n{3,}/g, '\\n\\n').slice(0, 9000), links:links.slice(0, 40), wall:wall}; })()`, true);
+    return Object.assign({ ok: true }, r);
+  } catch (x2) { return { ok: false, error: String(x2 && x2.message || x2) }; }
+  finally { try { if (w && !w.isDestroyed()) w.destroy(); } catch (x3) {} scBusy = false; }
+});
+ipcMain.handle('sc:clear', async () => { try { const { session } = require('electron'); await session.fromPartition(SC_PART).clearStorageData(); return { ok: true }; } catch (x) { return { ok: false, error: String(x && x.message || x) }; } });
 // ---------- Round 99: teleprompter text out: save to Downloads + the macOS share menu (AirDrop) ----------
 ipcMain.handle('tp:share', (e, o) => {
   try {
